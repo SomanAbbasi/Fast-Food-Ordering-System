@@ -8,7 +8,7 @@ const LoadingSpinner = ({ size = 'medium', className = '' }) => {
   return (
     <div className={`flex items-center justify-center ${className}`}>
       <div
-        className={`${sizeClasses[size]} border-2 border-primary-200 border-t-primary-500 rounded-full animate-spin`}
+        className={`${sizeClasses[size]} border-2 border-[var(--border)] border-t-[var(--accent)] rounded-full animate-spin`}
       />
     </div>
   )

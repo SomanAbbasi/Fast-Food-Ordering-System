@@ -21,13 +21,13 @@ const UserDashboard = () => {
   ]
 
   return (
-    <div className="min-h-screen py-12 bg-warm-50 dark:bg-gray-900">
+    <div className="min-h-screen py-12 bg-[var(--bg)]">
       <div className="container">
         <div className="grid lg:grid-cols-4 gap-8">
           {/* Sidebar */}
           <div className="lg:col-span-1">
-            <div className="card p-6 sticky top-24 shadow-lg border-0">
-              <h2 className="font-semibold text-lg mb-4 font-display">My Account</h2>
+            <div className="bg-[var(--card)] p-6 sticky top-24 shadow-lg border border-[var(--border)] rounded-2xl">
+              <h2 className="font-semibold text-lg mb-4 font-display text-[var(--text)]">My Account</h2>
               <nav className="space-y-2">
                 {navigation.map((item) => (
                   <NavLink
@@ -36,8 +36,8 @@ const UserDashboard = () => {
                     className={({ isActive }) =>
                       `flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                         isActive
-                          ? 'bg-primary-500 text-white shadow-md shadow-primary-500/30'
-                          : 'hover:bg-warm-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'
+                          ? 'bg-[var(--accent)] text-white shadow-md shadow-[var(--accent-glow)]'
+                          : 'hover:bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]'
                       }`
                     }
                   >

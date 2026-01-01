@@ -195,7 +195,7 @@ const OrderTracking = () => {
   const currentStepIndex = timelineSteps.findIndex(step => step.status === order?.status)
 
   return (
-    <div className="card p-8">
+    <div className="bg-[var(--card)] p-8 rounded-2xl border border-[var(--border)] shadow-lg">
       <ReviewModal
         isOpen={reviewModal.isOpen}
         onClose={() => setReviewModal({ isOpen: false, foodItem: null })}
@@ -204,18 +204,18 @@ const OrderTracking = () => {
         onSubmitted={onReviewSubmitted}
       />
       <div className="mb-8">
-        <h2 className="text-2xl font-bold mb-2">Order {order?.orderNumber ? `#${order.orderNumber}` : `#${order?._id}`}</h2>
-        <p className="text-gray-600 dark:text-gray-400">
+        <h2 className="text-2xl font-bold mb-2 text-[var(--text)]">Order {order?.orderNumber ? `#${order.orderNumber}` : `#${order?._id}`}</h2>
+        <p className="text-[var(--muted)]">
           Placed on {formatDate(order?.createdAt)}
         </p>
       </div>
 
       {/* Order Timeline */}
       <div className="mb-8">
-        <h3 className="text-lg font-semibold mb-6">Order Status</h3>
+        <h3 className="text-lg font-semibold mb-6 text-[var(--text)]">Order Status</h3>
         <div className="relative">
           {/* Timeline Line */}
-          <div className="absolute left-6 top-8 bottom-8 w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+          <div className="absolute left-6 top-8 bottom-8 w-0.5 bg-[var(--border)]"></div>
           
           <div className="space-y-8">
             {timelineSteps.map((step, index) => {
@@ -225,24 +225,24 @@ const OrderTracking = () => {
 
               return (
                 <div key={step.status} className="relative flex items-start">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    isCompleted ? 'bg-green-500 text-white' :
-                    isCurrent ? 'bg-primary-500 text-white' :
-                    'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 border-2 ${
+                    isCompleted ? 'bg-green-500 border-green-500 text-white' :
+                    isCurrent ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-[0_0_15px_var(--accent-glow)]' :
+                    'bg-[var(--surface)] border-[var(--border)] text-[var(--muted)]'
                   }`}>
                     {isCompleted ? '✓' : index + 1}
                   </div>
                   <div className="ml-6">
                     <h4 className={`font-semibold ${
-                      isCurrent ? 'text-primary-500' : ''
+                      isCurrent ? 'text-[var(--accent)]' : 'text-[var(--text)]'
                     }`}>
                       {step.title}
                     </h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-[var(--muted)]">
                       {step.description}
                     </p>
                     {isCurrent && order?.estimatedDeliveryTime && (
-                      <p className="text-sm text-primary-500 mt-1">
+                      <p className="text-sm text-[var(--accent)] mt-1">
                         Estimated: {formatDate(order.estimatedDeliveryTime)}
                       </p>
                     )}
@@ -256,11 +256,11 @@ const OrderTracking = () => {
 
       {/* Order Items */}
       <div className="mb-8">
-        <h3 className="text-lg font-semibold mb-4">Order Items</h3>
+        <h3 className="text-lg font-semibold mb-4 text-[var(--text)]">Order Items</h3>
         <div className="space-y-4">
           {order?.items?.map((item) => (
-            <div key={item._id} className="flex items-center space-x-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative">
+            <div key={item._id} className="flex items-center space-x-4 p-4 bg-[var(--surface)] rounded-xl border border-[var(--border)]">
+              <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative border border-[var(--border)]">
                 {item.foodItem?.images && item.foodItem.images.length > 0 ? (
                   <img
                     src={getImageUrl(item.foodItem.images[0])}
@@ -273,8 +273,8 @@ const OrderTracking = () => {
                     }}
                   />
                 ) : null}
-                <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-white dark:bg-gray-700 ${item.foodItem?.images && item.foodItem.images.length > 0 ? 'hidden' : ''}`}>
-                  <span className="text-2xl">
+                <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--bg)] ${item.foodItem?.images && item.foodItem.images.length > 0 ? 'hidden' : ''}`}>
+                  <span className="text-2xl opacity-50">
                     {item.foodItem?.category?.name === 'Burgers' ? '🍔' : 
                      item.foodItem?.category?.name === 'Pizza' ? '🍕' : 
                      item.foodItem?.category?.name === 'Drinks' ? '🥤' : 
@@ -283,19 +283,20 @@ const OrderTracking = () => {
                 </div>
               </div>
               <div className="flex-grow">
-                <h4 className="font-medium">{item.foodItem?.name}</h4>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <h4 className="font-medium text-[var(--text)]">{item.foodItem?.name}</h4>
+                <p className="text-sm text-[var(--muted)]">
                   {item.foodItem?.description}
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-medium">{formatPrice(item.price)}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
+                <p className="font-medium text-[var(--text)]">{formatPrice(item.price)}</p>
+                <p className="text-sm text-[var(--muted)]">Qty: {item.quantity}</p>
                 {order.status === 'delivered' && (
                   <Button 
                     size="sm" 
                     variant="outline"
                     onClick={() => setReviewModal({ isOpen: true, foodItem: item.foodItem })}
+                    className="mt-2"
                   >
                     Write Review
                   </Button>
@@ -309,7 +310,7 @@ const OrderTracking = () => {
       {/* Order Summary */}
       <div className="grid md:grid-cols-2 gap-8">
         <div>
-          <h3 className="text-lg font-semibold mb-4">Delivery Information</h3>
+          <h3 className="text-lg font-semibold mb-4 text-[var(--text)]">Delivery Information</h3>
           <div className="space-y-2 text-sm">
             <p><strong>Address:</strong></p>
             <p>{order?.deliveryAddress?.street}</p>
@@ -317,14 +318,14 @@ const OrderTracking = () => {
             {order?.notes && (
               <div className="mt-4">
                 <p><strong>Notes:</strong></p>
-                <p className="text-gray-600 dark:text-gray-400">{order.notes}</p>
+                <p className="text-[var(--muted)]">{order.notes}</p>
               </div>
             )}
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold mb-4">Payment Summary</h3>
+          <h3 className="text-lg font-semibold mb-4 text-[var(--text)]">Payment Summary</h3>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span>Subtotal:</span>
@@ -338,7 +339,7 @@ const OrderTracking = () => {
               <span>Tax:</span>
               <span>{formatPrice((order?.totalAmount || 0) * 0.08)}</span>
             </div>
-            <hr className="border-gray-200 dark:border-gray-700" />
+            <hr className="border-[var(--border)]" />
             <div className="flex justify-between font-semibold text-base">
               <span>Total:</span>
               <span>{formatPrice((order?.totalAmount || 0) * 1.08)}</span>

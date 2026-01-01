@@ -52,7 +52,7 @@ const Menu = () => {
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearchQuery(searchQuery.trim())
-    }, 350)
+    }, 1200)
     return () => clearTimeout(t)
   }, [searchQuery])
 
@@ -307,30 +307,32 @@ const Menu = () => {
       <section className="bg-white dark:bg-[var(--card)] border-b border-gray-100 dark:border-[color:var(--border)] sticky top-[136px] z-30 shadow-sm">
         <div className="container py-4 flex justify-center px-4">
           <form onSubmit={handleSearch} className="w-full max-w-3xl">
-            <div className="search-bar bg-gray-50 dark:bg-[var(--bg)] border border-gray-200 dark:border-[color:var(--border)]">
-              <span aria-hidden="true" className="text-[var(--muted)] select-none">
-                🔍
-              </span>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <span className="text-[var(--muted)] text-lg group-focus-within:text-[var(--accent)] transition-colors">
+                  🔍
+                </span>
+              </div>
               <input
                 type="text"
                 placeholder="Search for your favorite food..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="search-input bg-transparent text-[var(--text)] placeholder-[var(--muted)]"
+                className="w-full pl-12 pr-12 py-4 bg-gray-50 dark:bg-[var(--bg)] border-2 border-gray-200 dark:border-[color:var(--border)] rounded-full text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-glow)] transition-all duration-300 shadow-sm hover:shadow-md"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="btn-ghost px-4 py-2 text-sm text-[var(--muted)] hover:text-[var(--text)]"
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-[var(--muted)] hover:text-[var(--text)] transition-colors"
                 >
-                  Clear
+                  <span className="bg-gray-200 dark:bg-[var(--surface)] rounded-full p-1 w-6 h-6 flex items-center justify-center text-xs">✕</span>
                 </button>
               )}
             </div>
             {debouncedSearchQuery && (
-              <div className="mt-2 text-xs text-[var(--muted)] px-2">
-                Showing results for: <span className="text-[var(--text)] font-medium">{debouncedSearchQuery}</span>
+              <div className="mt-2 text-xs text-[var(--muted)] px-4 animate-fade-in">
+                Showing results for: <span className="text-[var(--accent)] font-medium">{debouncedSearchQuery}</span>
               </div>
             )}
           </form>
