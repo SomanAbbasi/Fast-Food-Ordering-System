@@ -1,0 +1,376 @@
+import { useMemo } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { adminService } from '@services/adminService'
+import LoadingSpinner from '@components/ui/LoadingSpinner'
+import Button from '@components/ui/Button'
+import toast from 'react-hot-toast'
+import { formatDate, formatPrice, getImageUrl } from '@utils/helpers'
+import { ArrowLeft, Package, User, Phone, Mail, MapPin, CreditCard, StickyNote, Clock, CheckCircle } from 'lucide-react'
+
+const statusOptions = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'preparing', label: 'Preparing' },
+  { value: 'out-for-delivery', label: 'Out for Delivery' },
+  { value: 'delivered', label: 'Delivered' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
+
+const statusFlow = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['preparing', 'cancelled'],
+  preparing: ['out-for-delivery', 'cancelled'],
+  'out-for-delivery': ['delivered', 'cancelled'],
+  delivered: [],
+  cancelled: [],
+}
+
+const statusSteps = [
+  { id: 'pending', label: 'Pending' },
+  { id: 'confirmed', label: 'Confirmed' },
+  { id: 'preparing', label: 'Preparing' },
+  { id: 'out-for-delivery', label: 'Out for Delivery' },
+  { id: 'delivered', label: 'Delivered' }
+]
+
+const safeText = (v, fallback = '—') => {
+  if (v === null || v === undefined) return fallback
+  const s = String(v).trim()
+  return s.length ? s : fallback
+}
+
+const formatAddress = (addr) => {
+  if (!addr) return '—'
+  const parts = [addr.street, addr.city, addr.state, addr.zipCode].filter(Boolean)
+  return parts.length ? parts.join(', ') : '—'
+}
+
+const paymentMethodLabel = (method) => {
+  const m = String(method || '').toLowerCase()
+  if (m === 'cod') return 'Cash on Delivery'
+  if (m === 'card') return 'Card'
+  if (m === 'online') return 'Online'
+  return safeText(method)
+}
+
+const paymentStatusLabel = (status) => {
+  const s = String(status || '').toLowerCase()
+  if (!s) return '—'
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+const AdminOrderDetails = () => {
+  const { orderId } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: ['admin-order', orderId],
+    queryFn: () => adminService.getOrderById(orderId),
+    // Avoid hitting backend rate limiter
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    retry: (failureCount, error) => {
+      if (error?.response?.status === 429) return false
+      return failureCount < 2
+    },
+  })
+
+  const order = useMemo(() => {
+    const raw = data?.data || data || {}
+    return raw.order || raw
+  }, [data])
+
+  const currentStatus = order?.status
+  const allowedNext = statusFlow[currentStatus] || []
+
+  const getStepStatus = (stepId) => {
+    if (currentStatus === 'cancelled') return 'cancelled'
+    
+    const statusOrder = ['pending', 'confirmed', 'preparing', 'out-for-delivery', 'delivered']
+    const currentIndex = statusOrder.indexOf(currentStatus)
+    const stepIndex = statusOrder.indexOf(stepId)
+
+    if (stepIndex < currentIndex) return 'completed'
+    if (stepIndex === currentIndex) return 'current'
+    return 'upcoming'
+  }
+
+  const confirmAction = (message) => {
+    // eslint-disable-next-line no-alert
+    return window.confirm(message)
+  }
+
+  const onChangeStatus = async (newStatus) => {
+    if (!order?._id) return
+
+    // Enforce transitions (same rules as list)
+    if (newStatus !== currentStatus && !(allowedNext || []).includes(newStatus)) {
+      toast.error(`Cannot change status from ${safeText(currentStatus)} to ${newStatus}`)
+      return
+    }
+
+    if (!confirmAction(`Update order status to ${newStatus.replace(/-/g, ' ')}?`)) return
+
+    try {
+      await adminService.updateOrderStatus(order._id, newStatus)
+      toast.success('Order status updated')
+      await queryClient.invalidateQueries(['admin-orders'])
+      await queryClient.invalidateQueries(['admin-dashboard'])
+      await queryClient.invalidateQueries(['order', order._id])
+      refetch()
+    } catch (e) {
+      toast.error(e?.response?.data?.message || 'Failed to update status')
+    }
+  }
+
+  const onSoftDelete = async () => {
+    if (!order?._id) return
+    if (!confirmAction('Move this order to trash?')) return
+
+    try {
+      await adminService.softDeleteOrder(order._id)
+      toast.success('Order moved to trash')
+      await queryClient.invalidateQueries(['admin-orders'])
+      await queryClient.invalidateQueries(['admin-orders-trash'])
+      navigate('/admin/orders')
+    } catch (e) {
+      toast.error(e?.response?.data?.message || 'Failed to delete order')
+    }
+  }
+
+  if (isLoading) return <LoadingSpinner />
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-500 mb-4">Error loading order details</p>
+        <Button onClick={() => navigate('/admin/orders')} variant="outline">
+          Back to Orders
+        </Button>
+      </div>
+    )
+  }
+
+  if (!order?._id) return null
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/admin/orders')}
+          className="text-gray-500 hover:text-gray-700"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Orders
+        </Button>
+        <h1 className="text-2xl font-bold text-gray-900">
+          Order #{order.orderNumber}
+        </h1>
+        <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize
+          ${order.status === 'delivered' ? 'bg-green-100 text-green-800' : 
+            order.status === 'cancelled' ? 'bg-red-100 text-red-800' : 
+            'bg-blue-100 text-blue-800'}`}
+        >
+          {order.status.replace(/-/g, ' ')}
+        </span>
+      </div>
+
+      {/* Timeline */}
+      {order.status !== 'cancelled' && (
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="relative">
+            <div className="absolute left-0 top-1/2 w-full h-1 bg-gray-200 -translate-y-1/2 hidden md:block" />
+            <div className="flex flex-col md:flex-row justify-between relative z-10 gap-8 md:gap-0">
+              {statusSteps.map((step, index) => {
+                const status = getStepStatus(step.id)
+                return (
+                  <div key={step.id} className="flex flex-col items-center bg-white md:px-4">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300
+                      ${status === 'completed' ? 'bg-green-500 border-green-500 text-white' : 
+                        status === 'current' ? 'bg-blue-500 border-blue-500 text-white' : 
+                        'bg-white border-gray-300 text-gray-300'}`}
+                    >
+                      {status === 'completed' ? <CheckCircle className="w-6 h-6" /> : 
+                       status === 'current' ? <Clock className="w-6 h-6" /> :
+                       <div className="w-3 h-3 rounded-full bg-current" />}
+                    </div>
+                    <span className={`mt-2 text-sm font-medium ${
+                      status === 'completed' ? 'text-green-600' :
+                      status === 'current' ? 'text-blue-600' :
+                      'text-gray-400'
+                    }`}>
+                      {step.label}
+                    </span>
+                    {status === 'completed' && order.statusHistory?.find(h => h.status === step.id) && (
+                      <span className="text-xs text-gray-400 mt-1">
+                        {new Date(order.statusHistory.find(h => h.status === step.id).timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column - Order Info */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Items */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <Package className="w-5 h-5 text-gray-500" />
+                Order Items
+              </h2>
+            </div>
+            <div className="divide-y divide-gray-200">
+              {order.items?.map((item, index) => (
+                <div key={index} className="p-6 flex items-center gap-4">
+                  <img
+                    src={getImageUrl(item.foodItem?.images?.[0])}
+                    alt={item.foodItem?.name}
+                    className="w-20 h-20 object-cover rounded-lg bg-gray-100"
+                  />
+                  <div className="flex-1">
+                    <h3 className="font-medium text-gray-900">{item.foodItem?.name || 'Unknown Item'}</h3>
+                    <p className="text-sm text-gray-500">
+                      Quantity: {item.quantity} × {formatPrice(item.price)}
+                    </p>
+                  </div>
+                  <div className="text-right font-medium text-gray-900">
+                    {formatPrice(item.subtotal)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+              <div className="flex justify-between items-center text-lg font-bold text-gray-900">
+                <span>Total Amount</span>
+                <span>{formatPrice(order.totalAmount)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Status Management */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Update Status</h2>
+            <div className="flex flex-wrap gap-3">
+              {statusOptions.map((option) => {
+                const isCurrent = currentStatus === option.value
+                const isAllowed = allowedNext.includes(option.value)
+                
+                return (
+                  <button
+                    key={option.value}
+                    onClick={() => onChangeStatus(option.value)}
+                    disabled={!isAllowed && !isCurrent}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                      ${isCurrent 
+                        ? 'bg-blue-600 text-white cursor-default' 
+                        : isAllowed
+                          ? 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
+                          : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      }`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            {currentStatus === 'cancelled' && (
+              <div className="mt-4 p-4 bg-red-50 text-red-700 rounded-lg text-sm">
+                This order has been cancelled. No further status updates are allowed.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column - Customer & Delivery Info */}
+        <div className="space-y-6">
+          {/* Customer Info */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <User className="w-5 h-5 text-gray-500" />
+              Customer Details
+            </h2>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 text-gray-600">
+                <User className="w-4 h-4" />
+                <span className="font-medium text-gray-900">{safeText(order.user?.name, 'Guest User')}</span>
+              </div>
+              <div className="flex items-center gap-3 text-gray-600">
+                <Mail className="w-4 h-4" />
+                <a href={`mailto:${order.user?.email}`} className="hover:text-blue-600">
+                  {safeText(order.user?.email)}
+                </a>
+              </div>
+              {order.user?.phone && (
+                <div className="flex items-center gap-3 text-gray-600">
+                  <Phone className="w-4 h-4" />
+                  <a href={`tel:${order.user.phone}`} className="hover:text-blue-600">
+                    {order.user.phone}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Delivery Info */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-gray-500" />
+              Delivery Address
+            </h2>
+            <p className="text-gray-600 leading-relaxed">
+              {formatAddress(order.deliveryAddress)}
+            </p>
+          </div>
+
+          {/* Payment Info */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-gray-500" />
+              Payment Info
+            </h2>
+            <div className="space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Method</span>
+                <span className="font-medium text-gray-900">{paymentMethodLabel(order.paymentMethod)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Status</span>
+                <span className={`font-medium px-2 py-0.5 rounded-full text-xs
+                  ${order.paymentStatus === 'completed' ? 'bg-green-100 text-green-800' :
+                    order.paymentStatus === 'failed' ? 'bg-red-100 text-red-800' :
+                    'bg-yellow-100 text-yellow-800'}`}>
+                  {paymentStatusLabel(order.paymentStatus)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Notes */}
+          {order.notes && (
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <StickyNote className="w-5 h-5 text-gray-500" />
+                Order Notes
+              </h2>
+              <p className="text-gray-600 text-sm italic">
+                "{order.notes}"
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default AdminOrderDetails

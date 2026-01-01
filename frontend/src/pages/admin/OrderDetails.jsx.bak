@@ -1,0 +1,1 @@
+This file was created as a backup placeholder during an undo operation. If you want the admin order details page removed entirely, delete frontend/src/pages/admin/OrderDetails.jsx and remove any imports/routes referencing it.

@@ -1,0 +1,39 @@
+import api from './api'
+
+class MenuService {
+  // Get all categories
+  async getCategories() {
+    const response = await api.get('/menu/categories')
+    return response.data
+  }
+
+  // Get all food items with filters
+  async getFoodItems(params = {}) {
+    const response = await api.get('/menu/items', { params })
+    return response.data
+  }
+
+  // Get single food item
+  async getFoodItem(id) {
+    const response = await api.get(`/menu/items/${id}`)
+    return response.data
+  }
+
+  // Search food items
+  async searchFoodItems(query, limit = 10) {
+    const response = await api.get('/menu/search', {
+      params: { q: query, limit }
+    })
+    return response.data
+  }
+
+  // Get popular food items
+  async getPopularItems(limit = 8) {
+    const response = await api.get('/menu/popular', {
+      params: { limit }
+    })
+    return response.data
+  }
+}
+
+export const menuService = new MenuService()
