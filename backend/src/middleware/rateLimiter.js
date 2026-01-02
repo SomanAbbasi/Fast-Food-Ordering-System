@@ -16,7 +16,7 @@ const disableRateLimit = String(process.env.DISABLE_RATE_LIMIT || '').toLowerCas
 const apiLimiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
   // In development you may want to disable limits entirely.
-  max: disableRateLimit ? Number.MAX_SAFE_INTEGER : (parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || (isDev ? 1000 : 100)),
+  max: disableRateLimit ? Number.MAX_SAFE_INTEGER : (parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || (isDev ? 2000 : 300)),
   message: buildRateLimitMessage,
   standardHeaders: true,
   legacyHeaders: false,
@@ -27,7 +27,7 @@ const adminLimiter = rateLimit({
   windowMs: parseInt(process.env.ADMIN_RATE_LIMIT_WINDOW_MS) || 60 * 1000, // 1 minute
   max: disableRateLimit
     ? Number.MAX_SAFE_INTEGER
-    : (parseInt(process.env.ADMIN_RATE_LIMIT_MAX_REQUESTS) || (isDev ? 2000 : 300)),
+    : (parseInt(process.env.ADMIN_RATE_LIMIT_MAX_REQUESTS) || (isDev ? 3000 : 500)),
   message: buildRateLimitMessage,
   standardHeaders: true,
   legacyHeaders: false,

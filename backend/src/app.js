@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const compression = require('compression');
 const path = require('path');
 const { logger } = require('./config/database');
 const { apiLimiter } = require('./middleware/rateLimiter');
@@ -15,6 +16,9 @@ const reviewRoutes = require('./routes/reviews');
 const dealRoutes = require('./routes/deals');
 
 const app = express();
+
+// Enable Gzip compression
+app.use(compression());
 
 // Security middleware
 app.use(helmet({
@@ -49,6 +53,12 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
+// Static file serving - Move this BEFORE rate limiting so images don't count towards the limit
+app.use('/api/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
+  maxAge: '1d', // Cache images for 1 day
+  etag: true
+}));
+
 // Admin pages often trigger multiple parallel requests (list + details + stats).
 // Apply a more generous limiter for admin endpoints to avoid 429s during normal usage.
 const disableRateLimit = String(process.env.DISABLE_RATE_LIMIT || '').toLowerCase() === 'true';
@@ -66,9 +76,6 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Input sanitization
 app.use(sanitizeInput);
-
-// Static file serving
-app.use('/api/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // API routes
 app.use('/api/auth', authRoutes);

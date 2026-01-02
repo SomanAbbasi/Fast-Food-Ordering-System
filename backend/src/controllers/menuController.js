@@ -7,15 +7,29 @@ const { logger } = require('../config/database');
 // @access  Public
 const getCategories = async (req, res) => {
   try {
+    // Use a simpler query if possible, or optimize the aggregation
+    // If item counts are not strictly necessary for the initial render, consider removing the lookup
+    // For now, we'll keep it but ensure indexes are used.
+    
     const categories = await Category.aggregate([
       { $match: { isActive: true } },
       { $sort: { sortOrder: 1, name: 1 } },
       {
         $lookup: {
           from: 'fooditems',
-          localField: '_id',
-          foreignField: 'category',
-          as: 'items'
+          let: { catId: '$_id' },
+          pipeline: [
+            { $match: { 
+                $expr: { 
+                  $and: [
+                    { $eq: ['$category', '$$catId'] },
+                    { $eq: ['$isAvailable', true] }
+                  ]
+                }
+            }},
+            { $count: "count" }
+          ],
+          as: 'itemCountResult'
         }
       },
       {
@@ -25,15 +39,7 @@ const getCategories = async (req, res) => {
           image: 1,
           sortOrder: 1,
           isActive: 1,
-          itemCount: {
-            $size: {
-              $filter: {
-                input: '$items',
-                as: 'item',
-                cond: { $eq: ['$$item.isAvailable', true] }
-              }
-            }
-          }
+          itemCount: { $ifNull: [{ $arrayElemAt: ["$itemCountResult.count", 0] }, 0] }
         }
       }
     ]);

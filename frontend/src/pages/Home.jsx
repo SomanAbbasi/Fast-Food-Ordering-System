@@ -80,6 +80,12 @@ const Home = () => {
     const el = categoriesRef.current
     if (!el) return
 
+    // If already loaded (e.g. navigating back), show immediately
+    if (!loadingCategories && categoriesList.length > 0) {
+       // Small timeout to ensure ref is attached and layout is ready
+       setTimeout(() => setCategoriesInView(true), 100)
+    }
+
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -87,12 +93,12 @@ const Home = () => {
           obs.disconnect()
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.1 } // Lower threshold for easier triggering
     )
 
     obs.observe(el)
     return () => obs.disconnect()
-  }, [])
+  }, [loadingCategories, categoriesList.length]) // Add dependencies to re-run when data loads
 
   return (
     <div className="overflow-hidden">
@@ -259,6 +265,7 @@ const Home = () => {
                         <img
                           src={imgSrc}
                           alt={category.name}
+                          loading="lazy"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.08]"
                           onError={(e) => {
                             // Keep the circle filled even if path is wrong or file is missing
