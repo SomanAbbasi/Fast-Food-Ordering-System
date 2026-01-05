@@ -9,6 +9,7 @@ import toast from 'react-hot-toast'
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
+  const [loginError, setLoginError] = useState('')
   const { login } = useAuth()
   const navigate = useNavigate()
   
@@ -16,13 +17,21 @@ const Login = () => {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm()
+  } = useForm({
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  })
 
   const onSubmit = async (data) => {
+    setLoginError('')
     const result = await login(data.email, data.password)
-    if (result.success) {
+    if (result?.success) {
       navigate('/')
+      return
     }
+    setLoginError(result?.message || 'Invalid email or password')
   }
 
   return (
@@ -36,12 +45,32 @@ const Login = () => {
         </div>
 
         <div className="card p-8 shadow-xl border-0">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              return handleSubmit(onSubmit)(e)
+            }}
+            className="space-y-6"
+            noValidate
+            autoComplete="on"
+          >
+            {loginError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              >
+                {loginError}
+              </div>
+            )}
+
             <div>
               <Input
                 type="email"
                 label="Email Address"
                 placeholder="Enter your email"
+                autoComplete="email"
+                inputMode="email"
                 {...register('email', {
                   required: 'Email is required',
                   pattern: {
@@ -59,6 +88,7 @@ const Login = () => {
                   type={showPassword ? 'text' : 'password'}
                   label="Password"
                   placeholder="Enter your password"
+                  autoComplete="current-password"
                   {...register('password', {
                     required: 'Password is required',
                     minLength: {

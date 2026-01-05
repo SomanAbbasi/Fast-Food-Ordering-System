@@ -18,7 +18,15 @@ const Register = () => {
     handleSubmit,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm()
+  } = useForm({
+    defaultValues: {
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+    },
+  })
 
   const onSubmit = async (data) => {
     if (data.password !== data.confirmPassword) {
@@ -49,7 +57,7 @@ const Register = () => {
         </div>
 
         <div className="card p-8 shadow-xl border-0">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate autoComplete="on">
             <div>
               <Input
                 type="text"
@@ -75,6 +83,8 @@ const Register = () => {
                 type="email"
                 label="Email Address"
                 placeholder="Enter your email"
+                autoComplete="email"
+                inputMode="email"
                 {...register('email', {
                   required: 'Email is required',
                   pattern: {
@@ -89,8 +99,10 @@ const Register = () => {
             <div>
               <Input
                 type="tel"
-                label="Phone Number (Optional)"
+                label="Phone Number"
                 placeholder="Enter your phone number"
+                autoComplete="tel"
+                inputMode="tel"
                 {...register('phone', {
                   pattern: {
                     value: /^\+?[\d\s-()]+$/,
@@ -107,6 +119,7 @@ const Register = () => {
                   type={showPassword ? 'text' : 'password'}
                   label="Password"
                   placeholder="Create a password"
+                  autoComplete="new-password"
                   {...register('password', {
                     required: 'Password is required',
                     minLength: {
@@ -136,6 +149,7 @@ const Register = () => {
                   type={showConfirmPassword ? 'text' : 'password'}
                   label="Confirm Password"
                   placeholder="Confirm your password"
+                  autoComplete="new-password"
                   {...register('confirmPassword', {
                     required: 'Please confirm your password',
                     validate: (val) => {
