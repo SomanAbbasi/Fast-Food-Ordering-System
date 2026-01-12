@@ -105,11 +105,11 @@ const AdminMenu = () => {
         <select
           value={selectedCategory}
           onChange={e => setSelectedCategory(e.target.value)}
-          className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-transparent focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         >
-          <option value="">All Categories</option>
+          <option value="" className="text-gray-900 dark:text-white bg-white dark:bg-gray-800">All Categories</option>
           {categoriesList.map(cat => (
-            <option key={cat._id} value={cat._id}>
+            <option key={cat._id} value={cat._id} className="text-gray-900 dark:text-white bg-white dark:bg-gray-800">
               {cat.name}
             </option>
           ))}

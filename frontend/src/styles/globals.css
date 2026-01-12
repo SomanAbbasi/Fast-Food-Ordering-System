@@ -110,11 +110,10 @@
   /* ===== Category pills ===== */
   .pill-category {
     @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium;
-    @apply bg-white dark:bg-[var(--surface)] text-[var(--muted)]; /* Use surface color */
+    @apply bg-white dark:bg-[var(--surface)]; /* Use surface color */
     @apply border border-[color:var(--border)];
     @apply transition-all duration-300;
     @apply hover:-translate-y-0.5 hover:scale-[1.02];
-    @apply hover:text-[var(--text)];
     @apply hover:shadow-lg dark:hover:shadow-none; /* Reduce glow in dark mode */
   }
 

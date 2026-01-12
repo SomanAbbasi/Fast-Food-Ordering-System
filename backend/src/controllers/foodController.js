@@ -62,3 +62,98 @@ exports.createFoodItem = async (req, res) => {
     res.status(500).json({ message: 'Server error creating food item' });
   }
 };
+// @desc    Get featured items for slider
+// @route   GET /api/menu/food/featured
+// @access  Public
+exports.getFeaturedItems = async (req, res) => {
+  try {
+    const featuredItems = await FoodItem.find({ isFeatured: true })
+      .populate('category', 'name')
+      .sort({ featuredOrder: 1 })
+      .limit(5);
+
+    res.status(200).json({
+      success: true,
+      data: featuredItems
+    });
+  } catch (error) {
+    logger.error(`Get Featured Items Error: ${error.message}`);
+    res.status(500).json({ message: 'Server error fetching featured items' });
+  }
+};
+
+// @desc    Toggle featured status of a food item
+// @route   PUT /api/menu/food/:id/featured
+// @access  Private (Admin)
+exports.toggleFeatured = async (req, res) => {
+  try {
+    const foodItem = await FoodItem.findById(req.params.id);
+
+    if (!foodItem) {
+      return res.status(404).json({ message: 'Food item not found' });
+    }
+
+    const updateData = {
+      isFeatured: !foodItem.isFeatured
+    };
+
+    // If making featured, set featured details
+    if (!foodItem.isFeatured && req.body.featuredDetails) {
+      const details = req.body.featuredDetails;
+      updateData.featuredTitle = details.featuredTitle || details.title || foodItem.name;
+      updateData.featuredSubtitle = details.featuredSubtitle || details.subtitle || foodItem.description;
+      updateData.featuredAccent = details.featuredAccent || details.accent || '';
+      updateData.featuredOrder = details.featuredOrder !== undefined ? details.featuredOrder : (details.order !== undefined ? details.order : 0);
+    }
+
+    const updatedFoodItem = await FoodItem.findByIdAndUpdate(
+      req.params.id,
+      updateData,
+      { new: true, runValidators: false }
+    ).populate('category', 'name');
+
+    res.status(200).json({
+      success: true,
+      data: updatedFoodItem
+    });
+  } catch (error) {
+    logger.error(`Toggle Featured Error: ${error.message}`);
+    console.error('Toggle Featured Error Details:', error);
+    res.status(500).json({ message: 'Server error toggling featured status', error: error.message });
+  }
+};
+
+// @desc    Update featured details
+// @route   PUT /api/menu/food/:id/featured-details
+// @access  Private (Admin)
+exports.updateFeaturedDetails = async (req, res) => {
+  try {
+    const foodItem = await FoodItem.findById(req.params.id);
+
+    if (!foodItem) {
+      return res.status(404).json({ message: 'Food item not found' });
+    }
+
+    const updateData = {};
+    
+    if (req.body.featuredTitle !== undefined) updateData.featuredTitle = req.body.featuredTitle;
+    if (req.body.featuredSubtitle !== undefined) updateData.featuredSubtitle = req.body.featuredSubtitle;
+    if (req.body.featuredAccent !== undefined) updateData.featuredAccent = req.body.featuredAccent;
+    if (req.body.featuredOrder !== undefined) updateData.featuredOrder = req.body.featuredOrder;
+    if (req.body.isFeatured !== undefined) updateData.isFeatured = req.body.isFeatured;
+
+    const updatedFoodItem = await FoodItem.findByIdAndUpdate(
+      req.params.id,
+      updateData,
+      { new: true, runValidators: false }
+    ).populate('category', 'name');
+
+    res.status(200).json({
+      success: true,
+      data: updatedFoodItem
+    });
+  } catch (error) {
+    logger.error(`Update Featured Details Error: ${error.message}`);
+    res.status(500).json({ message: 'Server error updating featured details' });
+  }
+};

@@ -43,6 +43,26 @@ const foodItemSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  isFeatured: {
+    type: Boolean,
+    default: false
+  },
+  featuredTitle: {
+    type: String,
+    trim: true
+  },
+  featuredSubtitle: {
+    type: String,
+    trim: true
+  },
+  featuredAccent: {
+    type: String,
+    trim: true
+  },
+  featuredOrder: {
+    type: Number,
+    default: 0
+  },
   options: {
     sizes: [{
       name: { type: String, required: true },

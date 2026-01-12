@@ -78,6 +78,7 @@ const AdminOrders = () => {
         dateFrom: rangeFrom,
         dateTo: rangeTo,
         page,
+        limit: 13, // Show 13 items per page as requested
       }),
     // Avoid aggressive polling which can trigger 429s
     refetchInterval: false,
@@ -474,30 +475,66 @@ const AdminOrders = () => {
       </div>
 
       {/* Pagination */}
-      {ordersData?.data?.pagination && (
-        <div className="flex items-center justify-between px-2">
-          <div className="text-sm text-gray-500 dark:text-[var(--muted)]">
-            Page {ordersData.data.pagination.currentPage} of {ordersData.data.pagination.totalPages}
-          </div>
-          <div className="flex space-x-2">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              disabled={!ordersData.data.pagination.hasPrevPage}
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              className="border-gray-200 dark:border-[color:var(--border)] text-gray-700 dark:text-[var(--text)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-white disabled:opacity-50"
-            >
-              Previous
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              disabled={!ordersData.data.pagination.hasNextPage}
-              onClick={() => setPage(p => p + 1)}
-              className="border-gray-200 dark:border-[color:var(--border)] text-gray-700 dark:text-[var(--text)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-white disabled:opacity-50"
-            >
-              Next
-            </Button>
+      {ordersData?.data?.pagination && ordersData.data.pagination.totalPages > 1 && (
+        <div className="bg-white dark:bg-[var(--card)] border border-gray-200 dark:border-[color:var(--border)] rounded-xl p-4 backdrop-blur-sm shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="text-sm text-gray-600 dark:text-[var(--muted)] font-medium">
+              Showing {((ordersData.data.pagination.currentPage - 1) * 13) + 1} to {Math.min(ordersData.data.pagination.currentPage * 13, ordersData.data.pagination.totalOrders)} of {ordersData.data.pagination.totalOrders} orders
+            </div>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                disabled={!ordersData.data.pagination.hasPrevPage}
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                className="border-gray-200 dark:border-[color:var(--border)] text-gray-700 dark:text-[var(--text)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                Previous
+              </Button>
+              
+              {/* Page Numbers */}
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, ordersData.data.pagination.totalPages) }, (_, i) => {
+                  let pageNum;
+                  const totalPages = ordersData.data.pagination.totalPages;
+                  const currentPage = ordersData.data.pagination.currentPage;
+                  
+                  if (totalPages <= 5) {
+                    pageNum = i + 1;
+                  } else if (currentPage <= 3) {
+                    pageNum = i + 1;
+                  } else if (currentPage >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i;
+                  } else {
+                    pageNum = currentPage - 2 + i;
+                  }
+                  
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setPage(pageNum)}
+                      className={`min-w-[36px] h-9 px-3 rounded-lg text-sm font-medium transition-all ${
+                        pageNum === currentPage
+                          ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-lg'
+                          : 'text-gray-700 dark:text-[var(--text)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] border border-gray-200 dark:border-[color:var(--border)]'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+              
+              <Button 
+                variant="outline" 
+                size="sm" 
+                disabled={!ordersData.data.pagination.hasNextPage}
+                onClick={() => setPage(p => p + 1)}
+                className="border-gray-200 dark:border-[color:var(--border)] text-gray-700 dark:text-[var(--text)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                Next
+              </Button>
+            </div>
           </div>
         </div>
       )}

@@ -35,6 +35,24 @@ class MenuService {
     })
     return response.data
   }
+
+  // Get featured items for slider
+  async getFeaturedItems() {
+    const response = await api.get('/menu/food/featured')
+    return response.data
+  }
+
+  // Toggle featured status
+  async toggleFeatured(id, featuredDetails) {
+    const response = await api.put(`/menu/food/${id}/featured`, { featuredDetails })
+    return response.data
+  }
+
+  // Update featured details
+  async updateFeaturedDetails(id, details) {
+    const response = await api.put(`/menu/food/${id}/featured-details`, details)
+    return response.data
+  }
 }
 
 export const menuService = new MenuService()

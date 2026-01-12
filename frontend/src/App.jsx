@@ -41,6 +41,7 @@ import AdminDeals from '@pages/admin/Deals'
 import AdminReviews from '@pages/admin/Reviews'
 import AdminAnalytics from '@pages/admin/Analytics'
 import AdminSettings from '@pages/admin/Settings'
+import AdminFeaturedItems from '@pages/admin/FeaturedItems'
 
 // Cart and checkout
 import Cart from '@pages/Cart'
@@ -114,6 +115,7 @@ function App() {
         <Route path="menu" element={<AdminMenu />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="deals" element={<AdminDeals />} />
+        <Route path="featured" element={<AdminFeaturedItems />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="analytics" element={<AdminAnalytics />} />

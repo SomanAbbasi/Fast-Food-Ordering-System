@@ -6,7 +6,7 @@ import { getImageUrl, formatPrice } from '@utils/helpers'
 import Button from '@components/ui/Button'
 import { authService } from '@services/authService'
 import toast from 'react-hot-toast'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, useQuery } from '@tanstack/react-query'
 
 const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default null if not provided
   // Mock data if foodItem is not provided (for standalone testing or failed prop pass)
@@ -53,6 +53,14 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   const { user } = useAuth()
   const queryClient = useQueryClient()
   
+  // Fetch user favorites
+  const { data: favoritesData } = useQuery({
+    queryKey: ['user-favorites'],
+    queryFn: () => authService.getFavorites(),
+    enabled: !!user && isOpen,
+    staleTime: 1000 * 60 * 5
+  })
+  
   const [quantity, setQuantity] = useState(1)
   const [selectedSize, setSelectedSize] = useState(null)
   const [selectedRadio, setSelectedRadio] = useState({})
@@ -64,7 +72,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   const [isFavorite, setIsFavorite] = useState(false)
 
   useEffect(() => {
-     if (item) {
+     if (item && isOpen) {
          setQuantity(1)
          setSelectedSize(item.options?.sizes?.[0] || null) // Default to first size
          
@@ -78,8 +86,19 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
          setSelectedAddons([]);
          setSelectedDrinks({});
          setTotalPrice(item.basePrice);
+         
+         // Check if item is in user's favorites from the fetched data
+         if (favoritesData) {
+             const favorites = favoritesData?.data?.favorites || favoritesData?.favorites || favoritesData?.data || [];
+             const favoriteIds = Array.isArray(favorites) 
+                 ? favorites.map(fav => typeof fav === 'string' ? fav : fav._id)
+                 : [];
+             setIsFavorite(favoriteIds.includes(item._id));
+         } else {
+             setIsFavorite(false);
+         }
      }
-  }, [item, isOpen]);
+  }, [item, isOpen, favoritesData]);
 
   // Calculate Total Price
   useEffect(() => {
@@ -194,9 +213,11 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
           return;
       }
       try {
-          await authService.toggleFavorite(item._id);
+          const response = await authService.toggleFavorite(item._id);
+          console.log('Toggle favorite response:', response);
           setIsFavorite(!isFavorite);
           queryClient.invalidateQueries(['user']); // Refresh user data
+          queryClient.invalidateQueries(['user-favorites']); // Refresh favorites list
           toast.success(isFavorite ? 'Removed from favorites' : 'Added to favorites');
       } catch (err) {
           toast.error('Failed to update favorites');
@@ -259,13 +280,13 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
          <div className="w-full md:w-1/2 flex flex-col h-full bg-white dark:bg-gray-800">
              
              {/* Header Section (Scrollable Area Top) */}
-             <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
+             <div className="flex-1 overflow-y-auto custom-scrollbar p-6 pt-16">
                  
                  <div className="hidden md:block mb-4">
-                     <div className="flex justify-between items-start">
-                         <h2 className="text-3xl font-bold text-gray-800 dark:text-white leading-tight">{item.name}</h2>
-                         <button onClick={() => setIsFavorite(!isFavorite)} className="mt-1">
-                             <Heart className={`w-7 h-7 ${isFavorite ? 'fill-accent text-accent' : 'text-gray-400 hover:text-accent'}`} />
+                     <div className="flex justify-between items-start gap-4">
+                         <h2 className="text-3xl font-bold text-gray-800 dark:text-white leading-tight pr-2">{item.name}</h2>
+                         <button onClick={toggleFavorite} className="flex-shrink-0 transition-transform hover:scale-110">
+                             <Heart className={`w-7 h-7 transition-colors ${isFavorite ? 'fill-accent text-accent' : 'text-gray-400 hover:text-accent'}`} />
                          </button>
                      </div>
                      <div className="flex items-center gap-4 mt-2 text-sm text-gray-600 dark:text-gray-400">

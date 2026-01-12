@@ -49,6 +49,25 @@ export const AuthProvider = ({ children }) => {
       } catch (error) {
         // If backend rate-limits (429), don't spam requests; keep cached session if present.
         const status = error?.response?.status
+        
+        // Handle connection errors (backend not running)
+        if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+          console.warn('Backend server is not reachable. Using cached session if available.')
+          const savedUser = localStorage.getItem('user')
+          if (savedUser) {
+            try {
+              const parsedUser = JSON.parse(savedUser)
+              setUser(parsedUser)
+              setToken(savedToken)
+              setIsAuthenticated(true)
+            } catch (e) {
+              // ignore parsing error
+            }
+          }
+          setLoading(false)
+          return
+        }
+        
         if (status === 429) {
           const savedUser = localStorage.getItem('user')
           if (savedUser) {
@@ -61,7 +80,7 @@ export const AuthProvider = ({ children }) => {
               // ignore parsing error and fall through to logout below
             }
           }
-          console.error('Auth check rate-limited (429). Using cached session if available.', error)
+          console.warn('Auth check rate-limited (429). Using cached session if available.')
           setLoading(false)
           return
         }

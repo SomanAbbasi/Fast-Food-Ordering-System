@@ -2,41 +2,15 @@ import React, { useRef, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { menuService } from '@services/menuService'
+import { authService } from '@services/authService'
 import { useCart } from '@hooks/useCart'
+import { useAuth } from '@hooks/useAuth'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import { formatPrice, getImageUrl } from '@utils/helpers'
-import { Star } from 'lucide-react'
+import { Star, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import FoodReviewsModal from '@components/menu/FoodReviewsModal'
 import FoodCard from '@components/menu/FoodCard'
-
-// Add hero slider data
-const heroSlides = [
-  {
-    id: 'slide-1',
-    title: 'Sandwiches That Strike',
-    subtitle: 'Crispy chicken fillet, grilled favorites and bold sauces.',
-    image:
-      'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1400&q=80',
-    accent: 'Grilled Chicken | Chicken Fillet | Nashville Hot',
-  },
-  {
-    id: 'slide-2',
-    title: 'Loaded Fries Mania',
-    subtitle: 'Golden fries stacked with cheese, chicken and jalapenos.',
-    image:
-      'https://images.unsplash.com/photo-1541599188778-6fd1c71b5f09?auto=format&fit=crop&w=1400&q=80',
-    accent: 'Cheese Blast | BBQ Chicken | Jalapeno Fire',
-  },
-  {
-    id: 'slide-3',
-    title: 'Family Meals To Share',
-    subtitle: 'Buckets, burgers and sides for every craving on the table.',
-    image:
-      'https://images.unsplash.com/photo-1608038509085-7bb9d5c0d52d?auto=format&fit=crop&w=1400&q=80',
-    accent: 'Big Buckets | Sharing Platters | Party Packs',
-  },
-]
 
 const Menu = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -45,9 +19,43 @@ const Menu = () => {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('')
   const [favourites, setFavourites] = useState([])
   const { addToCart, isInCart } = useCart()
+  const { user } = useAuth()
   const [activeSlide, setActiveSlide] = useState(0)
   const [reviewsModal, setReviewsModal] = useState({ isOpen: false, foodItem: null })
+  const [viewingItem, setViewingItem] = useState(null)
+  const [showViewModal, setShowViewModal] = useState(false)
 
+  // Fetch featured items for slider
+  const { data: featuredData } = useQuery({
+    queryKey: ['featured-items'],
+    queryFn: () => menuService.getFeaturedItems()
+  })
+
+  // Fetch user favorites from backend
+  const { data: favoritesData } = useQuery({
+    queryKey: ['user-favorites'],
+    queryFn: () => authService.getFavorites(),
+    enabled: !!user,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    retry: false,
+    onError: (error) => {
+      console.error('Failed to fetch favorites:', error)
+    }
+  })
+
+  // Update local favorites when backend data changes
+  useEffect(() => {
+    if (favoritesData) {
+      // Handle different response structures
+      const favorites = favoritesData?.data?.favorites || favoritesData?.favorites || favoritesData?.data || []
+      setFavourites(Array.isArray(favorites) ? favorites : [])
+      console.log('Favorites loaded:', favorites)
+    } else if (!user) {
+      setFavourites([])
+    }
+  }, [favoritesData, user])
+
+  const featuredItems = Array.isArray(featuredData) ? featuredData : featuredData?.data || []
   // Debounce search to avoid refetching on every keystroke (feels like a reload)
   useEffect(() => {
     const t = setTimeout(() => {
@@ -126,14 +134,24 @@ const Menu = () => {
   }, [allCategories.length])
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveSlide(prev => (prev + 1) % heroSlides.length)
-    }, 8000)
-    return () => clearInterval(timer)
-  }, [])
+    if (featuredItems.length > 0) {
+      const timer = setInterval(() => {
+        setActiveSlide(prev => (prev + 1) % featuredItems.length)
+      }, 8000)
+      return () => clearInterval(timer)
+    }
+  }, [featuredItems.length])
 
   const goToSlide = index => {
     setActiveSlide(index)
+  }
+
+  const nextSlide = () => {
+    setActiveSlide(prev => (prev + 1) % featuredItems.length)
+  }
+
+  const prevSlide = () => {
+    setActiveSlide(prev => (prev - 1 + featuredItems.length) % featuredItems.length)
   }
 
   const handleCategoryPillClick = (cat, idx) => {
@@ -237,7 +255,7 @@ const Menu = () => {
               className={`pill-category whitespace-nowrap ${
                 (selectedCategory === cat._id || (idx === 0 && cat._id === 'favourites'))
                   ? 'pill-category-active'
-                  : 'bg-white dark:bg-[var(--surface)] text-gray-600 dark:text-[var(--muted)] border-gray-200 dark:border-[color:var(--border)] hover:border-primary-200 dark:hover:border-[var(--accent)]'
+                  : 'bg-white dark:bg-[var(--surface)] text-gray-900 dark:text-gray-200 border-gray-200 dark:border-[color:var(--border)] hover:border-primary-200 dark:hover:border-[var(--accent)] hover:text-gray-950 dark:hover:text-white'
               }`}
             >
               {cat.name}
@@ -246,61 +264,120 @@ const Menu = () => {
         </div>
       </nav>
 
-      <section className="bg-primary-700 relative overflow-hidden">
+      <section className="bg-gradient-to-br from-primary-700 via-primary-600 to-primary-800 dark:from-[var(--bg)] dark:via-[#0a0a0a] dark:to-[var(--surface)] relative overflow-hidden transition-colors duration-300">
         {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/food.png')]"></div>
+        <div className="absolute inset-0 opacity-10 dark:opacity-5 bg-[url('https://www.transparenttextures.com/patterns/food.png')]"></div>
         
         <div className="container py-8 md:py-12 relative z-10">
-          <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl bg-primary-800 border-4 border-white/10">
-            <div className="relative h-[250px] md:h-[400px] lg:h-[480px]">
-              {heroSlides.map((slide, index) => (
-                <div
-                  key={slide.id}
-                  className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                    index === activeSlide ? 'opacity-100' : 'opacity-0'
-                  }`}
-                >
-                  <img
-                    src={slide.image}
-                    alt={slide.title}
-                    className="w-full h-full object-cover transform scale-105 md:scale-100 md:translate-y-0"
-                  />
+          {featuredItems.length > 0 ? (
+            <div className="relative rounded-[2rem] overflow-hidden shadow-2xl bg-white/5 dark:bg-black/20 backdrop-blur-sm border border-white/20 dark:border-[color:var(--border)]">
+              <div className="relative h-[280px] md:h-[420px] lg:h-[500px]">
+                {featuredItems.map((item, index) => (
+                  <div
+                    key={item._id}
+                    className={`absolute inset-0 transition-opacity duration-700 ease-out ${
+                      index === activeSlide ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  >
+                    <img
+                      src={getImageUrl(item.image || item.images?.[0])}
+                      alt={item.featuredTitle || item.name}
+                      className="w-full h-full object-cover object-center"
+                      style={{ objectPosition: 'center' }}
+                      onError={(e) => {
+                        e.target.onerror = null
+                        e.target.src = 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1400&q=80'
+                      }}
+                    />
 
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent dark:from-black/98 dark:via-black/85" />
 
-                  <div className="absolute inset-y-0 left-0 flex items-center">
-                    <div className="px-8 md:px-16 max-w-2xl space-y-4 md:space-y-6">
-                      <span className="hero-chip bg-brandYellow-500 text-black font-bold shadow-lg border-none">Signature Favourites</span>
-                      <h1 className="hero-heading font-display leading-tight text-white">{slide.title}</h1>
-                      <p className="hero-subtitle text-lg text-gray-200 font-light">{slide.subtitle}</p>
-                      <p className="text-xs md:text-sm font-bold tracking-widest text-brandYellow-400 uppercase border-l-4 border-brandYellow-500 pl-3">
-                        {slide.accent}
-                      </p>
-                      <div className="hero-cta-group pt-2">
-                        <button className="btn-brand bg-brandYellow-500 text-black hover:bg-white hover:text-primary-600 border-none font-bold px-8">Order Now</button>
-                        <button className="btn-brand-outline text-white border-white hover:bg-white hover:text-black">
-                          View All Deals
-                        </button>
+                    <div className="absolute inset-y-0 left-0 flex items-center w-full">
+                      <div className="px-6 md:px-12 lg:px-16 max-w-3xl space-y-3 md:space-y-5">
+                        <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-white drop-shadow-2xl">
+                          {item.featuredTitle || item.name}
+                        </h1>
+                        <p className="text-base md:text-lg lg:text-xl text-gray-100 dark:text-gray-200 font-normal leading-relaxed max-w-xl">
+                          {item.featuredSubtitle || item.description}
+                        </p>
+                        {item.featuredAccent && (
+                          <div className="flex items-center gap-2 text-xs md:text-sm">
+                            <div className="w-1 h-8 bg-gradient-to-b from-[var(--accent)] to-[var(--accent2)] rounded-full"></div>
+                            <p className="font-semibold tracking-wide text-gray-200 dark:text-gray-300 uppercase">
+                              {item.featuredAccent}
+                            </p>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-3 md:gap-4 pt-2">
+                          <button 
+                            onClick={() => addToCart(featuredItems[activeSlide])}
+                            className="group relative px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white font-bold text-sm md:text-base shadow-xl shadow-[var(--accent-glow)] hover:shadow-2xl hover:shadow-[var(--accent-glow)] hover:scale-105 transition-all duration-300 border border-white/20"
+                          >
+                            <span className="flex items-center gap-2">
+                              Order Now
+                              <span className="text-white/90">•</span>
+                              {formatPrice(item.basePrice || item.price)}
+                            </span>
+                          </button>
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setViewingItem(featuredItems[activeSlide])
+                              setShowViewModal(true)
+                            }}
+                            className="px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-white/10 dark:bg-white/5 backdrop-blur-md text-white font-semibold text-sm md:text-base border-2 border-white/30 dark:border-white/20 hover:bg-white/20 dark:hover:bg-white/10 hover:border-white/50 dark:hover:border-white/30 transition-all duration-300"
+                          >
+                            View Details
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
-              <div className="absolute bottom-6 inset-x-0 flex justify-center gap-3">
-                {heroSlides.map((slide, index) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => goToSlide(index)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      index === activeSlide ? 'bg-brandYellow-500 w-8' : 'bg-white/30 w-4 hover:bg-white/50'
-                    }`}
-                    aria-label={slide.title}
-                  />
                 ))}
+                
+                {/* Navigation Arrows */}
+                {featuredItems.length > 1 && (
+                  <>
+                    <button
+                      onClick={prevSlide}
+                      className="absolute right-16 md:right-20 top-6 md:top-8 z-20 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/10 dark:bg-white/5 backdrop-blur-md border-2 border-white/30 dark:border-white/20 flex items-center justify-center text-white hover:bg-white/20 dark:hover:bg-white/10 hover:border-white/50 dark:hover:border-white/30 hover:scale-110 transition-all duration-300 group shadow-xl"
+                      aria-label="Previous slide"
+                    >
+                      <ChevronLeft size={20} className="group-hover:-translate-x-0.5 transition-transform" />
+                    </button>
+                    <button
+                      onClick={nextSlide}
+                      className="absolute right-4 md:right-6 top-6 md:top-8 z-20 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/10 dark:bg-white/5 backdrop-blur-md border-2 border-white/30 dark:border-white/20 flex items-center justify-center text-white hover:bg-white/20 dark:hover:bg-white/10 hover:border-white/50 dark:hover:border-white/30 hover:scale-110 transition-all duration-300 group shadow-xl"
+                      aria-label="Next slide"
+                    >
+                      <ChevronRight size={20} className="group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                  </>
+                )}
+
+                <div className="absolute bottom-6 md:bottom-8 inset-x-0 flex justify-center gap-2">
+                  {featuredItems.map((item, index) => (
+                    <button
+                      key={item._id}
+                      type="button"
+                      onClick={() => goToSlide(index)}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        index === activeSlide 
+                          ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] w-10 shadow-lg shadow-[var(--accent-glow)]' 
+                          : 'bg-white/40 dark:bg-white/20 w-4 hover:bg-white/60 dark:hover:bg-white/30 hover:w-6'
+                      }`}
+                      aria-label={item.featuredTitle || item.name}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="text-center py-16 bg-white/5 dark:bg-black/20 backdrop-blur-sm rounded-[2rem] border border-white/20 dark:border-[color:var(--border)]">
+              <h2 className="text-3xl font-bold text-white mb-4">Welcome to Our Menu</h2>
+              <p className="text-gray-200 dark:text-gray-300 text-lg">Browse our delicious selection below</p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -398,6 +475,123 @@ const Menu = () => {
         onClose={() => setReviewsModal({ isOpen: false, foodItem: null })} 
         foodItem={reviewsModal.foodItem} 
       />
+
+      {/* View Details Modal */}
+      {showViewModal && viewingItem && (
+        <>
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100]"
+            onClick={() => setShowViewModal(false)}
+          />
+          <div className="fixed inset-0 flex items-center justify-center z-[100] p-4 pointer-events-none">
+            <div className="bg-[var(--card)] dark:bg-[#1a1a1a] rounded-2xl border border-[color:var(--border)] p-6 max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto pointer-events-auto relative">
+              <button
+                onClick={() => setShowViewModal(false)}
+                className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--text)] transition-colors z-10 bg-[var(--surface)] hover:bg-[var(--border)] rounded-full p-2"
+              >
+                <X size={20} />
+              </button>
+
+              <div className="pr-10">
+                <h3 className="text-xl font-bold text-[var(--text)] mb-4">
+                  Item Details
+                </h3>
+              </div>
+              
+              <div className="space-y-4">
+                {/* Image */}
+                <div className="w-full h-64 rounded-xl overflow-hidden bg-[var(--surface)]">
+                  <img
+                    src={getImageUrl(viewingItem.image || viewingItem.images?.[0])}
+                    alt={viewingItem.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.onerror = null
+                      e.target.src = 'https://via.placeholder.com/400x300?text=Food'
+                    }}
+                  />
+                </div>
+
+                {/* Name & Description */}
+                <div>
+                  <h4 className="text-lg font-bold text-[var(--text)] mb-2">{viewingItem.name}</h4>
+                  <p className="text-sm text-[var(--muted)]">{viewingItem.description}</p>
+                </div>
+
+                {/* Price & Category */}
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[color:var(--border)]">
+                  <div>
+                    <p className="text-xs text-[var(--muted)] mb-1">Price</p>
+                    <p className="font-semibold text-[var(--text)] text-lg">{formatPrice(viewingItem.basePrice || viewingItem.price)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--muted)] mb-1">Category</p>
+                    <p className="font-semibold text-[var(--text)] capitalize">{viewingItem.category?.name || viewingItem.category}</p>
+                  </div>
+                  {viewingItem.prepTime && (
+                    <div>
+                      <p className="text-xs text-[var(--muted)] mb-1">Prep Time</p>
+                      <p className="font-semibold text-[var(--text)]">{viewingItem.prepTime} mins</p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs text-[var(--muted)] mb-1">Status</p>
+                    <p className="font-semibold text-[var(--text)]">
+                      {viewingItem.isAvailable !== false ? (
+                        <span className="text-green-500">Available</span>
+                      ) : (
+                        <span className="text-red-500">Unavailable</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Customizations */}
+                {viewingItem.customizations && viewingItem.customizations.length > 0 && (
+                  <div className="border-t border-[color:var(--border)] pt-4">
+                    <p className="text-sm font-semibold text-[var(--text)] mb-3">Available Customizations</p>
+                    <div className="space-y-2">
+                      {viewingItem.customizations.map((custom, idx) => (
+                        <div key={idx} className="bg-[var(--surface)] rounded-lg p-3">
+                          <p className="text-sm font-semibold text-[var(--text)] mb-2">{custom.name}</p>
+                          {custom.options && custom.options.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {custom.options.map((opt, optIdx) => (
+                                <span key={optIdx} className="text-xs bg-[var(--bg)] px-3 py-1.5 rounded-full text-[var(--muted)] border border-[color:var(--border)]">
+                                  {opt.label} {opt.price > 0 && `(+${formatPrice(opt.price)})`}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3 mt-6 pt-4 border-t border-[color:var(--border)]">
+                <Button 
+                  onClick={() => setShowViewModal(false)} 
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Close
+                </Button>
+                <Button 
+                  onClick={() => {
+                    addToCart(viewingItem)
+                    setShowViewModal(false)
+                  }}
+                  className="flex-1"
+                >
+                  Add to Cart • {formatPrice(viewingItem.basePrice || viewingItem.price)}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

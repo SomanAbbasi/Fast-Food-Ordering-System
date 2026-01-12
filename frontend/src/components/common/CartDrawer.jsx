@@ -46,12 +46,12 @@ const CartDrawer = ({ isOpen, onClose }) => {
       {/* Drawer */}
       <div
         ref={drawerRef}
-        className={`fixed inset-y-0 right-0 w-full max-w-md bg-white dark:bg-[var(--card)] shadow-2xl z-[70] transform transition-transform duration-300 ease-in-out flex flex-col ${
+        className={`fixed inset-y-0 right-0 w-full max-w-md bg-white dark:bg-[var(--bg)] shadow-2xl z-[70] transform transition-transform duration-300 ease-in-out flex flex-col ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Header */}
-        <div className="p-4 border-b border-gray-100 dark:border-[color:var(--border)] flex items-center justify-between bg-white/80 dark:bg-[var(--bg)]/80 backdrop-blur-md sticky top-0 z-10">
+        <div className="p-4 border-b border-gray-100 dark:border-[color:var(--border)] flex items-center justify-between bg-white/80 dark:bg-[#1a1a1a]/95 backdrop-blur-md sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary-50 dark:bg-[var(--surface)] flex items-center justify-center text-primary-600">
               <ShoppingBag size={20} />
@@ -84,7 +84,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
             </div>
           ) : (
             cart.items.map((item) => (
-              <div key={item._id} className="flex gap-4 bg-gray-50 dark:bg-[var(--surface)] p-3 rounded-xl group border border-transparent dark:border-[color:var(--border)]">
+              <div key={item._id} className="flex gap-4 bg-gray-50 dark:bg-[var(--surface)]/50 p-3 rounded-xl group border border-transparent dark:border-[color:var(--border)]">
                 {/* Image */}
                 <div className="w-20 h-20 bg-white dark:bg-[var(--card)] rounded-lg overflow-hidden flex-shrink-0 relative">
                   {item.image ? (
@@ -160,7 +160,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
         {/* Footer */}
         {cart.items.length > 0 && (
-          <div className="p-4 bg-white dark:bg-[var(--card)] border-t border-gray-100 dark:border-[color:var(--border)] space-y-4">
+          <div className="p-4 bg-white dark:bg-[var(--bg)] border-t border-gray-100 dark:border-[color:var(--border)] space-y-4">
             <div className="space-y-2">
               <div className="flex justify-between text-[var(--muted)] text-sm">
                 <span>Subtotal</span>

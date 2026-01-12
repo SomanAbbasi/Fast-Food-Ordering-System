@@ -20,6 +20,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Banknote,
+  Sparkles,
 } from 'lucide-react'
 import { useTheme } from '@contexts/ThemeContext'
 import { useQuery } from '@tanstack/react-query'
@@ -102,6 +103,7 @@ const AdminLayout = () => {
     { to: '/admin/menu', label: 'Menu Items', icon: UtensilsCrossed },
     { to: '/admin/categories', label: 'Categories', icon: FolderTree },
     { to: '/admin/deals', label: 'Exclusive Deals', icon: Banknote },
+    { to: '/admin/featured', label: 'Featured Slider', icon: Sparkles },
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
     // Shell pages

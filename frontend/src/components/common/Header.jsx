@@ -10,6 +10,7 @@ import {
   LogOut,
   Settings,
   History,
+  Heart,
 } from 'lucide-react'
 import { useAuth } from '@hooks/useAuth'
 import { useCart } from '@hooks/useCart'
@@ -143,6 +144,15 @@ const Header = () => {
                         >
                           <History size={16} />
                           <span>Order History</span>
+                        </Link>
+
+                        <Link
+                          to="/menu?category=favourites"
+                          className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300"
+                          onClick={() => setIsProfileOpen(false)}
+                        >
+                          <Heart size={16} />
+                          <span>Favourites</span>
                         </Link>
 
                         <button

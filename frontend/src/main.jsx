@@ -42,24 +42,52 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               <Toaster
                 position="top-right"
                 toastOptions={{
-                  duration: 4000,
+                  duration: 3000,
                   style: {
                     background: 'var(--card)',
                     color: 'var(--text)',
-                    border: '1px solid var(--border)',
+                    border: '2px solid var(--border)',
+                    borderRadius: '16px',
+                    padding: '16px 20px',
+                    fontSize: '15px',
+                    fontWeight: '600',
+                    boxShadow: '0 20px 60px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+                    backdropFilter: 'blur(16px)',
+                    maxWidth: '400px',
                   },
                   success: {
                     duration: 3000,
+                    style: {
+                      background: 'linear-gradient(135deg, var(--card) 0%, var(--surface) 100%)',
+                      border: '2px solid var(--accent)',
+                      boxShadow: '0 20px 60px -15px var(--accent-glow), 0 0 0 1px var(--accent)',
+                    },
                     iconTheme: {
-                      primary: 'var(--success)',
-                      secondary: 'var(--bg)',
+                      primary: 'var(--accent)',
+                      secondary: 'white',
                     },
                   },
                   error: {
-                    duration: 5000,
+                    duration: 4000,
+                    style: {
+                      background: 'linear-gradient(135deg, var(--card) 0%, var(--surface) 100%)',
+                      border: '2px solid #ef4444',
+                      boxShadow: '0 20px 60px -15px rgba(239, 68, 68, 0.5), 0 0 0 1px #ef4444',
+                    },
                     iconTheme: {
-                      primary: 'var(--error)',
-                      secondary: 'var(--bg)',
+                      primary: '#ef4444',
+                      secondary: 'white',
+                    },
+                  },
+                  loading: {
+                    style: {
+                      background: 'linear-gradient(135deg, var(--card) 0%, var(--surface) 100%)',
+                      border: '2px solid var(--accent2)',
+                      boxShadow: '0 20px 60px -15px rgba(255, 159, 59, 0.5)',
+                    },
+                    iconTheme: {
+                      primary: 'var(--accent2)',
+                      secondary: 'white',
                     },
                   },
                 }}

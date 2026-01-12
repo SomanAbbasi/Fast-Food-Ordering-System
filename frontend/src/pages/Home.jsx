@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, Star, Clock, MapPin, ArrowRight, ShoppingBag, Heart, Smartphone, CheckCircle } from 'lucide-react'
+import { ChevronRight, Star, Clock, MapPin, ArrowRight, ShoppingBag, Heart, Smartphone, CheckCircle, ChevronLeft } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { menuService } from '@services/menuService'
 import { reviewService } from '@services/reviewService'
@@ -15,6 +15,9 @@ import { useCart } from '@contexts/CartContext'
 
 const Home = () => {
   const { addToCart } = useCart()
+  const dealsScrollRef = useRef(null)
+  const [showLeftArrow, setShowLeftArrow] = useState(false)
+  const [showRightArrow, setShowRightArrow] = useState(false)
 
   const handleAddToCart = (deal) => {
     addToCart({
@@ -24,6 +27,23 @@ const Home = () => {
       image: deal.image,
       isDeal: true
     })
+  }
+
+  const scrollDeals = (direction) => {
+    const container = dealsScrollRef.current
+    if (!container) return
+    const scrollAmount = container.offsetWidth * 0.8
+    container.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth'
+    })
+  }
+
+  const updateDealsArrows = () => {
+    const container = dealsScrollRef.current
+    if (!container) return
+    setShowLeftArrow(container.scrollLeft > 10)
+    setShowRightArrow(container.scrollLeft < container.scrollWidth - container.clientWidth - 10)
   }
 
   // Helper to safely extract items from various API response structures
@@ -38,12 +58,6 @@ const Home = () => {
     queryFn: () => menuService.getCategories(),
   })
 
-  // Fetch new arrivals (simulated by taking first 4 items for now, or add specific endpoint)
-  const { data: newArrivals, isLoading: loadingNew } = useQuery({
-    queryKey: ['new-arrivals'],
-    queryFn: () => menuService.getFoodItems({ limit: 4, sort: '-createdAt', isNewArrival: true }),
-  })
-
   // Fetch deals
   const { data: dealsData, isLoading: loadingDeals } = useQuery({
     queryKey: ['deals'],
@@ -51,6 +65,20 @@ const Home = () => {
   })
 
   const deals = dealsData?.data || []
+
+  useEffect(() => {
+    const container = dealsScrollRef.current
+    if (!container) return
+    
+    updateDealsArrows()
+    container.addEventListener('scroll', updateDealsArrows)
+    window.addEventListener('resize', updateDealsArrows)
+    
+    return () => {
+      container.removeEventListener('scroll', updateDealsArrows)
+      window.removeEventListener('resize', updateDealsArrows)
+    }
+  }, [deals])
 
   // Fetch approved reviews for homepage
   const { data: approvedReviewsData, isLoading: loadingApprovedReviews } = useQuery({
@@ -105,36 +133,7 @@ const Home = () => {
       {/* 1. Hero Section */}
       <Hero />
 
-      {/* 2. New Arrivals Carousel Section */}
-      <section className="section py-20 bg-white dark:bg-[var(--bg)]">
-        <div className="container">
-          <div className="flex justify-between items-end mb-12">
-            <div>
-              <span className="text-primary-500 font-bold tracking-wider uppercase text-sm mb-2 block">Fresh & Hot</span>
-              <h2 className="text-3xl md:text-4xl font-bold font-display text-gray-900 dark:text-[var(--text)]">
-                New <span className="text-primary-500">Arrivals</span>
-              </h2>
-            </div>
-            <Link to="/menu" className="group flex items-center gap-2 text-primary-600 font-bold hover:text-primary-700 transition-colors">
-              View All <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
-
-          {loadingNew ? (
-            <div className="flex justify-center py-12">
-              <LoadingSpinner />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {getItems(newArrivals).slice(0, 4).map((item) => (
-                <FoodCard key={item._id} item={{...item, isNewArrival: true}} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 3. Deals & Combos Section */}
+      {/* 2. Deals & Combos Section */}
       <section className="section py-20 bg-warm-50 dark:bg-[var(--surface)] relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/food.png')] opacity-5"></div>
         <div className="container relative z-10">
@@ -154,42 +153,81 @@ const Home = () => {
               No active deals at the moment. Check back later!
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {deals.map((deal) => (
-                <div key={deal._id} className="relative overflow-hidden rounded-3xl bg-white dark:bg-[var(--card)] shadow-xl group cursor-pointer h-[300px]">
-                  <div className="absolute inset-0 flex">
-                    <div className="w-1/2 p-8 flex flex-col justify-center z-10">
-                      <span className="inline-block px-3 py-1 rounded-full bg-red-100 text-red-600 text-xs font-bold mb-4 w-fit">Limited Time</span>
-                      <h3 className="text-2xl font-bold font-display mb-2 text-gray-900 dark:text-[var(--text)] line-clamp-2">{deal.title}</h3>
-                      <p className="text-gray-500 dark:text-[var(--muted)] text-sm mb-6 line-clamp-2">{deal.description}</p>
-                      <div className="flex items-baseline gap-3">
-                        <span className="text-2xl font-bold text-primary-600">Rs. {deal.discountedPrice}</span>
-                        <span className="text-gray-400 line-through text-sm">Rs. {deal.originalPrice}</span>
+            <div className="relative">
+              {/* Left Arrow */}
+              {showLeftArrow && (
+                <button
+                  onClick={() => scrollDeals('left')}
+                  className="absolute left-0 top-1/2 -translate-y-1/2 z-20 bg-white dark:bg-[var(--card)] p-3 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[var(--surface)] transition-all hover:scale-110 border border-gray-200 dark:border-[var(--border)]"
+                  aria-label="Scroll deals left"
+                >
+                  <ChevronLeft className="w-6 h-6 text-gray-900 dark:text-[var(--text)]" />
+                </button>
+              )}
+
+              {/* Right Arrow */}
+              {showRightArrow && (
+                <button
+                  onClick={() => scrollDeals('right')}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 z-20 bg-white dark:bg-[var(--card)] p-3 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[var(--surface)] transition-all hover:scale-110 border border-gray-200 dark:border-[var(--border)]"
+                  aria-label="Scroll deals right"
+                >
+                  <ChevronRight className="w-6 h-6 text-gray-900 dark:text-[var(--text)]" />
+                </button>
+              )}
+
+              {/* Deals Container */}
+              <div 
+                ref={dealsScrollRef}
+                className="flex gap-8 overflow-x-auto scrollbar-hide snap-x snap-mandatory scroll-smooth pb-4"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              >
+                {deals.map((deal) => (
+                  <div 
+                    key={deal._id} 
+                    className="relative overflow-hidden rounded-3xl bg-white dark:bg-[var(--card)] shadow-xl group cursor-pointer h-[300px] flex-shrink-0 snap-start"
+                    style={{ width: 'calc(50% - 1rem)', minWidth: '450px' }}
+                  >
+                    <div className="absolute inset-0 flex">
+                      <div className="w-1/2 p-8 flex flex-col justify-center z-10">
+                        <span className="inline-block px-3 py-1 rounded-full bg-red-100 text-red-600 text-xs font-bold mb-4 w-fit">Limited Time</span>
+                        <h3 className="text-2xl font-bold font-display mb-2 text-gray-900 dark:text-[var(--text)] line-clamp-2">{deal.title}</h3>
+                        <p className="text-gray-500 dark:text-[var(--muted)] text-sm mb-6 line-clamp-2">{deal.description}</p>
+                        <div className="flex items-baseline gap-3">
+                          <span className="text-2xl font-bold text-primary-600">Rs. {deal.discountedPrice}</span>
+                          <span className="text-gray-400 line-through text-sm">Rs. {deal.originalPrice}</span>
+                        </div>
+                        <button 
+                          onClick={() => handleAddToCart(deal)}
+                          className="mt-6 w-fit px-6 py-2 bg-gray-900 dark:bg-[var(--text)] text-white dark:text-[var(--bg)] rounded-full font-bold text-sm hover:scale-105 transition-transform shadow-lg flex items-center gap-2"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                          Add to Cart
+                        </button>
                       </div>
-                      <button 
-                        onClick={() => handleAddToCart(deal)}
-                        className="mt-6 w-fit px-6 py-2 bg-gray-900 dark:bg-[var(--text)] text-white dark:text-[var(--bg)] rounded-full font-bold text-sm hover:scale-105 transition-transform shadow-lg flex items-center gap-2"
-                      >
-                        <ShoppingBag className="w-4 h-4" />
-                        Add to Cart
-                      </button>
-                    </div>
-                    <div className="w-1/2 relative">
-                      <div className={`absolute inset-0 bg-primary-500 opacity-10 skew-x-12 scale-150 translate-x-10`}></div>
-                      <img 
-                        src={getImageUrl(deal.image)} 
-                        alt={deal.title}
-                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        onError={(e) => {
-                          e.target.onerror = null
-                          e.target.src = 'https://via.placeholder.com/400x400?text=Deal'
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-r from-white dark:from-[var(--card)] via-transparent to-transparent"></div>
+                      <div className="w-1/2 relative">
+                        <div className={`absolute inset-0 bg-primary-500 opacity-10 skew-x-12 scale-150 translate-x-10`}></div>
+                        <img 
+                          src={getImageUrl(deal.image)} 
+                          alt={deal.title}
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          onError={(e) => {
+                            e.target.onerror = null
+                            e.target.src = 'https://via.placeholder.com/400x400?text=Deal'
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-white dark:from-[var(--card)] via-transparent to-transparent"></div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+
+              <style>{`
+                .scrollbar-hide::-webkit-scrollbar {
+                  display: none;
+                }
+              `}</style>
             </div>
           )}
         </div>

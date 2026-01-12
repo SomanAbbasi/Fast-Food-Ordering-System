@@ -15,6 +15,9 @@ const FoodCard = ({ item, showAddToCart = true }) => {
 
   const cartItem = cartItems?.find(cartItem => cartItem._id === item._id)
   const quantity = cartItem ? cartItem.quantity : 0
+  
+  // If quantity is 0 but item is marked as in cart, it's an inconsistency - treat as not in cart
+  const isActuallyInCart = isInCart(item._id) && quantity > 0
 
   const handleAddToCart = (e) => {
     e.preventDefault()
@@ -34,7 +37,6 @@ const FoodCard = ({ item, showAddToCart = true }) => {
       setShowOptionsModal(true)
     } else {
       addToCart(item)
-      toast.success('Added to cart')
     }
   }
 
@@ -173,35 +175,35 @@ const FoodCard = ({ item, showAddToCart = true }) => {
 
           <div className="flex items-center justify-end mt-auto pt-3">
             {showAddToCart &&
-              (isInCart(item._id) ? (
-                <div className="flex items-center rounded-full p-1 bg-[var(--surface)]/70 border border-[color:var(--border)] shadow-lg">
+              (isActuallyInCart ? (
+                <div className="flex items-center rounded-full p-1 bg-gradient-to-r from-[var(--surface)]/90 to-[var(--surface)]/70 border-2 border-[var(--accent)]/30 shadow-[0_8px_30px_rgb(0,0,0,0.12)] backdrop-blur-sm animate-in fade-in zoom-in duration-300">
                   <button
                     onClick={handleDecrement}
-                    className="w-9 h-9 flex items-center justify-center rounded-full bg-[var(--card)] text-[var(--muted)] hover:text-white hover:bg-[var(--surface)]/80 transition-all duration-300"
+                    className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-br from-[var(--card)] to-[var(--surface)] text-[var(--muted)] hover:text-white hover:bg-gradient-to-br hover:from-red-500 hover:to-red-600 hover:scale-110 active:scale-95 transition-all duration-200 shadow-md hover:shadow-lg"
                   >
-                    <Minus size={16} />
+                    <Minus size={16} className="transition-transform group-hover:scale-110" />
                   </button>
-                  <span className="w-10 text-center font-bold text-sm text-white">
+                  <span className="w-10 text-center font-bold text-base text-gray-900 dark:text-white transition-all duration-200 scale-100 hover:scale-110">
                     {quantity}
                   </span>
                   <button
                     onClick={handleIncrement}
-                    className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:scale-105 transition-all duration-300"
+                    className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_8px_25px_-8px_var(--accent-glow)] hover:shadow-[0_12px_35px_-8px_var(--accent-glow)] hover:scale-110 active:scale-95 transition-all duration-200 hover:rotate-90"
                   >
-                    <Plus size={16} />
+                    <Plus size={16} className="transition-transform" />
                   </button>
                 </div>
               ) : (
                 <button
                   onClick={handleAddToCart}
                   disabled={!item.isAvailable}
-                  className={`px-6 py-2.5 rounded-full inline-flex items-center gap-2 font-semibold text-sm transition-all duration-300 ${
+                  className={`px-6 py-2.5 rounded-full inline-flex items-center gap-2 font-semibold text-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 ${
                     item.isAvailable
-                      ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:shadow-[0_28px_80px_-55px_var(--accent-glow)] hover:scale-105'
+                      ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:shadow-[0_28px_80px_-55px_var(--accent-glow)] hover:scale-105 active:scale-95 hover:-translate-y-0.5'
                       : 'bg-[var(--surface)] text-[var(--muted)] border border-[color:var(--border)] cursor-not-allowed'
                   }`}
                 >
-                  <ShoppingBag size={16} />
+                  <ShoppingBag size={16} className="transition-transform group-hover:scale-110" />
                   <span>{item.isAvailable ? 'Add to Cart' : 'Unavailable'}</span>
                 </button>
               ))}

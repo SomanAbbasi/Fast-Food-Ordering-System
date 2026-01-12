@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
 const foodController = require('../controllers/foodController');
+const { protect, authorize } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 
@@ -36,6 +37,11 @@ const createFoodValidation = [
 ];
 
 // Routes
-router.post('/food/create', upload.single('image'), createFoodValidation, foodController.createFoodItem);
+router.post('/food/create', protect, authorize('admin'), upload.single('image'), createFoodValidation, foodController.createFoodItem);
+
+// Featured items routes
+router.get('/food/featured', foodController.getFeaturedItems);
+router.put('/food/:id/featured', protect, authorize('admin'), foodController.toggleFeatured);
+router.put('/food/:id/featured-details', protect, authorize('admin'), foodController.updateFeaturedDetails);
 
 module.exports = router;
