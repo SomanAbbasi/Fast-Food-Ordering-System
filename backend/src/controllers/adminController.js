@@ -746,6 +746,19 @@ const createFoodItem = async (req, res) => {
   try {
     const foodItemData = { ...req.body };
     
+    // Parse optionGroups if it is a string (coming from FormData)
+    if (typeof foodItemData.optionGroups === 'string') {
+      try {
+        foodItemData.optionGroups = JSON.parse(foodItemData.optionGroups);
+      } catch (err) {
+        logger.error('Error parsing optionGroups JSON:', err);
+        return res.status(400).json({
+           success: false,
+           message: 'Invalid format for optionGroups'
+        });
+      }
+    }
+
     if (req.files && req.files.length > 0) {
       foodItemData.images = req.files.map(file => file.filename);
     } else {
@@ -781,6 +794,19 @@ const updateFoodItem = async (req, res) => {
   try {
     const foodItemData = { ...req.body };
     
+    // Parse optionGroups if it is a string (coming from FormData)
+    if (typeof foodItemData.optionGroups === 'string') {
+      try {
+        foodItemData.optionGroups = JSON.parse(foodItemData.optionGroups);
+      } catch (err) {
+        logger.error('Error parsing optionGroups JSON:', err);
+        return res.status(400).json({
+           success: false,
+           message: 'Invalid format for optionGroups'
+        });
+      }
+    }
+
     if (req.files && req.files.length > 0) {
       foodItemData.images = req.files.map(file => file.filename);
     } else if (req.body.clearImages === 'true') {

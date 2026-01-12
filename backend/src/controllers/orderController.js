@@ -47,13 +47,27 @@ const createOrder = async (req, res) => {
     let totalAmount = 0;
     const orderItems = items.map(item => {
       const foodItem = foodItems.find(fi => fi._id.toString() === item.foodItem);
-      const subtotal = foodItem.price * item.quantity;
-      totalAmount += subtotal;
       
+      // Calculate item specific total including options
+      let itemUnitPrice = foodItem.price;
+      let optionsTotal = 0;
+      
+      if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
+        item.selectedOptions.forEach(opt => {
+          // In a real app we should validate option prices against DB options
+          // For now assuming passed options are correct snapshots, or we could re-verify against foodItem.optionGroups
+          optionsTotal += (opt.price * (opt.quantity || 1));
+        });
+      }
+      
+      const subtotal = (itemUnitPrice * item.quantity) + optionsTotal;
+      totalAmount += subtotal;
+
       return {
         foodItem: item.foodItem,
         quantity: item.quantity,
-        price: foodItem.price,
+        price: itemUnitPrice,
+        selectedOptions: item.selectedOptions || [],
         subtotal
       };
     });

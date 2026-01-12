@@ -8,7 +8,9 @@ const {
   changePassword,
   forgotPassword,
   resetPassword,
-  logout
+  logout,
+  getFavorites,
+  toggleFavorite
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
@@ -94,5 +96,9 @@ router.put('/change-password', protect, changePasswordValidation, handleValidati
 router.post('/forgot-password', authLimiter, forgotPasswordValidation, handleValidationErrors, forgotPassword);
 router.put('/reset-password/:resetToken', authLimiter, resetPasswordValidation, handleValidationErrors, resetPassword);
 router.post('/logout', protect, logout);
+
+// Favorites routes
+router.get('/favorites', protect, getFavorites);
+router.post('/favorites/:foodId', protect, toggleFavorite);
 
 module.exports = router;

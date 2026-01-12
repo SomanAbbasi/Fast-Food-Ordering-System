@@ -53,6 +53,46 @@ const foodItemSchema = new mongoose.Schema({
     min: [5, 'Preparation time must be at least 5 minutes'],
     max: [60, 'Preparation time cannot exceed 60 minutes']
   },
+  optionGroups: [{
+    name: { 
+      type: String, 
+      required: true 
+    },
+    type: { 
+      type: String, 
+      enum: ['single', 'multiple', 'quantity'], 
+      required: true 
+    },
+    required: { 
+      type: Boolean, 
+      default: false 
+    },
+    minSelect: { 
+      type: Number, 
+      default: 0 
+    },
+    maxSelect: { 
+      type: Number 
+    },
+    options: [{
+      name: { 
+        type: String, 
+        required: true 
+      },
+      price: { 
+        type: Number, 
+        required: true, 
+        default: 0 
+      },
+      isDefault: { 
+        type: Boolean, 
+        default: false 
+      },
+      maxQty: { 
+        type: Number 
+      }
+    }]
+  }],
   rating: {
     type: Number,
     default: 0,

@@ -27,6 +27,7 @@ import UserProfile from '@pages/user/Profile'
 import UserOrders from '@pages/user/Orders'
 import OrderTracking from '@pages/user/OrderTracking'
 import UserSettings from '@pages/user/Settings'
+import UserFavorites from '@pages/user/Favorites' // New import
 
 // Admin pages
 import AdminDashboard from '@pages/admin/Dashboard'
@@ -88,6 +89,7 @@ function App() {
           <Route path="profile" element={<UserProfile />} />
           <Route path="orders" element={<UserOrders />} />
           <Route path="orders/:orderId" element={<OrderTracking />} />
+          <Route path="favorites" element={<UserFavorites />} /> {/* New route */}
           <Route path="settings" element={<UserSettings />} />
         </Route>
 

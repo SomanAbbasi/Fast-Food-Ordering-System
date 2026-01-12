@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useFieldArray } from 'react-hook-form'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminService } from '@services/adminService'
 import { menuService } from '@services/menuService'
 import { getImageUrl } from '@utils/helpers'
-import { Upload, X, Loader2, CheckCircle, AlertCircle } from 'lucide-react'
+import { Upload, X, Loader2, CheckCircle, AlertCircle, Plus, Trash2 } from 'lucide-react'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
 import toast from 'react-hot-toast'
@@ -12,7 +12,7 @@ import toast from 'react-hot-toast'
 const AddFoodItem = ({ onClose, initialData = null }) => {
   const queryClient = useQueryClient()
   const [imagePreview, setImagePreview] = useState(null)
-  const [selectedFile, setSelectedFile] = useState(null) // New state for file
+  const [selectedFile, setSelectedFile] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [isImageRemoved, setIsImageRemoved] = useState(false)
@@ -21,6 +21,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
     setValue,
     watch,
@@ -37,10 +38,15 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
       isSpicy: initialData?.isSpicy || false,
       isDeal: initialData?.isDeal || false,
       isNewArrival: initialData?.isNewArrival || false,
+      optionGroups: initialData?.optionGroups || []
     }
   })
 
-  // Register image field
+  const { fields: groupFields, append: appendGroup, remove: removeGroup } = useFieldArray({
+    control,
+    name: "optionGroups"
+  });
+
   useEffect(() => {
     register('image')
   }, [register])
@@ -58,6 +64,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
         isSpicy: initialData.isSpicy || false,
         isDeal: initialData.isDeal || false,
         isNewArrival: initialData.isNewArrival || false,
+        optionGroups: initialData.optionGroups || []
       })
       
       if (initialData.images && initialData.images.length > 0) {
@@ -67,7 +74,6 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
     }
   }, [initialData, reset])
 
-  // Fetch categories for dropdown
   const { data: categoriesData } = useQuery({
     queryKey: ['categories'],
     queryFn: () => menuService.getCategories(),
@@ -75,7 +81,6 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
 
   const categories = Array.isArray(categoriesData) ? categoriesData : categoriesData?.data || []
 
-  // Handle image selection
   const handleImageChange = (e) => {
     const file = e.target.files[0]
     if (file) {
@@ -83,7 +88,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
         toast.error('Image size should be less than 5MB')
         return
       }
-      setSelectedFile(file) // Set local state
+      setSelectedFile(file)
       setValue('image', file, { shouldValidate: true })
       setIsImageRemoved(false)
       const reader = new FileReader()
@@ -95,7 +100,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
   }
 
   const removeImage = () => {
-    setSelectedFile(null) // Clear local state
+    setSelectedFile(null)
     setValue('image', null, { shouldValidate: true })
     setImagePreview(null)
     setIsImageRemoved(true)
@@ -115,6 +120,10 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
       formData.append('isSpicy', data.isSpicy)
       formData.append('isDeal', data.isDeal)
       formData.append('isNewArrival', data.isNewArrival)
+      
+      if (data.optionGroups && data.optionGroups.length > 0) {
+        formData.append('optionGroups', JSON.stringify(data.optionGroups))
+      }
 
       if (selectedFile) {
         formData.append('images', selectedFile)
@@ -169,7 +178,6 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
 
       <form onSubmit={handleSubmit(handleSubmitForm)} className="p-6 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Left Column - Basic Info */}
           <div className="space-y-6">
             <Input
               label="Item Name"
@@ -248,7 +256,6 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
             </div>
           </div>
 
-          {/* Right Column - Image & Toggles */}
           <div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -353,6 +360,38 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
                 </div>
               </label>
             </div>
+            
+            <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="font-medium text-gray-900 dark:text-white">Option Groups</h3>
+                <Button 
+                  type="button" 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => appendGroup({ 
+                    name: 'New Group', 
+                    type: 'single', 
+                    required: false, 
+                    options: [] 
+                  })}
+                >
+                  <Plus size={16} className="mr-1" /> Add Group
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                {groupFields.map((field, index) => (
+                  <OptionGroupItem 
+                    key={field.id}
+                    control={control}
+                    register={register}
+                    index={index}
+                    remove={removeGroup}
+                    errors={errors}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -381,6 +420,92 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
           </Button>
         </div>
       </form>
+    </div>
+  )
+}
+
+const OptionGroupItem = ({ control, register, index, remove, errors }) => {
+  const { fields, append, remove: removeOption } = useFieldArray({
+    control,
+    name: `optionGroups.${index}.options`
+  });
+
+  return (
+    <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-900/50">
+      <div className="flex justify-between items-start mb-4">
+        <div className="flex-1 grid grid-cols-2 gap-3 mr-4">
+          <Input 
+            label="Group Name" 
+            placeholder="e.g. Size, Toppings" 
+            {...register(`optionGroups.${index}.name`, { required: true })}
+            error={errors?.optionGroups?.[index]?.name?.message}
+          />
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
+            <select
+              className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm"
+              {...register(`optionGroups.${index}.type`)}
+            >
+              <option value="single">Single Choice (Radio)</option>
+              <option value="multiple">Multiple Choice (Checkbox)</option>
+              <option value="quantity">Quantity (Counter)</option>
+            </select>
+          </div>
+        </div>
+        <button 
+          type="button" 
+          onClick={() => remove(index)}
+          className="text-red-500 hover:text-red-700 p-1"
+        >
+          <X size={20} />
+        </button>
+      </div>
+      
+      <div className="flex gap-4 mb-4 text-sm">
+        <label className="flex items-center space-x-2">
+          <input type="checkbox" {...register(`optionGroups.${index}.required`)} className="rounded border-gray-300" />
+          <span>Required</span>
+        </label>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex justify-between items-center mb-2">
+           <span className="text-xs font-semibold uppercase text-gray-500">Options</span>
+           <button 
+             type="button" 
+             onClick={() => append({ name: '', price: 0 })}
+             className="text-xs text-primary-600 hover:text-primary-700 font-medium flex items-center"
+           >
+             <Plus size={12} className="mr-1" /> Add Option
+           </button>
+        </div>
+        {fields.map((optField, optIndex) => (
+          <div key={optField.id} className="flex gap-2 items-center">
+            <input 
+              {...register(`optionGroups.${index}.options.${optIndex}.name`, { required: true })}
+              placeholder="Option Name"
+              className="flex-1 px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
+            />
+            <div className="relative w-24">
+              <span className="absolute left-2 top-1.5 text-gray-500 text-sm">$</span>
+              <input 
+                type="number" 
+                step="0.01"
+                {...register(`optionGroups.${index}.options.${optIndex}.price`)}
+                placeholder="0.00"
+                className="w-full pl-5 px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
+              />
+            </div>
+            <button 
+              type="button" 
+              onClick={() => removeOption(optIndex)}
+              className="text-gray-400 hover:text-red-500"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

@@ -308,6 +308,67 @@ const logout = async (req, res) => {
   });
 };
 
+// @desc    Get user favorites
+// @route   GET /api/auth/favorites
+// @access  Private
+const getFavorites = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).populate('favorites');
+    
+    res.status(200).json({
+      success: true,
+      data: user.favorites
+    });
+  } catch (error) {
+    logger.error('Get favorites error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching favorites'
+    });
+  }
+};
+
+// @desc    Toggle favorite
+// @route   POST /api/auth/favorites/:foodId
+// @access  Private
+const toggleFavorite = async (req, res) => {
+  try {
+    const { foodId } = req.params;
+    const user = await User.findById(req.user.id);
+    
+    // Check if food item exists
+    const foodItem = await require('../models/FoodItem').findById(foodId);
+    if (!foodItem) {
+      return res.status(404).json({
+        success: false,
+        message: 'Food item not found'
+      });
+    }
+
+    const isFavorite = user.favorites.includes(foodId);
+    
+    if (isFavorite) {
+      user.favorites = user.favorites.filter(id => id.toString() !== foodId);
+    } else {
+      user.favorites.push(foodId);
+    }
+    
+    await user.save();
+    
+    res.status(200).json({
+      success: true,
+      message: isFavorite ? 'Removed from favorites' : 'Added to favorites',
+      isFavorite: !isFavorite
+    });
+  } catch (error) {
+    logger.error('Toggle favorite error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating favorites'
+    });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -316,5 +377,7 @@ module.exports = {
   changePassword,
   forgotPassword,
   resetPassword,
-  logout
+  logout,
+  getFavorites,
+  toggleFavorite
 };

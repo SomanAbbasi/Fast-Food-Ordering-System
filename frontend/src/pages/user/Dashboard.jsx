@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom'
-import { User, ShoppingCart, Settings, History } from 'lucide-react'
+import { User, ShoppingCart, Settings, History, Heart } from 'lucide-react'
 
 const UserDashboard = () => {
   const navigation = [
@@ -12,6 +12,11 @@ const UserDashboard = () => {
       name: 'Orders',
       href: '/dashboard/orders',
       icon: History,
+    },
+    {
+      name: 'Favorites',
+      href: '/dashboard/favorites',
+      icon: Heart,
     },
     {
       name: 'Settings',

@@ -52,6 +52,18 @@ class AuthService {
     return response.data
   }
 
+  // Get favorites
+  async getFavorites() {
+    const response = await api.get('/auth/favorites')
+    return response.data
+  }
+
+  // Toggle favorite
+  async toggleFavorite(foodId) {
+    const response = await api.post(`/auth/favorites/${foodId}`)
+    return response.data
+  }
+
   // Logout
   async logout() {
     const response = await api.post('/auth/logout')

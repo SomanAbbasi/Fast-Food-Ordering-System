@@ -22,6 +22,12 @@ const orderSchema = new mongoose.Schema({
       required: [true, 'Quantity is required'],
       min: [1, 'Quantity must be at least 1']
     },
+    selectedOptions: [{
+      groupName: String,
+      optionName: String,
+      price: Number,
+      quantity: { type: Number, default: 1 }
+    }],
     price: {
       type: Number,
       required: [true, 'Price is required'],

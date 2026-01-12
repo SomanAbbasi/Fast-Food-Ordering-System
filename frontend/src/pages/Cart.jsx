@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Trash2, Plus, Minus, ShoppingCart } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
 import { formatPrice, getImageUrl } from '@utils/helpers'
@@ -6,9 +6,27 @@ import Button from '@components/ui/Button'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 
 const Cart = () => {
-  const { cart, updateQuantity, removeFromCart, clearCart } = useCart()
+  const { items, total, updateCartItemQuantity, removeCartItem, updateQuantity, removeFromCart } = useCart()
+  const navigate = useNavigate()
 
-  if (cart.items.length === 0) {
+  // Wrapper to handle legacy vs new cart actions
+  const handleUpdateQty = (item, newQty) => {
+      if (item.cartId) {
+          updateCartItemQuantity(item.cartId, newQty);
+      } else {
+          updateQuantity(item._id, newQty);
+      }
+  }
+
+  const handleRemove = (item) => {
+      if (item.cartId) {
+          removeCartItem(item.cartId);
+      } else {
+          removeFromCart(item._id);
+      }
+  }
+
+  if (items.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-warm-50 dark:bg-gray-900">
         <div className="text-center p-8">
@@ -42,75 +60,75 @@ const Cart = () => {
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Cart Items */}
             <div className="lg:col-span-2 space-y-4">
-              {cart.items.map((item) => (
-                <div key={item._id} className="card p-4 flex items-center space-x-4 hover:shadow-md transition-shadow border-0 bg-white dark:bg-gray-800">
-                  {/* Item Image */}
-                  <div className="w-24 h-24 bg-gray-100 dark:bg-gray-700 rounded-xl flex-shrink-0 overflow-hidden relative shadow-sm">
-                    {item.images && item.images.length > 0 ? (
+              <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                {items.map((item) => (
+                  <div key={item.cartId || item._id} className="py-6 flex gap-4">
+                    <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
                       <img
-                        src={getImageUrl(item.images[0])}
+                        src={item.images?.[0] ? getImageUrl(item.images[0]) : (item.image ? getImageUrl(item.image) : '')}
                         alt={item.name}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.target.onerror = null
-                          e.target.style.display = 'none'
-                          e.target.nextSibling.style.display = 'flex'
-                        }}
+                        className="h-full w-full object-cover object-center"
                       />
-                    ) : null}
-                    <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-gray-200 dark:bg-gray-700 ${item.images && item.images.length > 0 ? 'hidden' : ''}`}>
-                        <span className="text-2xl opacity-50">
-                          {item.category?.name === 'Burgers' ? '🍔' : 
-                           item.category?.name === 'Pizza' ? '🍕' : 
-                           item.category?.name === 'Drinks' ? '🥤' : 
-                           item.category?.name === 'Sides' ? '🍟' : '🍽️'}
-                        </span>
+                    </div>
+
+                    <div className="flex flex-1 flex-col">
+                      <div>
+                        <div className="flex justify-between text-base font-medium text-gray-900 dark:text-white">
+                          <h3>
+                            <Link to={`/menu/${item._id}`}>{item.name}</Link>
+                          </h3>
+                          <p className="ml-4">{formatPrice((item.finalPrice || item.price) * item.quantity)}</p>
+                        </div>
+                        {/* Options Display */}
+                        <div className="mt-1 text-sm text-gray-500 dark:text-gray-400 space-y-1">
+                            {item.selectedOptions && item.selectedOptions.length > 0 && (
+                                <div className="flex flex-wrap gap-2 mb-2">
+                                    {item.selectedOptions.map((opt, idx) => (
+                                        <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200">
+                                            {opt.groupName}: {opt.optionName} 
+                                            {opt.quantity > 1 ? ` x${opt.quantity}` : ''}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                            {item.instructions && (
+                                <p className="text-xs italic">Note: {item.instructions}</p>
+                            )}
+                        </div>
                       </div>
-                  </div>
 
-                  {/* Item Details */}
-                  <div className="flex-grow">
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {item.name}
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {formatPrice(item.price)} each
-                    </p>
-                  </div>
+                      <div className="flex flex-1 items-end justify-between text-sm">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg">
+                            <button
+                              onClick={() => handleUpdateQty(item, item.quantity - 1)}
+                              className="p-1 hover:text-primary-600"
+                            >
+                              <Minus size={16} />
+                            </button>
+                            <span className="px-2 font-medium">{item.quantity}</span>
+                            <button
+                              onClick={() => handleUpdateQty(item, item.quantity + 1)}
+                              className="p-1 hover:text-primary-600"
+                            >
+                              <Plus size={16} />
+                            </button>
+                          </div>
+                        </div>
 
-                  {/* Quantity Controls */}
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={() => updateQuantity(item._id, item.quantity - 1)}
-                      className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <span className="w-8 text-center font-medium text-gray-900 dark:text-white">{item.quantity}</span>
-                    <button
-                      onClick={() => updateQuantity(item._id, item.quantity + 1)}
-                      className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-
-                  {/* Subtotal */}
-                  <div className="text-right min-w-[80px]">
-                    <div className="font-semibold text-lg text-primary-600">
-                      {formatPrice(item.price * item.quantity)}
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(item)}
+                          className="font-medium text-red-600 hover:text-red-500 flex items-center gap-1"
+                        >
+                          <Trash2 size={16} />
+                          <span className="hidden sm:inline">Remove</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
-
-                  {/* Remove Button */}
-                  <button
-                    onClick={() => removeFromCart(item._id)}
-                    className="p-2 text-gray-400 hover:text-red-500 transition-colors"
-                  >
-                    <Trash2 size={20} />
-                  </button>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             {/* Order Summary */}
