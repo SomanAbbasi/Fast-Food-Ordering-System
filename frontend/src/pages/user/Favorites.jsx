@@ -6,10 +6,12 @@ import FoodCard from '@components/menu/FoodCard'
 import Button from '@components/ui/Button'
 
 const Favorites = () => {
-  const { data: favorites, isLoading } = useQuery({
+  const { data: favoritesData, isLoading } = useQuery({
     queryKey: ['user', 'favorites'],
     queryFn: () => authService.getFavorites(),
   })
+
+  const favorites = Array.isArray(favoritesData) ? favoritesData : favoritesData?.data || []
 
   if (isLoading) {
     return (

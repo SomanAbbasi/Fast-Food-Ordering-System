@@ -12,21 +12,16 @@ export const useTheme = () => {
 }
 
 export const ThemeProvider = ({ children }) => {
-  const [isDarkMode, setIsDarkMode] = useState(false)
-
-  // Load theme preference from localStorage
-  useEffect(() => {
+  // Initialize theme from localStorage or system preference
+  const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem('theme')
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-
     if (savedTheme) {
-      setIsDarkMode(savedTheme === 'dark')
-    } else {
-      setIsDarkMode(prefersDark)
+      return savedTheme === 'dark'
     }
-  }, [])
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+  })
 
-  // Apply theme to document
+  // Apply theme to document on mount and when it changes
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark')

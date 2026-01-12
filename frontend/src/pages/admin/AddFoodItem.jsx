@@ -200,151 +200,154 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl mx-auto p-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
-                {isEditing ? 'Edit Food Item' : 'Add New Food Item'}
-            </h2>
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col relative">
+        
+        {/* Fixed Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            {isEditing ? 'Edit Food Item' : 'Add New Food Item'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-colors"
+          >
+            <X size={20} />
+          </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Scrollable Body */}
+        <div className="overflow-y-auto flex-1 px-6 py-5" style={{ scrollbarWidth: 'thin' }}>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             
-            {/* Basic Info Section */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                    <Input
-                        label="Item Name"
-                        {...register('name', { required: 'Name is required' })}
-                        error={errors.name?.message}
-                    />
-                    
-                    <div>
-                        <div className='flex justify-between items-center mb-1'>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                Category
-                            </label>
-                            {/* Link to external category page if needed, or just a hint */}
-                        </div>
-                        <div className="flex gap-2">
-                             <select
-                                {...register('category', { required: 'Category is required' })}
-                                className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                            >
-                                <option value="">{(isLoadingCategories || isFetchingCategories) ? "Loading..." : "Select Category"}</option>
-                                {!isLoadingCategories && Array.isArray(categories) && categories.map((cat) => (
-                                    <option key={cat._id} value={cat._id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
-                             <button
-                                type="button"
-                                onClick={() => {
-                                    // You can open a new window or use a modal here.
-                                    // Since we don't have a quick-add modal ready, let's just use navigate or window.open
-                                    // But typically we don't want to lose form state.
-                                    // For now, let's just show a toast or nothing.
-                                    // Actually, let's verify if the user meant the dropdown was empty.
-                                    // I'll add a 'Refresh' button instead to reload categories if they added one in another tab.
-                                    queryClient.invalidateQueries(['categories']);
-                                }}
-                                title="Refresh Categories"
-                                className="p-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                                <ArrowUp className="w-4 h-4 rotate-45" /> 
-                            </button>
-                        </div>
-                        {errors.category && <p className="text-red-500 text-xs mt-1">{errors.category.message}</p>}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <Input
-                             label="Base Price (Rs)"
-                             type="number"
-                             step="0.01"
-                             {...register('basePrice', { required: 'Price is required', min: 0 })}
-                             error={errors.basePrice?.message}
-                        />
-                        <Input
-                             label="Prep Time (mins)"
-                             type="number"
-                             {...register('prepTime', { required: 'Time is required', min: 0 })}
-                             error={errors.prepTime?.message}
-                        />
-                    </div>
+            {/* Basic Info Section - Compact Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {/* Left Column - Text Inputs */}
+              <div className="lg:col-span-2 space-y-3.5">
+                <Input
+                  label="Item Name"
+                  {...register('name', { required: 'Name is required' })}
+                  error={errors.name?.message}
+                />
+                
+                <div>
+                  <div className='flex justify-between items-center mb-1.5'>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Category
+                    </label>
+                  </div>
+                  <div className="flex gap-2">
+                    <select
+                      {...register('category', { required: 'Category is required' })}
+                      className="flex-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                    >
+                      <option value="">{(isLoadingCategories || isFetchingCategories) ? "Loading..." : "Select Category"}</option>
+                      {!isLoadingCategories && Array.isArray(categories) && categories.map((cat) => (
+                        <option key={cat._id} value={cat._id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => queryClient.invalidateQueries(['categories'])}
+                      title="Refresh Categories"
+                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
+                    >
+                      <ArrowUp className="w-4 h-4 rotate-45" /> 
+                    </button>
+                  </div>
+                  {errors.category && <p className="text-red-500 text-xs mt-1">{errors.category.message}</p>}
                 </div>
 
-                <div className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            Description
-                        </label>
-                        <textarea
-                            {...register('description')}
-                            rows={4}
-                            className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                        />
-                    </div>
-                     
-                    {/* Image Upload */}
-                    <div>
-                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            Item Image
-                        </label>
-                        <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors relative">
-                            <input
-                                type="file"
-                                accept="image/*"
-                                onChange={handleImageChange}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                            />
-                            {imagePreview ? (
-                                <div className="relative h-48 w-full">
-                                    <img src={imagePreview} alt="Preview" className="h-full w-full object-cover rounded-md" />
-                                    <button
-                                        type="button"
-                                        onClick={removeImage}
-                                        className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600"
-                                    >
-                                        <X size={16} />
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center py-8 text-gray-500">
-                                    <Upload className="w-8 h-8 mb-2" />
-                                    <p className="text-sm">Click or drag to upload image</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                <div className="grid grid-cols-2 gap-3.5">
+                  <Input
+                    label="Base Price (Rs)"
+                    type="number"
+                    step="0.01"
+                    {...register('basePrice', { required: 'Price is required', min: 0 })}
+                    error={errors.basePrice?.message}
+                  />
+                  <Input
+                    label="Prep Time (mins)"
+                    type="number"
+                    {...register('prepTime', { required: 'Time is required', min: 0 })}
+                    error={errors.prepTime?.message}
+                  />
                 </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                    Description
+                  </label>
+                  <textarea
+                    {...register('description')}
+                    rows={3}
+                    className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent resize-none"
+                    placeholder="Brief description of the item..."
+                  />
+                </div>
+              </div>
+
+              {/* Right Column - Image Upload */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  Item Image
+                </label>
+                <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg hover:border-gray-400 dark:hover:border-gray-500 transition-colors relative overflow-hidden aspect-square">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  {imagePreview ? (
+                    <div className="relative w-full h-full">
+                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={removeImage}
+                        className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 shadow-lg z-20"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                      <Upload className="w-10 h-10 mb-2" />
+                      <p className="text-xs text-center px-2">Click or drag image</p>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <hr className="border-gray-200 dark:border-gray-700" />
+            <hr className="border-gray-200 dark:border-gray-700 my-4" />
 
             {/* Dynamic Sections Builder */}
             <div>
-                <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Customization Options</h3>
-                
-                {/* Tabs to switch between builder sections */}
-                <div className="flex space-x-2 mb-4 overflow-x-auto pb-2">
-                    {['sizes', 'radioGroups', 'addons', 'drinks'].map((section) => (
-                         <button
-                            key={section}
-                            type="button"
-                            onClick={() => setActiveSection(section)}
-                            className={`px-4 py-2 rounded-md text-sm font-medium capitalize whitespace-nowrap ${
-                                activeSection === section
-                                    ? 'bg-accent text-white'
-                                    : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200'
-                            }`}
-                        >
-                            {section.replace(/([A-Z])/g, ' $1').trim()}
-                        </button>
-                    ))}
-                </div>
+              <h3 className="text-base font-semibold mb-3 text-gray-800 dark:text-white">Customization Options</h3>
+              
+              {/* Tabs */}
+              <div className="flex space-x-2 mb-3 overflow-x-auto pb-1" style={{ scrollbarWidth: 'thin' }}>
+                {['sizes', 'radioGroups', 'addons', 'drinks'].map((section) => (
+                  <button
+                    key={section}
+                    type="button"
+                    onClick={() => setActiveSection(section)}
+                    className={`px-3.5 py-1.5 rounded-md text-sm font-medium capitalize whitespace-nowrap transition-colors ${
+                      activeSection === section
+                        ? 'bg-accent text-white shadow-sm'
+                        : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                    }`}
+                  >
+                    {section.replace(/([A-Z])/g, ' $1').trim()}
+                  </button>
+                ))}
+              </div>
 
-                <div className="bg-gray-50 dark:bg-gray-700/30 p-4 rounded-lg border border-gray-200 dark:border-gray-700 h-[600px] overflow-y-auto w-[650px] md:h-auto md:w-auto">
+              <div className="bg-gray-50 dark:bg-gray-700/30 p-4 rounded-lg border border-gray-200 dark:border-gray-700 max-h-[280px] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
                     
                     {/* Sizes Section */}
                     {activeSection === 'sizes' && (
@@ -492,16 +495,21 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
                     )}
                 </div>
             </div>
+          </form>
+        </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-                <Button type="button" variant="outline" onClick={onClose}>
-                    Cancel
-                </Button>
-                <Button type="submit" isLoading={isSubmitting}>
-                    {isEditing ? 'Update Food Item' : 'Create Food Item'}
-                </Button>
-            </div>
-        </form>
+        {/* Fixed Footer */}
+        <div className="flex-shrink-0 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" onClick={handleSubmit(onSubmit)} loading={isSubmitting}>
+              {isEditing ? 'Update Food Item' : 'Create Food Item'}
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

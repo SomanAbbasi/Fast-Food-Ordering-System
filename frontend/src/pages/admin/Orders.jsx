@@ -389,7 +389,7 @@ const AdminOrders = () => {
                 const isOrderUpdating = isUpdating === order._id
 
                 return (
-                  <tr key={order._id} className={`hover:bg-gray-50 dark:hover:bg-[var(--surface)]/50 transition-colors duration-150 ${isOrderUpdating ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <tr key={order._id} className={`hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors duration-150 ${isOrderUpdating ? 'opacity-50 pointer-events-none' : ''}`}>
                     <td className="px-6 py-4 align-top">
                       <div className="flex flex-col gap-1">
                         <Link 
@@ -443,7 +443,7 @@ const AdminOrders = () => {
                         <button
                           type="button"
                           onClick={() => navigate(`/admin/orders/${order._id}`)}
-                          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-[var(--muted)] dark:hover:bg-[var(--surface)] transition-colors"
+                          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-[var(--muted)] dark:hover:bg-[var(--bg)] transition-colors"
                           title="View Details"
                         >
                           <Eye className="w-4 h-4" />

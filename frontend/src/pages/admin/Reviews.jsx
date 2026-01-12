@@ -171,7 +171,7 @@ const AdminReviews = () => {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-[var(--border)]">
                 {reviews.map((review) => (
-                  <tr key={review._id} className="hover:bg-gray-50 dark:hover:bg-[var(--surface)]/50 transition-colors">
+                  <tr key={review._id} className="hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors">
                     <td className="px-6 py-4 font-medium text-gray-900 dark:text-[var(--text)]">
                       {review.user?.name || 'Unknown'}
                     </td>

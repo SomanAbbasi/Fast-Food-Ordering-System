@@ -120,10 +120,15 @@ const FoodCard = ({ item, showAddToCart = true }) => {
             )}
           </div>
 
-          {/* Floating Price badge */}
-          <div className="absolute -bottom-4 left-4 z-10">
-            <div className="px-3 py-1.5 rounded-full text-sm font-semibold text-gray-900 dark:text-white bg-white/90 dark:bg-[var(--surface)]/85 backdrop-blur-xl border border-gray-200 dark:border-[color:var(--border)] shadow-lg">
-              {formatPrice(item.price)}
+          {/* Price badge - Single display on image */}
+          <div className="absolute bottom-4 left-4 z-10">
+            <div className="px-3.5 py-2 rounded-xl text-base font-bold text-gray-900 dark:text-white bg-white/95 dark:bg-[var(--card)]/95 backdrop-blur-xl border border-gray-200/50 dark:border-[color:var(--border)] shadow-xl">
+              {item.isDeal && (
+                <span className="text-xs text-gray-500 dark:text-gray-400 line-through mr-2">
+                  {formatPrice(item.price * 1.2)}
+                </span>
+              )}
+              <span className="text-[var(--accent)]">{formatPrice(item.price)}</span>
             </div>
           </div>
 
@@ -148,59 +153,40 @@ const FoodCard = ({ item, showAddToCart = true }) => {
         </div>
 
         {/* Content */}
-        <div className="p-5 pt-7 flex flex-col flex-grow">
-          <div className="mb-3 flex-grow">
-            <div className="flex justify-between items-start mb-1">
-              <Link
-                to={`/menu?category=${item.category?._id}`}
-                className="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-all duration-300"
-              >
-                {item.category?.name}
-              </Link>
-            </div>
+        <div className="p-5 pt-6 flex flex-col flex-grow">
+          <div className="mb-2 flex-grow">
+            <Link
+              to={`/menu?category=${item.category?._id}`}
+              className="text-xs font-semibold text-[var(--accent2)] hover:text-[var(--accent)] transition-all duration-300 uppercase tracking-wider"
+            >
+              {item.category?.name}
+            </Link>
             <Link to={`/menu/item/${item._id}`}>
-              <h3 className="font-semibold text-[var(--text)] text-lg leading-tight mb-1 group-hover:text-[var(--accent2)] transition-all duration-300 line-clamp-1">
+              <h3 className="font-bold text-[var(--text)] text-xl leading-tight mt-1.5 mb-2 group-hover:text-[var(--accent2)] transition-all duration-300 line-clamp-1">
                 {item.name}
               </h3>
             </Link>
-            <p className="text-[var(--muted)] text-sm line-clamp-2 h-10">
+            <p className="text-[var(--muted)] text-sm leading-relaxed line-clamp-2">
               {item.description}
             </p>
           </div>
 
-          <div className="flex items-center justify-between mt-auto pt-4 border-t border-[color:var(--border)]">
-            <div className="flex flex-col">
-              {item.isDeal ? (
-                <>
-                  <span className="text-xs text-[var(--muted)] line-through">
-                    {formatPrice(item.price * 1.2)}
-                  </span>
-                  <span className="text-lg font-bold text-[var(--text)]">
-                    {formatPrice(item.price)}
-                  </span>
-                </>
-              ) : (
-                <span className="text-lg font-bold text-[var(--text)]">
-                  {formatPrice(item.price)}
-                </span>
-              )}
-            </div>
-
+          <div className="flex items-center justify-end mt-auto pt-3">
             {showAddToCart &&
               (isInCart(item._id) ? (
-                <div className="flex items-center rounded-full p-1 bg-[var(--surface)]/70 border border-[color:var(--border)]">
+                <div className="flex items-center rounded-full p-1 bg-[var(--surface)]/70 border border-[color:var(--border)] shadow-lg">
                   <button
                     onClick={handleDecrement}
-                    className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--card)] text-[var(--muted)] hover:text-white hover:bg-[var(--surface)]/80 transition-all duration-300"
+                    className="w-9 h-9 flex items-center justify-center rounded-full bg-[var(--card)] text-[var(--muted)] hover:text-white hover:bg-[var(--surface)]/80 transition-all duration-300"
                   >
                     <Minus size={16} />
                   </button>
-                  <span className="w-8 text-center font-bold text-sm text-white">
+                  <span className="w-10 text-center font-bold text-sm text-white">
                     {quantity}
                   </span>
                   <button
                     onClick={handleIncrement}
-                    className="w-8 h-8 flex items-center justify-center rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:scale-105 transition-all duration-300"
+                    className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:scale-105 transition-all duration-300"
                   >
                     <Plus size={16} />
                   </button>
@@ -209,13 +195,14 @@ const FoodCard = ({ item, showAddToCart = true }) => {
                 <button
                   onClick={handleAddToCart}
                   disabled={!item.isAvailable}
-                  className={`w-11 h-11 rounded-full inline-flex items-center justify-center transition-all duration-300 ${
+                  className={`px-6 py-2.5 rounded-full inline-flex items-center gap-2 font-semibold text-sm transition-all duration-300 ${
                     item.isAvailable
-                      ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:shadow-[0_28px_80px_-55px_var(--accent-glow)] hover:scale-110'
+                      ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white shadow-[0_18px_55px_-45px_var(--accent-glow)] hover:shadow-[0_28px_80px_-55px_var(--accent-glow)] hover:scale-105'
                       : 'bg-[var(--surface)] text-[var(--muted)] border border-[color:var(--border)] cursor-not-allowed'
                   }`}
                 >
-                  <ShoppingBag size={18} />
+                  <ShoppingBag size={16} />
+                  <span>{item.isAvailable ? 'Add to Cart' : 'Unavailable'}</span>
                 </button>
               ))}
           </div>

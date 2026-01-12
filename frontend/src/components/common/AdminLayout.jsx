@@ -151,7 +151,7 @@ const AdminLayout = () => {
               `flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 text-sm group ${
                 isActive
                   ? 'bg-[var(--accent)] text-white shadow-md' // Solid highlight without neon glow
-                  : 'text-gray-600 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-[var(--text)]'
+                  : 'text-gray-600 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--bg)] hover:text-gray-900 dark:hover:text-[var(--text)]'
               }`
             }
             aria-label={item.label}
@@ -162,7 +162,7 @@ const AdminLayout = () => {
                   className={`shrink-0 p-2 rounded-lg transition-colors ${
                     isActive
                       ? 'bg-white/20' // Subtle contrast for icon container
-                      : 'bg-gray-100 dark:bg-[var(--surface)] group-hover:bg-gray-200 dark:group-hover:bg-[var(--surface)]/80'
+                      : 'bg-gray-100 dark:bg-[var(--bg)] group-hover:bg-gray-200 dark:group-hover:bg-[var(--bg)]'
                   }`}
                 >
                   <Icon
@@ -229,7 +229,7 @@ const AdminLayout = () => {
             <button
               type="button"
               onClick={() => setIsSidebarCollapsed((v) => !v)}
-              className="hidden md:inline-flex p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-[var(--muted)] dark:hover:bg-[var(--surface)] transition-colors"
+              className="hidden md:inline-flex p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-[var(--muted)] dark:hover:bg-[var(--bg)] transition-colors"
               title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {isSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
@@ -238,7 +238,7 @@ const AdminLayout = () => {
             {/* Mobile close */}
             <button
               onClick={() => setIsSidebarOpen(false)}
-              className="md:hidden p-2 rounded-lg text-gray-400 hover:text-gray-600 dark:text-[var(--muted)] dark:hover:text-white"
+              className="md:hidden p-2 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-[var(--muted)] dark:hover:bg-[var(--bg)] dark:hover:text-white transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -249,8 +249,8 @@ const AdminLayout = () => {
           {navItems.map(renderNavItem)}
         </nav>
 
-        <div className="px-4 py-4 border-t border-gray-100 dark:border-[color:var(--border)] bg-gray-50 dark:bg-[var(--surface)]/50">
-          <div className="flex items-center gap-3 px-2 py-2 rounded-xl bg-white dark:bg-[var(--card)] border border-gray-200 dark:border-[color:var(--border)] shadow-sm dark:shadow-none">
+        <div className="px-4 py-4 border-t border-gray-100 dark:border-[color:var(--border)] bg-gray-50 dark:bg-[var(--bg)]">
+          <div className="flex items-center gap-3 px-2 py-2 rounded-xl bg-white dark:bg-[var(--bg)] border border-gray-200 dark:border-[color:var(--border)] shadow-sm dark:shadow-none">
             <div className="relative h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -268,7 +268,7 @@ const AdminLayout = () => {
       {/* Main admin content */}
       <main className="flex-1 flex flex-col min-w-0">
         {/* Topbar header */}
-        <header className="sticky top-0 z-20 px-4 md:px-6 pt-4 pb-3 bg-white/80 dark:bg-[var(--bg)]/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-transparent transition-colors duration-300">
+        <header className="sticky top-0 z-20 px-4 md:px-6 pt-4 pb-3 bg-white dark:bg-[var(--card)] border-b border-gray-200 dark:border-[color:var(--border)] transition-colors duration-300">
           <div className="max-w-7xl mx-auto flex items-center gap-3">
             {/* Mobile Toggle */}
             <button
@@ -293,7 +293,7 @@ const AdminLayout = () => {
 
               {/* Search */}
               <div className="hidden md:flex flex-1 max-w-md ml-6">
-                <div className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[var(--surface)] border border-gray-200 dark:border-[color:var(--border)] shadow-sm focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)] transition-all duration-200">
+                <div className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[var(--bg)] border border-gray-200 dark:border-[color:var(--border)] transition-colors duration-200 hover:border-gray-300 dark:hover:border-[color:var(--border)] focus-within:border-[var(--accent)] dark:focus-within:border-[var(--accent)]">
                   <Search className="w-4 h-4 text-gray-400 dark:text-[var(--muted)]" />
                   <input
                     type="text"
@@ -310,7 +310,7 @@ const AdminLayout = () => {
               {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
-                className="p-2 rounded-lg text-gray-500 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-white transition-colors"
+                className="p-2 rounded-lg text-gray-500 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--bg)] hover:text-gray-900 dark:hover:text-white transition-colors"
                 title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
                 {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -326,11 +326,11 @@ const AdminLayout = () => {
                     }
                     setShowNotifications(!showNotifications)
                   }}
-                  className="p-2 rounded-lg text-gray-500 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-white transition-colors relative"
+                  className="p-2 rounded-lg text-gray-500 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--bg)] hover:text-gray-900 dark:hover:text-white transition-colors relative"
                 >
                   <Bell className="w-5 h-5" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white dark:border-[var(--bg)] animate-pulse" />
+                    <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white dark:border-[var(--card)] animate-pulse" />
                   )}
                 </button>
 
@@ -360,7 +360,7 @@ const AdminLayout = () => {
                                 key={order._id}
                                 to="/admin/orders"
                                 onClick={() => setShowNotifications(false)}
-                                className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-[var(--surface)]/50 transition-colors"
+                                className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors"
                               >
                                 <div className="flex justify-between items-start mb-1">
                                   <span className="text-sm font-medium text-gray-900 dark:text-white">
@@ -388,11 +388,11 @@ const AdminLayout = () => {
                           </div>
                         )}
                       </div>
-                      <div className="px-4 py-2 bg-gray-50 dark:bg-[var(--surface)]/50 border-t border-gray-100 dark:border-[color:var(--border)] text-center">
+                      <div className="px-4 py-2 bg-gray-50 dark:bg-[var(--bg)] border-t border-gray-100 dark:border-[color:var(--border)] text-center">
                         <NavLink
                           to="/admin/orders"
                           onClick={() => setShowNotifications(false)}
-                          className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300"
+                          className="inline-block text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
                         >
                           View all orders
                         </NavLink>
@@ -406,7 +406,7 @@ const AdminLayout = () => {
               <div className="flex items-center gap-3 pl-3 border-l border-gray-200 dark:border-[color:var(--border)]">
                 <button
                   type="button"
-                  className="group flex items-center gap-2 rounded-xl border border-gray-200 dark:border-[color:var(--border)] bg-white dark:bg-[var(--card)] pl-2 pr-3 py-1.5 hover:border-gray-300 dark:hover:border-[color:var(--border)] hover:bg-gray-50 dark:hover:bg-[var(--surface)] transition-all duration-200 shadow-sm dark:shadow-none"
+                  className="group flex items-center gap-2 rounded-xl border border-gray-200 dark:border-[color:var(--border)] bg-white dark:bg-[var(--bg)] pl-2 pr-3 py-1.5 hover:border-gray-300 dark:hover:border-[color:var(--border)] hover:bg-gray-50 dark:hover:bg-[var(--surface)]/70 transition-all duration-200 shadow-sm dark:shadow-none"
                 >
                   <div className="relative h-6 w-6 rounded-full bg-gradient-to-br from-primary-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow-inner">
                     {user?.name?.[0]?.toUpperCase() || 'A'}

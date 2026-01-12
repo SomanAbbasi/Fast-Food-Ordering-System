@@ -228,7 +228,7 @@ const Menu = () => {
   return (
     <div className="min-h-screen bg-warm-50 dark:bg-[var(--bg)] font-sans transition-colors duration-300">
       {/* Top category pills */}
-      <nav className="sticky top-20 z-40 py-4 bg-white/80 dark:bg-[var(--bg)]/80 backdrop-blur-md border-b border-gray-200 dark:border-[color:var(--border)] transition-all duration-300">
+      <nav className="sticky top-20 z-40 py-4 bg-white/80 dark:bg-[#1a1a1a]/95 backdrop-blur-md border-b border-gray-200 dark:border-[color:var(--border)] transition-all duration-300">
         <div className="container flex flex-nowrap gap-3 overflow-x-auto scrollbar-hide justify-start md:justify-center px-4">
           {allCategories.map((cat, idx) => (
             <button
@@ -237,7 +237,7 @@ const Menu = () => {
               className={`pill-category whitespace-nowrap ${
                 (selectedCategory === cat._id || (idx === 0 && cat._id === 'favourites'))
                   ? 'pill-category-active'
-                  : 'bg-white dark:bg-[var(--card)] text-gray-600 dark:text-[var(--muted)] border-gray-200 dark:border-[color:var(--border)] hover:border-primary-200'
+                  : 'bg-white dark:bg-[var(--surface)] text-gray-600 dark:text-[var(--muted)] border-gray-200 dark:border-[color:var(--border)] hover:border-primary-200 dark:hover:border-[var(--accent)]'
               }`}
             >
               {cat.name}
@@ -304,7 +304,7 @@ const Menu = () => {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[var(--card)] border-b border-gray-100 dark:border-[color:var(--border)] sticky top-[136px] z-30 shadow-sm">
+      <section className="bg-white dark:bg-[var(--bg)] border-b border-gray-100 dark:border-[color:var(--border)] sticky top-[136px] z-30 shadow-sm">
         <div className="container py-4 flex justify-center px-4">
           <form onSubmit={handleSearch} className="w-full max-w-3xl">
             <div className="relative group">

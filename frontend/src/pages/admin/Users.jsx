@@ -120,7 +120,7 @@ const AdminUsers = () => {
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-[color:var(--border)]">
               {users.map((user) => (
-                <tr key={user._id} className="group hover:bg-gray-50 dark:hover:bg-[var(--surface)]/50 transition-colors duration-150">
+                <tr key={user._id} className="group hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors duration-150">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center space-x-4">
                       <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center overflow-hidden">
