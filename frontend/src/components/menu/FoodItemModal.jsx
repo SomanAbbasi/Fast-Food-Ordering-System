@@ -58,6 +58,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   const [selectedRadio, setSelectedRadio] = useState({})
   const [selectedAddons, setSelectedAddons] = useState([])
   const [selectedDrinks, setSelectedDrinks] = useState({}) // { "Coke": 2 }
+  const [isAddingToCart, setIsAddingToCart] = useState(false)
 
   const [totalPrice, setTotalPrice] = useState(item.basePrice)
   const [isFavorite, setIsFavorite] = useState(false)
@@ -456,11 +457,38 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
 
                      <Button 
                         className="w-full flex-1 h-12 text-lg flex justify-between items-center px-6"
-                        onClick={() => {
-                            // Dummy Cart Action
-                            toast.success(`Added ${quantity} ${item.name} to cart!`);
-                            onClose();
+                        onClick={async () => {
+                            try {
+                                setIsAddingToCart(true)
+                                
+                                // Build cart item with selected options
+                                const cartItem = {
+                                    ...item,
+                                    selectedSize,
+                                    selectedRadio,
+                                    selectedAddons,
+                                    selectedDrinks,
+                                    unitPrice: totalPrice / quantity,
+                                    finalPrice: totalPrice / quantity
+                                }
+                                
+                                // Add to cart
+                                addToCart(cartItem, quantity)
+                                
+                                // Show success message
+                                toast.success(`Added ${quantity} ${item.name} to cart!`)
+                                
+                                // Close modal
+                                onClose()
+                            } catch (error) {
+                                console.error('Error adding to cart:', error)
+                                toast.error('Failed to add to cart')
+                            } finally {
+                                setIsAddingToCart(false)
+                            }
                         }}
+                        disabled={isAddingToCart}
+                        loading={isAddingToCart}
                      >
                          <span>Add to Cart</span>
                          <span className="bg-black/20 px-2 py-1 rounded text-base">

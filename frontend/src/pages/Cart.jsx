@@ -6,8 +6,11 @@ import Button from '@components/ui/Button'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 
 const Cart = () => {
-  const { items, total, updateCartItemQuantity, removeCartItem, updateQuantity, removeFromCart } = useCart()
+  const { cart, updateCartItemQuantity, removeCartItem, updateQuantity, removeFromCart, clearCart } = useCart()
   const navigate = useNavigate()
+
+  // Safely access items
+  const items = cart?.items || []
 
   // Wrapper to handle legacy vs new cart actions
   const handleUpdateQty = (item, newQty) => {
@@ -81,8 +84,49 @@ const Cart = () => {
                         </div>
                         {/* Options Display */}
                         <div className="mt-1 text-sm text-gray-500 dark:text-gray-400 space-y-1">
-                            {item.selectedOptions && item.selectedOptions.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mb-2">
+                            {/* Size */}
+                            {item.selectedSize && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 mr-1">
+                                    Size: {item.selectedSize.name}
+                                </span>
+                            )}
+                            
+                            {/* Radio Options */}
+                            {item.selectedRadio && Object.entries(item.selectedRadio).length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                    {Object.entries(item.selectedRadio).map(([groupName, choice], idx) => (
+                                        <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
+                                            {groupName}: {choice.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                            
+                            {/* Addons */}
+                            {item.selectedAddons && item.selectedAddons.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                    {item.selectedAddons.map((addon, idx) => (
+                                        <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200">
+                                            + {addon.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                            
+                            {/* Drinks */}
+                            {item.selectedDrinks && Object.entries(item.selectedDrinks).length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                    {Object.entries(item.selectedDrinks).map(([drinkName, qty], idx) => (
+                                        <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200">
+                                            {drinkName} x{qty}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                            
+                            {/* Legacy format support */}
+                            {item.selectedOptions && Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
                                     {item.selectedOptions.map((opt, idx) => (
                                         <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200">
                                             {opt.groupName}: {opt.optionName} 
@@ -91,8 +135,9 @@ const Cart = () => {
                                     ))}
                                 </div>
                             )}
+                            
                             {item.instructions && (
-                                <p className="text-xs italic">Note: {item.instructions}</p>
+                                <p className="text-xs italic mt-1">Note: {item.instructions}</p>
                             )}
                         </div>
                       </div>
@@ -138,8 +183,8 @@ const Cart = () => {
                 
                 <div className="space-y-3 mb-6 text-gray-600 dark:text-gray-300">
                   <div className="flex justify-between">
-                    <span>Subtotal ({cart.itemCount} items)</span>
-                    <span>{formatPrice(cart.total)}</span>
+                    <span>Subtotal ({cart?.itemCount || 0} items)</span>
+                    <span>{formatPrice(cart?.total || 0)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Delivery Fee</span>
@@ -148,7 +193,7 @@ const Cart = () => {
                   <hr className="border-gray-200 dark:border-gray-700" />
                   <div className="flex justify-between font-semibold text-lg text-gray-900 dark:text-white">
                     <span>Total</span>
-                    <span className="text-primary-600">{formatPrice(cart.total)}</span>
+                    <span className="text-primary-600">{formatPrice(cart?.total || 0)}</span>
                   </div>
                 </div>
 

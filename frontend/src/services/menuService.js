@@ -4,7 +4,8 @@ class MenuService {
   // Get all categories
   async getCategories() {
     const response = await api.get('/menu/categories')
-    return response.data
+    // Backend shape: { success, count, data: Category[] }
+    return response.data?.data || []
   }
 
   // Get all food items with filters

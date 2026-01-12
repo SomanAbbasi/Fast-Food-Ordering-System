@@ -57,9 +57,21 @@ const foodItemValidation = [
   body('basePrice')
     .isFloat({ min: 0 })
     .withMessage('Base Price must be a positive number'),
-  body('categoryId')
-    .isMongoId()
-    .withMessage('Valid category ID is required'),
+  // Frontend + FoodItem schema use `category`.
+  // Keep backward compatibility with older clients that send `categoryId`.
+  body('category')
+    .custom((value, { req }) => {
+      const raw = value || req.body.categoryId
+      if (!raw) throw new Error('Valid category ID is required')
+
+      // Basic ObjectId validation without importing mongoose here.
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(String(raw))
+      if (!isObjectId) throw new Error('Valid category ID is required')
+
+      // Normalize so controllers/models always see `category`
+      req.body.category = String(raw)
+      return true
+    }),
   body('prepTime')
     .optional()
     .isInt({ min: 0, max: 120 })

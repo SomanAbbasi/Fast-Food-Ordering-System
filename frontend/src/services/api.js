@@ -11,16 +11,6 @@ const api = axios.create({
   timeout: 10000, // 10 seconds
 })
 
-// De-dupe identical in-flight GET requests (prevents request storms on mount)
-const inflightGets = new Map()
-const getKey = (config) => {
-  const method = (config.method || 'get').toLowerCase()
-  if (method !== 'get') return null
-  const url = config.baseURL ? `${config.baseURL}${config.url}` : config.url
-  const params = config.params ? JSON.stringify(config.params) : ''
-  return `${method}:${url}?${params}`
-}
-
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
@@ -28,22 +18,6 @@ api.interceptors.request.use(
     const token = localStorage.getItem('userToken') || localStorage.getItem('token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
-    }
-
-    // Attach an AbortController for GET de-duplication
-    const key = getKey(config)
-    if (key) {
-      // If an identical GET is already in-flight, cancel this one.
-      if (inflightGets.has(key)) {
-        const controller = new AbortController()
-        config.signal = controller.signal
-        controller.abort('Duplicate GET request cancelled')
-        return config
-      }
-      const controller = new AbortController()
-      config.signal = controller.signal
-      inflightGets.set(key, controller)
-      config.__inflightKey = key
     }
 
     return config
@@ -54,14 +28,9 @@ api.interceptors.request.use(
 // Response interceptor
 api.interceptors.response.use(
   (response) => {
-    const key = response?.config?.__inflightKey
-    if (key) inflightGets.delete(key)
     return response
   },
   (error) => {
-    const key = error?.config?.__inflightKey
-    if (key) inflightGets.delete(key)
-
     // Ignore intentional duplicate-request cancellations
     if (axios.isCancel?.(error) || error?.code === 'ERR_CANCELED') {
       return Promise.reject(error)

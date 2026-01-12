@@ -22,6 +22,19 @@ const orderSchema = new mongoose.Schema({
       required: [true, 'Quantity is required'],
       min: [1, 'Quantity must be at least 1']
     },
+    // New options structure
+    selectedSize: {
+      name: String,
+      price: Number
+    },
+    selectedRadio: mongoose.Schema.Types.Mixed,
+    selectedAddons: [{
+      name: String,
+      price: Number
+    }],
+    selectedDrinks: mongoose.Schema.Types.Mixed,
+    instructions: String,
+    // Legacy options format
     selectedOptions: [{
       groupName: String,
       optionName: String,

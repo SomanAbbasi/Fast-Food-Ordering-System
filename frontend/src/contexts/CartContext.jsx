@@ -143,9 +143,15 @@ export const CartProvider = ({ children }) => {
 
   // Add item to cart
   const addToCart = (product, quantity = 1) => {
-    dispatch({ type: 'ADD_ITEM', payload: { ...product, quantity } })
-    dispatch({ type: 'CALCULATE_TOTALS' })
-    toast.success('Added to cart')
+    try {
+      dispatch({ type: 'ADD_ITEM', payload: { ...product, quantity } })
+      dispatch({ type: 'CALCULATE_TOTALS' })
+      // State is updated synchronously, safe to show toast
+      toast.success('Added to cart')
+    } catch (error) {
+      console.error('Error adding to cart:', error)
+      toast.error('Failed to add to cart')
+    }
   }
 
   // Remove item from cart

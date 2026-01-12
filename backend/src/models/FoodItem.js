@@ -39,6 +39,10 @@ const foodItemSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  isAvailable: {
+    type: Boolean,
+    default: true
+  },
   options: {
     sizes: [{
       name: { type: String, required: true },

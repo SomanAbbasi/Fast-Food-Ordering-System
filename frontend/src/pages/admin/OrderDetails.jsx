@@ -231,19 +231,91 @@ const AdminOrderDetails = () => {
             </div>
             <div className="divide-y divide-gray-200">
               {order.items?.map((item, index) => (
-                <div key={index} className="p-6 flex items-center gap-4">
+                <div key={index} className="p-6 flex items-start gap-4">
                   <img
                     src={getImageUrl(item.foodItem?.images?.[0])}
                     alt={item.foodItem?.name}
-                    className="w-20 h-20 object-cover rounded-lg bg-gray-100"
+                    className="w-20 h-20 object-cover rounded-lg bg-gray-100 flex-shrink-0"
                   />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <h3 className="font-medium text-gray-900">{item.foodItem?.name || 'Unknown Item'}</h3>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-gray-500 mt-1">
                       Quantity: {item.quantity} × {formatPrice(item.price)}
                     </p>
+                    
+                    {/* Display Selected Options */}
+                    <div className="mt-2 space-y-1">
+                      {/* Size */}
+                      {item.selectedSize && (
+                        <div className="text-xs">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+                            Size: {item.selectedSize.name}
+                            {item.selectedSize.price > 0 && ` (+${formatPrice(item.selectedSize.price)})`}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Radio Options */}
+                      {item.selectedRadio && Object.entries(item.selectedRadio).length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(item.selectedRadio).map(([groupName, choice], idx) => (
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-green-50 text-green-700 text-xs font-medium">
+                              {groupName}: {choice.name}
+                              {choice.price > 0 && ` (+${formatPrice(choice.price)})`}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      
+                      {/* Addons */}
+                      {item.selectedAddons && item.selectedAddons.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {item.selectedAddons.map((addon, idx) => (
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-orange-50 text-orange-700 text-xs font-medium">
+                              + {addon.name}
+                              {addon.price > 0 && ` (+${formatPrice(addon.price)})`}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      
+                      {/* Drinks */}
+                      {item.selectedDrinks && Object.entries(item.selectedDrinks).length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(item.selectedDrinks).map(([drinkName, qty], idx) => {
+                            const drinkPrice = item.foodItem?.options?.drinks?.find(d => d.name === drinkName)?.price || 0
+                            return (
+                              <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-purple-50 text-purple-700 text-xs font-medium">
+                                {drinkName} x{qty}
+                                {drinkPrice > 0 && ` (+${formatPrice(drinkPrice * qty)})`}
+                              </span>
+                            )
+                          })}
+                        </div>
+                      )}
+                      
+                      {/* Legacy Options Format */}
+                      {item.selectedOptions && Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {item.selectedOptions.map((opt, idx) => (
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium">
+                              {opt.groupName}: {opt.optionName}
+                              {opt.quantity > 1 && ` x${opt.quantity}`}
+                              {opt.price > 0 && ` (+${formatPrice(opt.price * (opt.quantity || 1))})`}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      
+                      {/* Instructions */}
+                      {item.instructions && (
+                        <p className="text-xs text-gray-500 italic mt-1">
+                          Note: {item.instructions}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-right font-medium text-gray-900">
+                  <div className="text-right font-medium text-gray-900 flex-shrink-0">
                     {formatPrice(item.subtotal)}
                   </div>
                 </div>

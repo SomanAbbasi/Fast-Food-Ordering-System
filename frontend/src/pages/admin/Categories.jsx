@@ -96,9 +96,10 @@ const AdminCategories = () => {
       return
     }
 
+    setIsSubmitting(true)
+    setUploadProgress(0)
+    
     try {
-      setIsSubmitting(true)
-      setUploadProgress(0)
       const formData = new FormData()
       formData.append('name', formValues.name)
       if (formValues.description) formData.append('description', formValues.description)
@@ -129,6 +130,7 @@ const AdminCategories = () => {
         toast.success('Category created successfully')
       }
       
+      // Close modal and refresh data
       setIsModalOpen(false)
       refetch()
       // Invalidate public categories query

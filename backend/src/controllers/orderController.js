@@ -12,6 +12,13 @@ const createOrder = async (req, res) => {
     const { items, paymentMethod, deliveryAddress, notes } = req.body;
     const userId = req.user.id;
 
+    logger.info('Creating order:', {
+      userId,
+      itemCount: items?.length,
+      paymentMethod,
+      deliveryAddress
+    });
+
     // Validate items
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({
@@ -32,8 +39,12 @@ const createOrder = async (req, res) => {
     // Get food items and validate availability
     const foodItemIds = items.map(item => item.foodItem);
     const foodItems = await FoodItem.find({ 
-      _id: { $in: foodItemIds }, 
-      isAvailable: true 
+      _id: { $in: foodItemIds }
+    });
+
+    logger.info('Found food items:', {
+      requested: foodItemIds.length,
+      found: foodItems.length
     });
 
     if (foodItems.length !== items.length) {
@@ -49,28 +60,83 @@ const createOrder = async (req, res) => {
       const foodItem = foodItems.find(fi => fi._id.toString() === item.foodItem);
       
       // Calculate item specific total including options
-      let itemUnitPrice = foodItem.price;
+      let itemUnitPrice = foodItem.basePrice || foodItem.price || 0;
       let optionsTotal = 0;
       
-      if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
-        item.selectedOptions.forEach(opt => {
-          // In a real app we should validate option prices against DB options
-          // For now assuming passed options are correct snapshots, or we could re-verify against foodItem.optionGroups
-          optionsTotal += (opt.price * (opt.quantity || 1));
+      // Handle new options structure
+      if (item.selectedSize && item.selectedSize.price) {
+        optionsTotal += Number(item.selectedSize.price);
+      }
+      
+      if (item.selectedRadio && typeof item.selectedRadio === 'object') {
+        Object.values(item.selectedRadio).forEach(choice => {
+          if (choice && choice.price) {
+            optionsTotal += Number(choice.price);
+          }
         });
       }
       
-      const subtotal = (itemUnitPrice * item.quantity) + optionsTotal;
+      if (item.selectedAddons && Array.isArray(item.selectedAddons)) {
+        item.selectedAddons.forEach(addon => {
+          if (addon && addon.price) {
+            optionsTotal += Number(addon.price);
+          }
+        });
+      }
+      
+      if (item.selectedDrinks && typeof item.selectedDrinks === 'object') {
+        Object.entries(item.selectedDrinks).forEach(([drinkName, qty]) => {
+          const drink = foodItem.options?.drinks?.find(d => d.name === drinkName);
+          if (drink && drink.price) {
+            optionsTotal += (Number(drink.price) * Number(qty));
+          }
+        });
+      }
+      
+      // Legacy format support
+      if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
+        item.selectedOptions.forEach(opt => {
+          optionsTotal += (Number(opt.price || 0) * Number(opt.quantity || 1));
+        });
+      }
+      
+      const unitPriceWithOptions = itemUnitPrice + (optionsTotal / item.quantity);
+      const subtotal = unitPriceWithOptions * item.quantity;
       totalAmount += subtotal;
 
       return {
         foodItem: item.foodItem,
         quantity: item.quantity,
         price: itemUnitPrice,
+        selectedSize: item.selectedSize || null,
+        selectedRadio: item.selectedRadio || null,
+        selectedAddons: item.selectedAddons || [],
+        selectedDrinks: item.selectedDrinks || {},
         selectedOptions: item.selectedOptions || [],
-        subtotal
+        instructions: item.instructions || '',
+        subtotal: Number(subtotal.toFixed(2))
       };
     });
+
+    logger.info('Order totals calculated:', {
+      totalAmount,
+      itemCount: orderItems.length,
+      orderItems: orderItems.map(item => ({
+        foodItem: item.foodItem,
+        quantity: item.quantity,
+        price: item.price,
+        subtotal: item.subtotal
+      }))
+    });
+
+    // Validate totals
+    if (isNaN(totalAmount) || totalAmount <= 0) {
+      logger.error('Invalid total amount calculated:', { totalAmount, orderItems });
+      return res.status(400).json({
+        success: false,
+        message: 'Failed to calculate order total. Please try again.'
+      });
+    }
 
     // Generate readable sequential order number: ORD-YYYY-#####
     const year = new Date().getFullYear();

@@ -121,6 +121,14 @@ const Checkout = () => {
         items: cart.items.map(item => ({
           foodItem: String(item._id),
           quantity: Number(item.quantity),
+          // Include selected options for admin to see
+          selectedSize: item.selectedSize || null,
+          selectedRadio: item.selectedRadio || null,
+          selectedAddons: item.selectedAddons || [],
+          selectedDrinks: item.selectedDrinks || {},
+          selectedOptions: item.selectedOptions || [], // Legacy format
+          instructions: item.instructions || '',
+          unitPrice: item.unitPrice || item.finalPrice || item.price || 0,
         })),
         paymentMethod: formData.paymentMethod,
         deliveryAddress: {

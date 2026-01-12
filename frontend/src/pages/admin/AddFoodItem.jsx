@@ -25,32 +25,28 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
   const [isImageRemoved, setIsImageRemoved] = useState(false)
   const [activeSection, setActiveSection] = useState('sizes')
 
-  // Fetch categories using React Query
-  const { data: categories, isLoading: isLoadingCategories } = useQuery(['categories'], async () => {
-    try {
-      // Use menuService to get categories as they are public or admin accessible
-      const res = await menuService.getCategories();
-      // The backend returns { success: true, count: N, data: [...] }
-      
-      // If menuService.getCategories returns response.data directly (which it usually does in axios wrappers),
-      // then 'res' here is { success: true, count: N, data: [...] }
-      
-      // So we want to return res.data (the array)
-      if (res && Array.isArray(res.data)) {
-         return res.data;
-      }
-      
-      // Fallback if the interceptor or service behaves differently
-      if (Array.isArray(res)) return res;
-      
-      return [];
-    } catch (error) {
-      console.error("Failed to load categories", error);
-      return [];
-    }
-  }, {
-    initialData: [] // Ensure initial data is always an array
-  })
+    // Fetch categories using React Query
+    const {
+        data: categories = [],
+        isLoading: isLoadingCategories,
+        isFetching: isFetchingCategories,
+        isError: isCategoriesError,
+        error: categoriesError,
+    } = useQuery({
+        queryKey: ['categories'],
+        queryFn: () => menuService.getCategories(),
+        // IMPORTANT: placeholderData does NOT mark the query as "fresh".
+        // Combined with refetchOnMount: 'always', this fixes the case where
+        // an earlier cached empty array (with long staleTime) blocks fetching.
+        placeholderData: [],
+        refetchOnMount: 'always',
+    })
+
+    useEffect(() => {
+        if (!isCategoriesError) return
+        console.error('Failed to load categories', categoriesError)
+        toast.error('Failed to load categories')
+    }, [isCategoriesError, categoriesError])
 
   // Form setup
   const {
@@ -148,9 +144,10 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
   }
 
   const onSubmit = async (data) => {
+      setIsSubmitting(true)
+      setUploadProgress(0)
+      
       try {
-        setIsSubmitting(true)
-
         // Create FormData for file upload + JSON data
         const formData = new FormData();
         
@@ -187,6 +184,10 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
           toast.success("Food Item added successfully!");
         }
 
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries(['menu'])
+        queryClient.invalidateQueries(['foodItems'])
+        
         if(onClose) onClose();
         
       } catch (error) {
@@ -229,7 +230,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
                                 {...register('category', { required: 'Category is required' })}
                                 className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                             >
-                                <option value="">{isLoadingCategories ? "Loading..." : "Select Category"}</option>
+                                <option value="">{(isLoadingCategories || isFetchingCategories) ? "Loading..." : "Select Category"}</option>
                                 {!isLoadingCategories && Array.isArray(categories) && categories.map((cat) => (
                                     <option key={cat._id} value={cat._id}>
                                         {cat.name}
