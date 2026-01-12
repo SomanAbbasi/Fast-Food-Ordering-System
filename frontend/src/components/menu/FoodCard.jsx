@@ -19,12 +19,30 @@ const FoodCard = ({ item, showAddToCart = true }) => {
   const handleAddToCart = (e) => {
     e.preventDefault()
     e.stopPropagation()
-    // If item has options, open modal
-    if (item.optionGroups && item.optionGroups.length > 0) {
+
+    // If item has customization options, open modal; otherwise add directly.
+    // Support both backend shapes: `options` (current) and legacy `optionGroups`.
+    const hasOptions =
+      (item.options &&
+        ((Array.isArray(item.options.sizes) && item.options.sizes.length > 0) ||
+          (Array.isArray(item.options.radioGroups) && item.options.radioGroups.length > 0) ||
+          (Array.isArray(item.options.addons) && item.options.addons.length > 0) ||
+          (Array.isArray(item.options.drinks) && item.options.drinks.length > 0))) ||
+      (Array.isArray(item.optionGroups) && item.optionGroups.length > 0)
+
+    if (hasOptions) {
       setShowOptionsModal(true)
     } else {
       addToCart(item)
+      toast.success('Added to cart')
     }
+  }
+
+  // Clicking the card should always open the item details/options modal
+  const handleOpenModal = (e) => {
+    e?.preventDefault?.()
+    e?.stopPropagation?.()
+    setShowOptionsModal(true)
   }
 
   const handleIncrement = (e) => {
@@ -53,7 +71,7 @@ const FoodCard = ({ item, showAddToCart = true }) => {
   return (
     <>
       <div 
-        onClick={() => setShowOptionsModal(true)}
+        onClick={handleOpenModal}
         className="group relative rounded-3xl bg-[var(--card)] border border-[color:var(--border)] overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:scale-[1.01] hover:shadow-[0_38px_90px_-60px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,59,59,0.18)] flex flex-col h-full cursor-pointer"
       >
         {/* Image */}
@@ -211,7 +229,7 @@ const FoodCard = ({ item, showAddToCart = true }) => {
         foodItem={item}
       />
 
-      {/* Options Modal */}
+      {/* Options/Details Modal */}
       <FoodItemModal 
         isOpen={showOptionsModal} 
         onClose={() => setShowOptionsModal(false)} 

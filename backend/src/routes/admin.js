@@ -54,16 +54,16 @@ const foodItemValidation = [
     .withMessage('Description is required')
     .isLength({ max: 500 })
     .withMessage('Description cannot be more than 500 characters'),
-  body('price')
+  body('basePrice')
     .isFloat({ min: 0 })
-    .withMessage('Price must be a positive number'),
-  body('category')
+    .withMessage('Base Price must be a positive number'),
+  body('categoryId')
     .isMongoId()
     .withMessage('Valid category ID is required'),
-  body('preparationTime')
+  body('prepTime')
     .optional()
-    .isInt({ min: 5, max: 60 })
-    .withMessage('Preparation time must be between 5 and 60 minutes'),
+    .isInt({ min: 0, max: 120 })
+    .withMessage('Preparation time must be between 0 and 120 minutes'),
   body('isVegetarian')
     .optional()
     .isBoolean()

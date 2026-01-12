@@ -20,19 +20,19 @@
   }
 
   .dark {
-    /* Dark mode premium palette */
-    --bg: #0E1117;
-    --card: #161B22;
-    --surface: #1F2633;
-    --accent: #FF3B3B;
-    --accent2: #FF8A00;
-    --text: #FFFFFF;
-    --muted: #B1B5C3;
-    --border: rgba(255, 255, 255, 0.08);
+    /* Dark mode premium palette - Refined for better consistency */
+    --bg: #0F1116; /* Deep neutral dark (not pure black) */
+    --card: #181B21; /* Slightly lighter than background */
+    --surface: #22262E; /* Steps lighter for inputs/hover */
+    --accent: #E11D48; /* Softened Red (Rose-600) instead of Neon Red */
+    --accent2: #F59E0B; /* Amber-500 */
+    --text: #F1F5F9; /* Slate-100 (Soft White) */
+    --muted: #94A3B8; /* Slate-400 (Muted Gray) */
+    --border: rgba(255, 255, 255, 0.08); /* Subtle low-contrast border */
 
     /* Glow helpers */
-    --accent-glow: rgba(255, 59, 59, 0.45);
-    --accent2-glow: rgba(255, 138, 0, 0.35);
+    --accent-glow: rgba(225, 29, 72, 0.25);
+    --accent2-glow: rgba(245, 158, 11, 0.20);
   }
 
   * {
@@ -85,39 +85,47 @@
   /* ===== Navbar glass ===== */
   .navbar-glass {
     @apply sticky top-0 z-50;
-    @apply backdrop-blur-xl bg-white/80 dark:bg-[color:rgba(14,17,23,0.75)];
+    @apply backdrop-blur-xl bg-white/80;
     @apply border-b border-[color:var(--border)];
     @apply shadow-[0_1px_0_0_rgba(255,255,255,0.06),0_20px_60px_-35px_var(--accent-glow)];
+  }
+
+  .dark .navbar-glass {
+    background-color: rgba(15, 17, 22, 0.9); /* Matches --bg #0F1116 with 90% opacity */
   }
 
   .nav-pill {
     @apply inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium;
     @apply text-[var(--muted)] hover:text-[var(--text)];
-    @apply hover:bg-gray-100 dark:hover:bg-[color:rgba(31,38,51,0.70)] transition-all duration-300;
+    @apply hover:bg-gray-100 dark:hover:bg-[var(--surface)] transition-all duration-300;
   }
 
   .nav-pill-active {
     @apply text-white;
-    @apply bg-gray-900 dark:bg-[color:rgba(22,27,34,0.80)];
-    @apply shadow-[0_12px_40px_-26px_var(--accent-glow)];
-    @apply ring-1 ring-[color:rgba(255,59,59,0.30)];
+    @apply bg-gray-900 dark:bg-[var(--surface)]; /* Muted active state */
+    @apply shadow-[0_4px_12px_rgba(0,0,0,0.1)]; /* Softer shadow */
+    @apply ring-1 ring-[color:rgba(255,255,255,0.1)];
   }
 
   /* ===== Category pills ===== */
   .pill-category {
     @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium;
-    @apply bg-white dark:bg-[color:rgba(22,27,34,0.70)] text-[var(--muted)];
+    @apply bg-white dark:bg-[var(--surface)] text-[var(--muted)]; /* Use surface color */
     @apply border border-[color:var(--border)];
     @apply transition-all duration-300;
     @apply hover:-translate-y-0.5 hover:scale-[1.02];
-    @apply hover:text-[var(--text)] hover:border-[color:rgba(255,59,59,0.35)];
-    @apply hover:shadow-[0_16px_45px_-28px_var(--accent-glow)];
+    @apply hover:text-[var(--text)];
+    @apply hover:shadow-lg dark:hover:shadow-none; /* Reduce glow in dark mode */
+  }
+
+  .pill-category:hover {
+    border-color: rgba(225, 29, 72, 0.5);
   }
 
   .pill-category-active {
     @apply text-white border-transparent;
-    @apply bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)];
-    @apply shadow-[0_18px_55px_-28px_var(--accent-glow)];
+    @apply bg-[var(--accent)]; /* Solid brand color */
+    @apply shadow-md;
   }
 
   /* ===== Search bar (no reload, focus glow) ===== */
@@ -125,34 +133,42 @@
     @apply w-full max-w-2xl mx-auto flex items-center gap-3;
     @apply rounded-full px-4 py-3;
     /* Tailwind cannot parse var(--...)/opacity inside @apply; use explicit rgba instead */
-    @apply bg-white dark:bg-[color:rgba(22,27,34,0.75)] backdrop-blur-xl;
+    @apply bg-white dark:bg-[var(--surface)] backdrop-blur-xl; /* Darker background */
     @apply border border-[color:var(--border)];
     @apply transition-all duration-300;
-    @apply focus-within:shadow-[0_0_0_3px_rgba(255,59,59,0.18)];
-    @apply focus-within:border-[color:rgba(255,59,59,0.45)];
+    @apply focus-within:shadow-[0_0_0_2px_var(--accent-glow)];
+    @apply focus-within:border-[var(--accent)];
   }
 
   /* ===== Cards (depth + glow) ===== */
   .card {
     @apply rounded-2xl overflow-hidden;
     @apply bg-[var(--card)] border border-[color:var(--border)];
-    @apply shadow-[0_18px_45px_-28px_rgba(0,0,0,0.7)];
+    @apply shadow-sm; /* Softer shadow */
   }
 
   .card-hover {
     @apply card transition-all duration-300 cursor-pointer;
     @apply hover:-translate-y-1 hover:scale-[1.01];
-    @apply hover:shadow-[0_28px_65px_-34px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,59,59,0.18)];
+  }
+
+  .card-hover:hover {
+    border-color: rgba(225, 29, 72, 0.3);
   }
 
   /* ===== Inputs ===== */
   .input {
     @apply w-full px-4 py-3 rounded-xl;
-    @apply bg-white dark:bg-[var(--card)] text-[var(--text)];
+    @apply bg-white dark:bg-[var(--surface)] text-[var(--text)];
     @apply border border-[color:var(--border)];
-    @apply placeholder:text-[var(--muted)];
-    /* Tailwind cannot parse var(--...)/opacity inside @apply; use explicit rgba instead */
-    @apply focus:outline-none focus:ring-2 focus:ring-[color:rgba(255,59,59,0.25)] focus:border-[color:rgba(255,59,59,0.40)] transition-all duration-300;
+    @apply placeholder-gray-400 dark:placeholder-gray-500;
+    @apply focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)];
+    @apply transition-all duration-200;
+  }
+
+  /* Base tables */
+  .table-row-hover {
+    @apply hover:bg-gray-50 dark:hover:bg-[var(--surface)]/50 transition-colors;
   }
 
   /* ===== Skeleton ===== */

@@ -10,10 +10,10 @@ const Input = forwardRef(({
   ...props 
 }, ref) => {
   const inputClasses = twMerge(
-    'w-full px-4 py-3 rounded-xl border bg-white dark:bg-[var(--card)] text-gray-900 dark:text-[var(--text)] placeholder-gray-400 dark:placeholder-[var(--muted)] focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-200',
+    'w-full px-4 py-3 rounded-xl border bg-white dark:bg-[var(--surface)] text-gray-900 dark:text-[var(--text)] placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[var(--accent)] focus:border-[var(--accent)] transition-all duration-200',
     error 
-      ? 'border-red-500 focus:ring-red-500' 
-      : 'border-gray-200 dark:border-[color:var(--border)] focus:ring-primary-500 focus:border-primary-500 hover:border-primary-300',
+      ? 'border-red-500 focus:ring-red-500 focus:border-red-500' 
+      : 'border-gray-200 dark:border-[color:var(--border)] hover:border-gray-300 dark:hover:border-gray-600',
     className
   )
 

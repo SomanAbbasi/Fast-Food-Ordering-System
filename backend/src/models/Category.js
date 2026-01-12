@@ -3,15 +3,13 @@ const mongoose = require('mongoose');
 const categorySchema = new mongoose.Schema({
   name: {
     type: String,
-    required: [true, 'Category name is required'],
-    unique: true,
+    required: true,
     trim: true,
-    maxlength: [50, 'Category name cannot be more than 50 characters']
+    unique: true // Ensure name helps with uniqueness if slug generation isn't perfect
   },
   description: {
     type: String,
-    trim: true,
-    maxlength: [200, 'Description cannot be more than 200 characters']
+    trim: true
   },
   image: {
     type: String,
@@ -26,12 +24,7 @@ const categorySchema = new mongoose.Schema({
     default: 0
   }
 }, {
-  timestamps: true
+  timestamps: true // Allow both createdAt and updatedAt
 });
-
-// Indexes for performance
-categorySchema.index({ name: 1 });
-categorySchema.index({ isActive: 1 });
-categorySchema.index({ sortOrder: 1 });
 
 module.exports = mongoose.model('Category', categorySchema);

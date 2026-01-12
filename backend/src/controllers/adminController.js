@@ -746,26 +746,27 @@ const createFoodItem = async (req, res) => {
   try {
     const foodItemData = { ...req.body };
     
-    // Parse optionGroups if it is a string (coming from FormData)
-    if (typeof foodItemData.optionGroups === 'string') {
+    // Parse options if it is a string (coming from FormData)
+    if (typeof foodItemData.options === 'string') {
       try {
-        foodItemData.optionGroups = JSON.parse(foodItemData.optionGroups);
+        foodItemData.options = JSON.parse(foodItemData.options);
       } catch (err) {
-        logger.error('Error parsing optionGroups JSON:', err);
+        logger.error('Error parsing options JSON:', err);
         return res.status(400).json({
            success: false,
-           message: 'Invalid format for optionGroups'
+           message: 'Invalid format for options'
         });
       }
     }
 
     if (req.files && req.files.length > 0) {
-      foodItemData.images = req.files.map(file => file.filename);
+      // Model expects single 'image' string, take the first one
+      foodItemData.image = req.files[0].filename;
     } else {
-      // If no files uploaded, remove images from body to prevent casting errors
-      // if it contains invalid data (e.g. empty object string from FormData)
-      delete foodItemData.images;
+      delete foodItemData.image; 
     }
+    // Remove temporary field from parsing
+    delete foodItemData.images;
 
     const foodItem = await FoodItem.create(foodItemData);
 
@@ -782,7 +783,7 @@ const createFoodItem = async (req, res) => {
     logger.error('Create food item error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error while creating food item'
+      message: error.message || 'Server error while creating food item'
     });
   }
 };
@@ -794,36 +795,31 @@ const updateFoodItem = async (req, res) => {
   try {
     const foodItemData = { ...req.body };
     
-    // Parse optionGroups if it is a string (coming from FormData)
-    if (typeof foodItemData.optionGroups === 'string') {
+    // Parse options if it is a string (coming from FormData)
+    if (typeof foodItemData.options === 'string') {
       try {
-        foodItemData.optionGroups = JSON.parse(foodItemData.optionGroups);
+        foodItemData.options = JSON.parse(foodItemData.options);
       } catch (err) {
-        logger.error('Error parsing optionGroups JSON:', err);
+        logger.error('Error parsing options JSON:', err);
         return res.status(400).json({
            success: false,
-           message: 'Invalid format for optionGroups'
+           message: 'Invalid format for options'
         });
       }
     }
 
     if (req.files && req.files.length > 0) {
-      foodItemData.images = req.files.map(file => file.filename);
-    } else if (req.body.clearImages === 'true') {
-      // Explicitly clear images if requested
-      foodItemData.images = [];
-    } else {
-      // If no new files uploaded and not clearing, ensure we don't use invalid images data from body
-      if (foodItemData.images && !Array.isArray(foodItemData.images)) {
-        delete foodItemData.images;
-      }
+        foodItemData.image = req.files[0].filename;
     }
+    delete foodItemData.images;
 
     const foodItem = await FoodItem.findByIdAndUpdate(
       req.params.id,
       foodItemData,
       { new: true, runValidators: true }
-    ).populate('category', 'name');
+    )
+    .populate('category', 'name')
+    .select('-__v');
 
     if (!foodItem) {
       return res.status(404).json({

@@ -232,12 +232,12 @@ const AdminOrders = () => {
 
   const getStatusBadge = (status) => {
     const styles = {
-      pending: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-      confirmed: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-      preparing: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-      'out-for-delivery': 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-      delivered: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-      cancelled: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+      pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20', /* Readable amber */
+      confirmed: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+      preparing: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+      'out-for-delivery': 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+      delivered: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', /* Muted green */
+      cancelled: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20', /* Muted red */
     }
     const icons = {
       pending: Clock,
@@ -288,7 +288,7 @@ const AdminOrders = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-[var(--card)] border border-gray-200 dark:border-[color:var(--border)] rounded-xl p-4 backdrop-blur-sm">
+      <div className="bg-white dark:bg-[var(--card)] border border-gray-200 dark:border-[color:var(--border)] rounded-xl p-4 backdrop-blur-sm shadow-sm">
         <div className="grid lg:grid-cols-6 gap-4">
           <div className="relative lg:col-span-2">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-[var(--muted)] w-4 h-4" />
@@ -297,7 +297,7 @@ const AdminOrders = () => {
               placeholder="Search by Order ID, Name or Email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 px-4 py-2.5 rounded-lg border border-gray-200 dark:border-[color:var(--border)] bg-gray-50 dark:bg-[var(--bg)] text-gray-900 dark:text-[var(--text)] placeholder:text-gray-500 dark:placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 text-sm"
+              className="w-full pl-9 px-4 py-2.5 rounded-lg border border-gray-200 dark:border-[color:var(--border)] bg-gray-50 dark:bg-[var(--surface)] text-gray-900 dark:text-[var(--text)] placeholder:text-gray-500 dark:placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-[var(--accent)] focus:border-[var(--accent)] text-sm transition-all"
             />
           </div>
 

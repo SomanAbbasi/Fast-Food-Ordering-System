@@ -150,8 +150,8 @@ const AdminLayout = () => {
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 text-sm group ${
                 isActive
-                  ? 'bg-primary-600 text-white shadow-lg shadow-primary-900/20'
-                  : 'text-gray-600 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--surface)]/60 hover:text-gray-900 dark:hover:text-[var(--text)]'
+                  ? 'bg-[var(--accent)] text-white shadow-md' // Solid highlight without neon glow
+                  : 'text-gray-600 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] hover:text-gray-900 dark:hover:text-[var(--text)]'
               }`
             }
             aria-label={item.label}
@@ -161,8 +161,8 @@ const AdminLayout = () => {
                 <div
                   className={`shrink-0 p-2 rounded-lg transition-colors ${
                     isActive
-                      ? 'bg-white/15'
-                      : 'bg-gray-100 dark:bg-[var(--surface)]/60 group-hover:bg-gray-200 dark:group-hover:bg-[var(--surface)]'
+                      ? 'bg-white/20' // Subtle contrast for icon container
+                      : 'bg-gray-100 dark:bg-[var(--surface)] group-hover:bg-gray-200 dark:group-hover:bg-[var(--surface)]/80'
                   }`}
                 >
                   <Icon
@@ -203,12 +203,12 @@ const AdminLayout = () => {
         <div className="px-5 py-5 border-b border-gray-100 dark:border-[color:var(--border)] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary-500 to-indigo-500 text-white flex items-center justify-center font-extrabold shadow-sm">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent2)] text-white flex items-center justify-center font-extrabold shadow-sm">
                 FF
               </div>
               {!isSidebarCollapsed && (
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold uppercase tracking-[0.16em] text-primary-600 dark:text-primary-400 truncate">
+                  <div className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)] truncate">
                     FastFood
                   </div>
                   <div className="text-base font-extrabold tracking-tight text-gray-900 dark:text-white truncate">
@@ -268,7 +268,7 @@ const AdminLayout = () => {
       {/* Main admin content */}
       <main className="flex-1 flex flex-col min-w-0">
         {/* Topbar header */}
-        <header className="sticky top-0 z-20 px-4 md:px-6 pt-4 pb-3 bg-white/80 dark:bg-[var(--bg)]/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-transparent">
+        <header className="sticky top-0 z-20 px-4 md:px-6 pt-4 pb-3 bg-white/80 dark:bg-[var(--bg)]/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-transparent transition-colors duration-300">
           <div className="max-w-7xl mx-auto flex items-center gap-3">
             {/* Mobile Toggle */}
             <button
@@ -293,14 +293,14 @@ const AdminLayout = () => {
 
               {/* Search */}
               <div className="hidden md:flex flex-1 max-w-md ml-6">
-                <div className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[var(--surface)] border border-gray-200 dark:border-[color:var(--border)] shadow-sm focus-within:border-primary-500/50 focus-within:ring-1 focus-within:ring-primary-500/50 transition-all duration-200">
+                <div className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[var(--surface)] border border-gray-200 dark:border-[color:var(--border)] shadow-sm focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)] transition-all duration-200">
                   <Search className="w-4 h-4 text-gray-400 dark:text-[var(--muted)]" />
                   <input
                     type="text"
                     value={globalSearch}
                     onChange={(e) => setGlobalSearch(e.target.value)}
-                    placeholder="Search orders, customers, menu..."
-                    className="flex-1 bg-transparent border-none outline-none text-sm text-gray-900 dark:text-[var(--text)] placeholder:text-gray-400 dark:placeholder:text-[var(--muted)]"
+                    className="bg-transparent border-none text-sm w-full focus:outline-none text-gray-900 dark:text-[var(--text)] placeholder-gray-500 dark:placeholder-[var(--muted)]"
+                    placeholder="Search..."
                   />
                 </div>
               </div>

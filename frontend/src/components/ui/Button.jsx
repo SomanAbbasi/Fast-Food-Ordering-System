@@ -18,12 +18,12 @@ const Button = forwardRef(({
   const baseClasses = 'inline-flex items-center justify-center font-medium rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed'
 
   const variantClasses = {
-    primary: 'bg-[var(--accent)] text-white hover:opacity-90 focus:ring-[var(--accent)] shadow-soft hover:shadow-medium',
-    secondary: 'bg-secondary-500 text-white hover:bg-secondary-600 focus:ring-secondary-500 shadow-soft hover:shadow-medium',
-    accent: 'bg-[var(--accent2)] text-white hover:opacity-90 focus:ring-[var(--accent2)] shadow-soft hover:shadow-medium',
-    outline: 'border-2 border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white focus:ring-[var(--accent)]',
+    primary: 'bg-[var(--accent)] text-white hover:opacity-90 focus:ring-[var(--accent)] shadow-sm hover:shadow-md', /* Removed neon glow */
+    secondary: 'bg-gray-100 dark:bg-[var(--surface)] text-gray-900 dark:text-[var(--text)] hover:bg-gray-200 dark:hover:bg-[var(--surface)]/80 focus:ring-gray-500 border border-transparent dark:border-[color:var(--border)]', /* Better secondary */
+    accent: 'bg-[var(--accent2)] text-white hover:opacity-90 focus:ring-[var(--accent2)] shadow-sm hover:shadow-md',
+    outline: 'border border-[var(--accent)] text-[var(--accent)] bg-transparent hover:bg-[var(--accent)] hover:text-white focus:ring-[var(--accent)]',
     ghost: 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)] focus:ring-gray-500',
-    danger: 'bg-red-500 text-white hover:bg-red-600 focus:ring-red-500 shadow-soft hover:shadow-medium',
+    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-600 shadow-sm hover:shadow-md', /* Standard red */
   }
 
   const sizeClasses = {

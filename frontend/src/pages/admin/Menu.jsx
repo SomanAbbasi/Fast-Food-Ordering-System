@@ -210,6 +210,7 @@ const AdminMenu = () => {
         maxWidth="max-w-4xl"
       >
         <AddFoodItem 
+          key={editingItem?._id || 'new'}
           initialData={editingItem}
           onClose={() => {
             setIsModalOpen(false)

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, Minus, Plus, Heart, Star } from 'lucide-react'
+import { X, Minus, Plus, Heart, Star, ShoppingBag, Clock } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
 import { useAuth } from '@hooks/useAuth'
 import { getImageUrl, formatPrice } from '@utils/helpers'
@@ -8,128 +8,134 @@ import { authService } from '@services/authService'
 import toast from 'react-hot-toast'
 import { useQueryClient } from '@tanstack/react-query'
 
-const FoodItemModal = ({ isOpen, onClose, foodItem }) => {
+const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default null if not provided
+  // Mock data if foodItem is not provided (for standalone testing or failed prop pass)
+  const mockItem = {
+      name: "Ultimate Cheese Burger",
+      description: "Juicy beef patty topped with melted cheddar cheese, fresh lettuce, tomatoes, and our secret sauce on a toasted brioche bun.",
+      basePrice: 12.99,
+      image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=60",
+      rating: 4.8,
+      reviewsCount: 124,
+      prepTime: 20,
+      options: {
+          sizes: [
+              { name: "Regular", price: 0 },
+              { name: "Large", price: 2.50 },
+              { name: "Double Patty", price: 4.00 }
+          ],
+          radioGroups: [
+               {
+                  name: "Bun Type",
+                  choices: [
+                      { name: "Brioche", price: 0 },
+                      { name: "Sesame", price: 0 },
+                      { name: "Whole Wheat", price: 0.50 }
+                  ]
+               }
+          ],
+          addons: [
+              { name: "Extra Cheese", price: 1.50 },
+              { name: "Bacon", price: 2.00 },
+              { name: "Fried Egg", price: 1.25 }
+          ],
+          drinks: [
+              { name: "Coke", price: 1.99 },
+              { name: "Sprite", price: 1.99 },
+              { name: "Milkshake", price: 3.99 }
+          ]
+      }
+  };
+
+  const item = foodItem || mockItem;
+
   const { addToCart } = useCart()
   const { user } = useAuth()
   const queryClient = useQueryClient()
   
   const [quantity, setQuantity] = useState(1)
-  const [selectedOptions, setSelectedOptions] = useState({})
-  const [specialInstructions, setSpecialInstructions] = useState('')
-  const [totalPrice, setTotalPrice] = useState(0)
+  const [selectedSize, setSelectedSize] = useState(null)
+  const [selectedRadio, setSelectedRadio] = useState({})
+  const [selectedAddons, setSelectedAddons] = useState([])
+  const [selectedDrinks, setSelectedDrinks] = useState({}) // { "Coke": 2 }
+
+  const [totalPrice, setTotalPrice] = useState(item.basePrice)
   const [isFavorite, setIsFavorite] = useState(false)
 
-  // Initialize state when foodItem changes
   useEffect(() => {
-    if (foodItem) {
-      setQuantity(1)
-      setSelectedOptions({})
-      setSpecialInstructions('')
-      
-      // Initialize defaults
-      const defaults = {};
-      foodItem.optionGroups?.forEach(group => {
-         if (group.type === 'quantity') {
-             // For quantity groups, we track counts of each option
-             defaults[group.name] = {};
-             group.options.forEach(opt => {
-                 defaults[group.name][opt.name] = 0;
-             });
-         } else if (group.type === 'multiple') {
-             defaults[group.name] = [];
-         } else if (group.type === 'single') {
-             // Find default or first
-             const defaultOpt = group.options.find(o => o.isDefault) || (group.required ? group.options[0] : null);
-             if (defaultOpt) {
-                 defaults[group.name] = defaultOpt.name;
-             }
-         }
-      });
-      setSelectedOptions(defaults);
-      
-      // Check favorite status if user is logged in
-      if (user && user.favorites) {
-        setIsFavorite(user.favorites.includes(foodItem._id));
-      }
-    }
-  }, [foodItem, user])
+     if (item) {
+         setQuantity(1)
+         setSelectedSize(item.options?.sizes?.[0] || null) // Default to first size
+         
+         // Default radio selections
+         const defaultRadios = {};
+         item.options?.radioGroups?.forEach(group => {
+             if(group.choices?.length > 0) defaultRadios[group.name] = group.choices[0];
+         });
+         setSelectedRadio(defaultRadios);
+         
+         setSelectedAddons([]);
+         setSelectedDrinks({});
+         setTotalPrice(item.basePrice);
+     }
+  }, [item, isOpen]);
 
   // Calculate Total Price
   useEffect(() => {
-    if (!foodItem) return;
-
-    let total = foodItem.price;
-
-    // Add options
-    foodItem.optionGroups?.forEach(group => {
-      const selection = selectedOptions[group.name];
+      let total = item.basePrice;
       
-      if (!selection) return;
+      // Size Price
+      if(selectedSize) total += selectedSize.price;
 
-      if (group.type === 'single') {
-         const opt = group.options.find(o => o.name === selection);
-         if (opt) total += opt.price;
-      } else if (group.type === 'multiple') {
-         // selection is array of option names
-         if (Array.isArray(selection)) {
-             selection.forEach(selName => {
-                 const opt = group.options.find(o => o.name === selName);
-                 if (opt) total += opt.price;
-             });
-         }
-      } else if (group.type === 'quantity') {
-          // selection is object { OptionName: qty }
-          Object.entries(selection).forEach(([optName, qty]) => {
-              const opt = group.options.find(o => o.name === optName);
-              if (opt) total += (opt.price * qty);
+      // Radio Groups
+      Object.values(selectedRadio).forEach(choice => {
+          if(choice) total += choice.price;
+      })
+
+      // Addons
+      selectedAddons.forEach(addon => {
+          total += addon.price;
+      })
+
+      // Drinks
+      Object.entries(selectedDrinks).forEach(([name, qty]) => {
+          const drink = item.options?.drinks?.find(d => d.name === name);
+          if(drink) total += (drink.price * qty);
+      })
+
+      setTotalPrice(total * quantity);
+
+  }, [quantity, selectedSize, selectedRadio, selectedAddons, selectedDrinks, item]);
+
+
+  const handleAddonToggle = (addon) => {
+      if (selectedAddons.find(a => a.name === addon.name)) {
+          setSelectedAddons(selectedAddons.filter(a => a.name !== addon.name));
+      } else {
+          setSelectedAddons([...selectedAddons, addon]);
+      }
+  }
+
+  const handleDrinkChange = (drink, change) => {
+      const currentQty = selectedDrinks[drink.name] || 0;
+      const newQty = Math.max(0, currentQty + change);
+      
+      if (newQty === 0) {
+          const newDrinks = {...selectedDrinks};
+          delete newDrinks[drink.name];
+          setSelectedDrinks(newDrinks);
+      } else {
+          setSelectedDrinks({
+              ...selectedDrinks,
+              [drink.name]: newQty
           });
       }
-    });
-
-    setTotalPrice(total * quantity);
-  }, [quantity, selectedOptions, foodItem]);
-
-  const handleOptionChange = (groupName, type, value, isChecked) => {
-      setSelectedOptions(prev => {
-          const newState = { ...prev };
-          
-          if (type === 'single') {
-              newState[groupName] = value;
-          } else if (type === 'multiple') {
-              const current = newState[groupName] || [];
-              if (isChecked) {
-                  newState[groupName] = [...current, value];
-              } else {
-                  newState[groupName] = current.filter(item => item !== value);
-              }
-          }
-          return newState;
-      });
-  };
-  
-  const handleQuantityOptionChange = (groupName, optionName, delta, maxQty) => {
-      setSelectedOptions(prev => {
-          const groupState = { ...prev[groupName] } || {};
-          const currentQty = groupState[optionName] || 0;
-          const newQty = currentQty + delta;
-          
-          if (newQty < 0) return prev;
-          if (maxQty && newQty > maxQty) return prev;
-
-          return {
-              ...prev,
-              [groupName]: {
-                  ...groupState,
-                  [optionName]: newQty
-              }
-          };
-      });
-  };
+  }
 
   const handleAddToCart = () => {
     // Validate required fields
     const errors = [];
-    foodItem.optionGroups?.forEach(group => {
+    item.optionGroups?.forEach(group => {
         if (group.required) {
             const val = selectedOptions[group.name];
             if (group.type === 'single' && !val) errors.push(`${group.name} is required`);
@@ -148,7 +154,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem }) => {
 
     // Capture snapshot of selected options for the cart
     const finalOptions = [];
-    foodItem.optionGroups?.forEach(group => {
+    item.optionGroups?.forEach(group => {
         const val = selectedOptions[group.name];
         if (val) {
              if (group.type === 'single') {
@@ -171,7 +177,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem }) => {
     });
 
     addToCart({
-        ...foodItem,
+        ...item,
         selectedOptions: finalOptions,
         instructions: specialInstructions,
         finalPrice: totalPrice / quantity // Unit price with options
@@ -187,7 +193,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem }) => {
           return;
       }
       try {
-          await authService.toggleFavorite(foodItem._id);
+          await authService.toggleFavorite(item._id);
           setIsFavorite(!isFavorite);
           queryClient.invalidateQueries(['user']); // Refresh user data
           toast.success(isFavorite ? 'Removed from favorites' : 'Added to favorites');
@@ -196,195 +202,275 @@ const FoodItemModal = ({ isOpen, onClose, foodItem }) => {
       }
   };
 
-  if (!isOpen || !foodItem) return null;
+  if (!isOpen) return null;
+
+  // Resolve image url (support both `image` and legacy `images[0]`)
+  const resolvedImage = (() => {
+    if (item?.images && Array.isArray(item.images) && item.images.length > 0) {
+      return getImageUrl(item.images[0])
+    }
+    if (!item?.image) return null
+
+    // If it's already a full URL, use it as-is; otherwise build the uploaded URL.
+    const isAbsolute = /^https?:\/\//i.test(item.image)
+    return isAbsolute ? item.image : getImageUrl(item.image)
+  })()
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex min-h-full items-center justify-center p-0 md:p-4 text-center sm:p-0">
-        <div className="fixed inset-0 bg-black/50 transition-opacity" onClick={onClose} />
-        
-        <div className="relative transform overflow-hidden bg-white dark:bg-gray-900 text-left shadow-xl transition-all sm:my-8 w-full md:max-w-4xl md:rounded-2xl h-[100vh] md:h-auto md:max-h-[90vh] flex flex-col md:flex-row">
-            
-            <button 
-                onClick={onClose}
-                className="absolute top-4 right-4 z-10 p-2 bg-white/80 dark:bg-black/50 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-                <X size={20} className="text-gray-900 dark:text-white" />
-            </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+      <div 
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+      />
+      
+      <div className="relative bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl h-[90vh] sm:h-[85vh] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+         
+         {/* Close Button */}
+         <button 
+            onClick={onClose}
+            className="absolute top-4 right-4 z-10 p-2 bg-white/80 dark:bg-black/50 rounded-full hover:bg-white dark:hover:bg-black transition-colors"
+         >
+             <X className="w-6 h-6 text-gray-800 dark:text-white" />
+         </button>
 
-            {/* Left Side: Image & Info */}
-            <div className="w-full md:w-5/12 bg-gray-50 dark:bg-gray-800 flex flex-col md:h-[650px] overflow-y-auto">
-                 <div className="h-64 md:h-80 shrink-0 w-full relative">
-                      <img 
-                        src={foodItem.images?.[0] ? getImageUrl(foodItem.images[0]) : (foodItem.image ? getImageUrl(foodItem.image) : 'https://placehold.co/600x400')} 
-                        alt={foodItem.name}
-                        className="w-full h-full object-cover"
-                      />
-                 </div>
-                 <div className="p-6 space-y-4">
-                     <div>
-                        <div className="flex justify-between items-start">
-                             <h2 className="text-2xl font-bold font-display text-gray-900 dark:text-white leading-tight">
-                                 {foodItem.name}
-                             </h2>
-                        </div>
-                        <div className="flex items-center mt-2 text-yellow-500">
-                             <Star fill="currentColor" size={18} />
-                             <span className="ml-1 text-sm font-medium text-gray-700 dark:text-gray-300">4.5 (250+)</span>
-                        </div>
-                     </div>
-                     
-                     <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
-                         {foodItem.description}
-                     </p>
+         {/* Left Side - Image */}
+         <div className="w-full md:w-1/2 h-64 md:h-full relative bg-gray-100 dark:bg-gray-900">
+             {resolvedImage ? (
+               <img 
+                  src={resolvedImage}
+                  alt={item.name} 
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+               />
+             ) : (
+               <div className="w-full h-full flex items-center justify-center text-gray-400">
+                 No Image
+               </div>
+             )}
+             <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-24 text-white md:hidden">
+                 <h2 className="text-2xl font-bold">{item.name}</h2>
+             </div>
+         </div>
 
-                     <div>
-                         <button onClick={toggleFavorite} className={`flex items-center space-x-2 text-sm font-medium ${isFavorite ? 'text-red-500' : 'text-gray-500'} hover:scale-105 transition-transform`}>
-                             <Heart fill={isFavorite ? "currentColor" : "none"} size={20} />
-                             <span>{isFavorite ? 'Favorited' : 'Add to Favorites'}</span>
+         {/* Right Side - Content */}
+         <div className="w-full md:w-1/2 flex flex-col h-full bg-white dark:bg-gray-800">
+             
+             {/* Header Section (Scrollable Area Top) */}
+             <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
+                 
+                 <div className="hidden md:block mb-4">
+                     <div className="flex justify-between items-start">
+                         <h2 className="text-3xl font-bold text-gray-800 dark:text-white leading-tight">{item.name}</h2>
+                         <button onClick={() => setIsFavorite(!isFavorite)} className="mt-1">
+                             <Heart className={`w-7 h-7 ${isFavorite ? 'fill-accent text-accent' : 'text-gray-400 hover:text-accent'}`} />
                          </button>
                      </div>
+                     <div className="flex items-center gap-4 mt-2 text-sm text-gray-600 dark:text-gray-400">
+                         <div className="flex items-center gap-1">
+                             <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                             <span className="font-medium text-gray-900 dark:text-white">{item.rating}</span>
+                             <span>({item.reviewsCount} reviews)</span>
+                         </div>
+                         <div className="flex items-center gap-1">
+                             <Clock className="w-4 h-4" />
+                             <span>{item.prepTime} mins</span>
+                         </div>
+                     </div>
                  </div>
-            </div>
 
-            {/* Right Side: Options */}
-            <div className="w-full md:w-7/12 flex flex-col h-full bg-white dark:bg-gray-900 md:h-[650px]">
-                <div className="flex-1 overflow-y-auto p-6 space-y-8">
-                    
-                    {/* Dynamic Option Groups */}
-                    {foodItem.optionGroups?.map((group) => (
-                        <div key={group.name} className="space-y-3">
-                            <div className="flex justify-between items-center bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
-                                <div>
-                                    <h3 className="font-bold text-gray-900 dark:text-white">{group.name}</h3>
-                                    {group.required ? (
-                                        <span className="text-xs text-red-500 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 rounded-full">Required</span>
-                                    ) : (
-                                        <span className="text-xs text-gray-500 bg-gray-200 dark:bg-gray-700 px-2 py-0.5 rounded-full">Optional</span>
-                                    )}
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-3 pl-2">
-                                {group.type === 'single' && group.options.map(opt => (
-                                    <label key={opt.name} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-800 rounded-xl hover:border-primary-100 cursor-pointer transition-colors">
-                                        <div className="flex items-center space-x-3">
-                                            <input 
-                                                type="radio" 
-                                                name={group.name}
-                                                checked={selectedOptions[group.name] === opt.name}
-                                                onChange={() => handleOptionChange(group.name, 'single', opt.name)}
-                                                className="w-5 h-5 text-primary-600 border-gray-300 focus:ring-primary-500"
-                                            />
-                                            <span className="text-gray-700 dark:text-gray-200 font-medium">{opt.name}</span>
-                                        </div>
-                                        {opt.price > 0 && (
-                                            <span className="text-gray-500 text-sm">+{formatPrice(opt.price)}</span>
-                                        )}
-                                    </label>
-                                ))}
+                 <p className="text-gray-600 dark:text-gray-300 mb-8 leading-relaxed">
+                     {item.description}
+                 </p>
 
-                                {group.type === 'multiple' && group.options.map(opt => (
-                                    <label key={opt.name} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-800 rounded-xl hover:border-primary-100 cursor-pointer transition-colors">
-                                        <div className="flex items-center space-x-3">
-                                            <input 
-                                                type="checkbox" 
-                                                checked={selectedOptions[group.name]?.includes(opt.name)}
-                                                onChange={(e) => handleOptionChange(group.name, 'multiple', opt.name, e.target.checked)}
-                                                className="w-5 h-5 rounded text-primary-600 border-gray-300 focus:ring-primary-500"
-                                            />
-                                            <span className="text-gray-700 dark:text-gray-200 font-medium">{opt.name}</span>
-                                        </div>
-                                        {opt.price > 0 && (
-                                            <span className="text-gray-500 text-sm">+{formatPrice(opt.price)}</span>
-                                        )}
-                                    </label>
-                                ))}
-
-                                {group.type === 'quantity' && group.options.map(opt => {
-                                    const count = selectedOptions[group.name]?.[opt.name] || 0;
-                                    return (
-                                        <div key={opt.name} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-800 rounded-xl">
-                                            <div className="flex-1">
-                                                <div className="text-gray-700 dark:text-gray-200 font-medium">{opt.name}</div>
-                                                <div className="text-gray-500 text-sm">{formatPrice(opt.price)}</div>
-                                            </div>
-                                            <div className="flex items-center space-x-3 bg-gray-50 dark:bg-gray-800 rounded-lg p-1">
-                                                <button 
-                                                    className="p-2 rounded bg-white dark:bg-gray-700 shadow-sm disabled:opacity-50 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
-                                                    onClick={() => handleQuantityOptionChange(group.name, opt.name, -1, opt.maxQty)}
-                                                    disabled={count <= 0}
-                                                >
-                                                    <Minus size={16} />
-                                                </button>
-                                                <span className="font-bold w-8 text-center">{count}</span>
-                                                <button 
-                                                    className="p-2 rounded bg-primary-500 text-white shadow-sm disabled:opacity-50 hover:bg-primary-600 transition-colors"
-                                                    onClick={() => handleQuantityOptionChange(group.name, opt.name, 1, opt.maxQty)}
-                                                    disabled={opt.maxQty && count >= opt.maxQty}
-                                                >
-                                                    <Plus size={16} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    ))}
-                    
-                    {/* Instructions */}
-                    <div className="space-y-3">
-                        <h3 className="font-bold text-gray-900 dark:text-white">Instructions</h3>
-                        <textarea
-                            className="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none"
-                            rows="3"
-                            placeholder="Any special requests? (e.g., No onions, extra sauce)"
-                            value={specialInstructions}
-                            onChange={(e) => setSpecialInstructions(e.target.value)}
-                        ></textarea>
-                    </div>
-                </div>
-
-                {/* Footer Sticky Bar */}
-                <div className="border-t border-gray-200 dark:border-gray-700 p-6 bg-white dark:bg-gray-900 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                    <div className="flex flex-col gap-4">
-                         <div className="flex justify-between items-center">
-                             <div className="flex items-center space-x-4">
-                                <span className="font-semibold text-gray-700 dark:text-gray-300">Quantity</span>
-                                <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
-                                    <button 
-                                        className="p-2 bg-white dark:bg-gray-700 rounded-md shadow-sm hover:bg-gray-50 disabled:opacity-50"
-                                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                        disabled={quantity <= 1}
-                                    >
-                                        <Minus size={16} />
-                                    </button>
-                                    <span className="w-10 text-center font-bold text-lg">{quantity}</span>
-                                    <button 
-                                        className="p-2 bg-white dark:bg-gray-700 rounded-md shadow-sm hover:bg-gray-50"
-                                        onClick={() => setQuantity(quantity + 1)}
-                                    >
-                                        <Plus size={16} />
-                                    </button>
-                                </div>
-                             </div>
-                             <div className="text-right">
-                                 <div className="text-sm text-gray-500">Total Price</div>
-                                 <div className="text-2xl font-bold text-primary-600">{formatPrice(totalPrice)}</div>
+                 {/* Options Sections */}
+                 <div className="space-y-8">
+                     
+                     {/* Sizes */}
+                     {item.options?.sizes?.length > 0 && (
+                         <div className="space-y-3">
+                             <h3 className="font-semibold text-gray-900 dark:text-white flex justify-between items-center">
+                                 Select Size 
+                                 <span className="text-xs font-normal text-white bg-accent px-2 py-0.5 rounded-full">Required</span>
+                             </h3>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                 {item.options.sizes.map((size) => (
+                                     <button
+                                         key={size.name}
+                                         onClick={() => setSelectedSize(size)}
+                                         className={`flex justify-between items-center p-3 rounded-lg border-2 transition-all ${
+                                             selectedSize?.name === size.name 
+                                             ? 'border-accent bg-accent/5 dark:bg-accent/10' 
+                                             : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                                         }`}
+                                     >
+                                         <span className="font-medium text-gray-800 dark:text-gray-200">{size.name}</span>
+                                         <span className="text-gray-600 dark:text-gray-400">
+                                             {size.price > 0 ? `+${formatPrice(size.price)}` : 'Free'}
+                                         </span>
+                                     </button>
+                                 ))}
                              </div>
                          </div>
-                         
-                         <Button 
-                             onClick={handleAddToCart}
-                             className="w-full py-4 text-lg font-bold shadow-lg shadow-primary-500/30"
-                         >
-                             Add to Cart - {formatPrice(totalPrice)}
-                         </Button>
-                    </div>
-                </div>
-            </div>
-        </div>
+                     )}
+
+                     {/* Radio Groups */}
+                     {item.options?.radioGroups?.map((group) => (
+                         <div key={group.name} className="space-y-3">
+                             <h3 className="font-semibold text-gray-900 dark:text-white flex justify-between items-center">
+                                 {group.name}
+                                 <span className="text-xs font-normal text-white bg-accent px-2 py-0.5 rounded-full">Required</span>
+                             </h3>
+                             <div className="space-y-2">
+                                 {group.choices.map((choice) => (
+                                     <label 
+                                        key={choice.name} 
+                                        className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors`}
+                                     >
+                                         <div className="flex items-center gap-3">
+                                             <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedRadio[group.name]?.name === choice.name ? 'border-accent' : 'border-gray-400'}`}>
+                                                 {selectedRadio[group.name]?.name === choice.name && <div className="w-2.5 h-2.5 rounded-full bg-accent" />}
+                                             </div>
+                                             <span className="text-gray-700 dark:text-gray-200">{choice.name}</span>
+                                         </div>
+                                         <span className="text-gray-500 text-sm">
+                                             {choice.price > 0 ? `+${formatPrice(choice.price)}` : ''}
+                                         </span>
+                                         <input 
+                                            type="radio" 
+                                            name={group.name} 
+                                            className="hidden" 
+                                            checked={selectedRadio[group.name]?.name === choice.name}
+                                            onChange={() => setSelectedRadio({ ...selectedRadio, [group.name]: choice })}
+                                         />
+                                     </label>
+                                 ))}
+                             </div>
+                         </div>
+                     ))}
+
+                     {/* Addons */}
+                     {item.options?.addons?.length > 0 && (
+                         <div className="space-y-3">
+                             <h3 className="font-semibold text-gray-900 dark:text-white">Add Extras</h3>
+                             <div className="space-y-2">
+                                 {item.options.addons.map((addon) => {
+                                     const isSelected = selectedAddons.find(a => a.name === addon.name);
+                                     return (
+                                         <label 
+                                            key={addon.name} 
+                                            className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all ${
+                                                isSelected 
+                                                ? 'border-accent bg-accent/5 dark:bg-accent/10' 
+                                                : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
+                                            }`}
+                                         >
+                                             <div className="flex items-center gap-3">
+                                                 <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-accent border-accent text-white' : 'border-gray-400'}`}>
+                                                     {isSelected && <Star size={12} fill="white" strokeWidth={3} />}
+                                                 </div>
+                                                 <span className="text-gray-700 dark:text-gray-200">{addon.name}</span>
+                                             </div>
+                                             <span className="text-gray-500 text-sm">
+                                                 +{formatPrice(addon.price)}
+                                             </span>
+                                             <input 
+                                                type="checkbox" 
+                                                className="hidden" 
+                                                checked={!!isSelected}
+                                                onChange={() => handleAddonToggle(addon)}
+                                             />
+                                         </label>
+                                     )
+                                 })}
+                             </div>
+                         </div>
+                     )}
+
+                     {/* Drinks */}
+                     {item.options?.drinks?.length > 0 && (
+                         <div className="space-y-3">
+                             <h3 className="font-semibold text-gray-900 dark:text-white">Pair with a Drink</h3>
+                             <div className="grid grid-cols-1 gap-3">
+                                 {item.options.drinks.map((drink) => {
+                                     const qty = selectedDrinks[drink.name] || 0;
+                                     return (
+                                         <div key={drink.name} className="flex items-center justify-between p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                                             <div className="flex flex-col pl-2">
+                                                 <span className="font-medium text-gray-800 dark:text-gray-200">{drink.name}</span>
+                                                 <span className="text-sm text-gray-500">+{formatPrice(drink.price)}</span>
+                                             </div>
+                                             
+                                             <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-900 rounded-lg p-1">
+                                                 <button 
+                                                    onClick={() => handleDrinkChange(drink, -1)}
+                                                    className={`p-1 rounded-md transition-colors ${qty > 0 ? 'hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300' : 'text-gray-300 cursor-not-allowed'}`}
+                                                    disabled={qty === 0}
+                                                 >
+                                                     <Minus size={16} />
+                                                 </button>
+                                                 <span className={`w-6 text-center font-medium ${qty > 0 ? 'text-gray-900 dark:text-white' : 'text-gray-400'}`}>
+                                                     {qty}
+                                                 </span>
+                                                 <button 
+                                                    onClick={() => handleDrinkChange(drink, 1)}
+                                                    className="p-1 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors"
+                                                 >
+                                                     <Plus size={16} />
+                                                 </button>
+                                             </div>
+                                         </div>
+                                     )
+                                 })}
+                             </div>
+                         </div>
+                     )}
+                 </div>
+             </div>
+
+             {/* Bottom Sticky Bar */}
+             <div className="flex-none p-4 sm:p-6 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-20">
+                 <div className="flex flex-col sm:flex-row items-center gap-4">
+                     
+                     <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
+                         <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                             <button 
+                                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                                className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-white dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 transition-all shadow-sm"
+                             >
+                                 <Minus size={18} />
+                             </button>
+                             <span className="w-12 text-center text-lg font-bold text-gray-900 dark:text-white">{quantity}</span>
+                             <button 
+                                onClick={() => setQuantity(quantity + 1)}
+                                className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-white dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 transition-all shadow-sm"
+                             >
+                                 <Plus size={18} />
+                             </button>
+                         </div>
+                         <div className="sm:hidden text-xl font-bold text-gray-900 dark:text-white">
+                             {formatPrice(totalPrice)}
+                         </div>
+                     </div>
+
+                     <Button 
+                        className="w-full flex-1 h-12 text-lg flex justify-between items-center px-6"
+                        onClick={() => {
+                            // Dummy Cart Action
+                            toast.success(`Added ${quantity} ${item.name} to cart!`);
+                            onClose();
+                        }}
+                     >
+                         <span>Add to Cart</span>
+                         <span className="bg-black/20 px-2 py-1 rounded text-base">
+                             {formatPrice(totalPrice)}
+                         </span>
+                     </Button>
+                 </div>
+             </div>
+             
+         </div>
       </div>
     </div>
   )

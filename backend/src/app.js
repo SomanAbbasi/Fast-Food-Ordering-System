@@ -14,6 +14,8 @@ const orderRoutes = require('./routes/orders');
 const adminRoutes = require('./routes/admin');
 const reviewRoutes = require('./routes/reviews');
 const dealRoutes = require('./routes/deals');
+const categoryRoutes = require('./routes/category');
+const foodRoutes = require('./routes/food');
 
 const app = express();
 
@@ -84,6 +86,8 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/deals', dealRoutes);
+app.use('/api/category', categoryRoutes);
+app.use('/api/menu', foodRoutes); // Registering under /api/menu to match requirement /food/create relative to base
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

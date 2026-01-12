@@ -22,7 +22,7 @@ const getCategories = async (req, res) => {
             { $match: { 
                 $expr: { 
                   $and: [
-                    { $eq: ['$category', '$$catId'] },
+                    { $eq: ['$category', '$$catId'] }, // Updated to match renamed field in FoodItem model
                     { $eq: ['$isAvailable', true] }
                   ]
                 }

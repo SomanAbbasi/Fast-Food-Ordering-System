@@ -54,6 +54,65 @@ export const debounce = (func, wait) => {
   }
 }
 
+/**
+ * Calculate total price for a food item with customizations
+ * @param {Object} params
+ * @param {number} params.basePrice - Base price of the item
+ * @param {Object} [params.selectedSize] - Selected size object { price: number }
+ * @param {Object} [params.selectedRadioOptions] - Selected radio options { groupName: { price: number } }
+ * @param {Array} [params.selectedAddons] - Selected addons array [{ price: number }]
+ * @param {Object} [params.selectedDrinks] - Selected drinks map { "Coke": 2 }
+ * @param {Array} [params.drinkOptions] - Available drink options to look up prices
+ * @param {number} [params.quantity] - Total item quantity
+ * @returns {number} Total calculated price
+ */
+export const calculateItemTotal = ({
+  basePrice = 0,
+  selectedSize = null,
+  selectedRadioOptions = {},
+  selectedAddons = [],
+  selectedDrinks = {},
+  drinkOptions = [],
+  quantity = 1
+}) => {
+  let total = Number(basePrice) || 0
+
+  // Add Size Price
+  if (selectedSize && typeof selectedSize.price === 'number') {
+    total += selectedSize.price
+  }
+
+  // Add Radio Options Prices
+  if (selectedRadioOptions) {
+    Object.values(selectedRadioOptions).forEach(option => {
+      if (option && typeof option.price === 'number') {
+        total += option.price
+      }
+    })
+  }
+
+  // Add Addons Prices
+  if (Array.isArray(selectedAddons)) {
+    selectedAddons.forEach(addon => {
+      if (addon && typeof addon.price === 'number') {
+        total += addon.price
+      }
+    })
+  }
+
+  // Add Drinks Prices
+  if (selectedDrinks && Array.isArray(drinkOptions)) {
+    Object.entries(selectedDrinks).forEach(([name, qty]) => {
+      const drink = drinkOptions.find(d => d.name === name)
+      if (drink && typeof drink.price === 'number') {
+        total += (drink.price * Number(qty))
+      }
+    })
+  }
+
+  return total * (Number(quantity) || 1)
+}
+
 // Throttle function
 export const throttle = (func, limit) => {
   let inThrottle
