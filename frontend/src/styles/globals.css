@@ -230,6 +230,33 @@
   @apply bg-gray-500 dark:bg-gray-500;
 }
 
+/* Custom scrollbar for modal */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 dark:bg-gray-600 rounded-full;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400 dark:bg-gray-500;
+}
+
+/* Firefox scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(156 163 175) transparent;
+}
+
+.dark .custom-scrollbar {
+  scrollbar-color: rgb(75 85 99) transparent;
+}
+
 /* Loading spinner */
 @keyframes spin {
   to {
@@ -262,4 +289,28 @@
   .desktop-hidden {
     display: none !important;
   }
+}
+
+/* ===== Modal open hardening (cover top white bar) ===== */
+html.modal-open,
+body.modal-open {
+  /* Remove any underlying backgrounds that can peek through at the very top */
+  background: transparent !important;
+}
+
+/* Ensure header/layout cannot render above the modal */
+.modal-open .navbar-glass {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  pointer-events: none;
+  z-index: 0 !important; /* Modal uses z-[10000] */
+}
+
+/* Guarantee backdrop starts at the very top with no margins/padding */
+.modal-open #root,
+.modal-open html,
+.modal-open body {
+  margin: 0 !important;
+  padding: 0 !important;
 }

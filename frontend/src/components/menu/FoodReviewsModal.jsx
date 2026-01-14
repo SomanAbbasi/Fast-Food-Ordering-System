@@ -39,6 +39,31 @@ const FoodReviewsModal = ({ isOpen, onClose, foodItem }) => {
     }
   }, [isOpen, foodItem?._id])
 
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      // Save current scroll position
+      const scrollY = window.scrollY
+      
+      // Lock body scroll
+      document.body.style.position = 'fixed'
+      document.body.style.top = `-${scrollY}px`
+      document.body.style.width = '100%'
+      document.body.style.overflow = 'hidden'
+      
+      return () => {
+        // Restore body scroll
+        document.body.style.position = ''
+        document.body.style.top = ''
+        document.body.style.width = ''
+        document.body.style.overflow = ''
+        
+        // Restore scroll position
+        window.scrollTo(0, scrollY)
+      }
+    }
+  }, [isOpen])
+
   useEffect(() => {
     if (!isOpen || !foodItem?._id) return
 
@@ -81,10 +106,16 @@ const FoodReviewsModal = ({ isOpen, onClose, foodItem }) => {
   if (!isOpen || !foodItem) return null
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 dark:border-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 overflow-hidden">
+      {/* Full screen fixed backdrop */}
+      <div 
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm" 
+        onClick={onClose}
+      />
+      
+      <div className="relative bg-white dark:bg-slate-900 rounded-none sm:rounded-2xl w-full max-w-full sm:max-w-3xl h-full sm:max-h-[85vh] flex flex-col shadow-2xl border-0 sm:border border-gray-100 dark:border-slate-800 overflow-hidden">
         {/* Header */}
-        <div className="p-6 border-b border-gray-100 dark:border-slate-800 flex justify-between items-start gap-4">
+        <div className="flex-shrink-0 p-6 border-b border-gray-100 dark:border-slate-800 flex justify-between items-start gap-4">
           <div className="min-w-0">
             <h3 className="text-xl font-bold text-gray-900 dark:text-white truncate">
               {foodItem.name}
@@ -112,8 +143,8 @@ const FoodReviewsModal = ({ isOpen, onClose, foodItem }) => {
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto">
+        {/* Body - Scrollable */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar">
           <div className="p-6 grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
             {/* Left: Summary */}
             <div className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-900/40 p-5">
@@ -252,7 +283,7 @@ const FoodReviewsModal = ({ isOpen, onClose, foodItem }) => {
 
         {/* Footer: Pagination */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-gray-100 dark:border-slate-800 flex justify-center items-center gap-2">
+          <div className="flex-shrink-0 p-4 border-t border-gray-100 dark:border-slate-800 flex justify-center items-center gap-2">
             <button
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}

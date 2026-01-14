@@ -100,6 +100,31 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
      }
   }, [item, isOpen, favoritesData]);
 
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      // Save current scroll position
+      const scrollY = window.scrollY
+      
+      // Lock body scroll
+      document.body.style.position = 'fixed'
+      document.body.style.top = `-${scrollY}px`
+      document.body.style.width = '100%'
+      document.body.style.overflow = 'hidden'
+      
+      return () => {
+        // Restore body scroll
+        document.body.style.position = ''
+        document.body.style.top = ''
+        document.body.style.width = ''
+        document.body.style.overflow = ''
+        
+        // Restore scroll position
+        window.scrollTo(0, scrollY)
+      }
+    }
+  }, [isOpen])
+
   // Calculate Total Price
   useEffect(() => {
       let total = item.basePrice;
@@ -239,13 +264,14 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   })()
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6 overflow-hidden">
+      {/* Full screen fixed backdrop */}
       <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
       
-      <div className="relative bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl h-[90vh] sm:h-[85vh] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+      <div className="relative bg-white dark:bg-gray-800 rounded-none sm:rounded-2xl w-full max-w-full sm:max-w-5xl h-full sm:h-[85vh] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in-95 duration-300">
          
          {/* Close Button */}
          <button 
@@ -256,7 +282,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
          </button>
 
          {/* Left Side - Image */}
-         <div className="w-full md:w-1/2 h-64 md:h-full relative bg-gray-100 dark:bg-gray-900">
+         <div className="w-full md:w-1/2 h-64 md:h-full relative bg-gray-100 dark:bg-gray-900 flex-shrink-0">
              {resolvedImage ? (
                <img 
                   src={resolvedImage}
@@ -277,9 +303,9 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
          </div>
 
          {/* Right Side - Content */}
-         <div className="w-full md:w-1/2 flex flex-col h-full bg-white dark:bg-gray-800">
+         <div className="w-full md:w-1/2 flex flex-col h-full bg-white dark:bg-gray-800 overflow-hidden">
              
-             {/* Header Section (Scrollable Area Top) */}
+             {/* Scrollable Content Area */}
              <div className="flex-1 overflow-y-auto custom-scrollbar p-6 pt-16">
                  
                  <div className="hidden md:block mb-4">

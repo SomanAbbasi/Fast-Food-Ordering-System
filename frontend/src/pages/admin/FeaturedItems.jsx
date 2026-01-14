@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { menuService } from '@services/menuService'
 import { Star, Sparkles, ArrowUp, ArrowDown, Edit2, X, Eye } from 'lucide-react'
@@ -34,6 +34,25 @@ const FeaturedItems = () => {
 
   const items = Array.isArray(menuData) ? menuData : menuData?.data?.items || menuData?.data || []
   const featuredItems = Array.isArray(featuredData) ? featuredData : featuredData?.data || []
+
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (showModal || showViewModal) {
+      const scrollY = window.scrollY
+      document.body.style.position = 'fixed'
+      document.body.style.top = `-${scrollY}px`
+      document.body.style.width = '100%'
+      document.body.style.overflow = 'hidden'
+      
+      return () => {
+        document.body.style.position = ''
+        document.body.style.top = ''
+        document.body.style.width = ''
+        document.body.style.overflow = ''
+        window.scrollTo(0, scrollY)
+      }
+    }
+  }, [showModal, showViewModal])
 
   // Toggle featured mutation
   const toggleFeaturedMutation = useMutation({
@@ -268,13 +287,13 @@ const FeaturedItems = () => {
 
       {/* View Details Modal */}
       {showViewModal && viewingItem && (
-        <>
+        <div className="fixed inset-0 z-50 overflow-hidden">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setShowViewModal(false)}
           />
-          <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-            <div className="bg-[var(--card)] rounded-2xl border border-[color:var(--border)] p-6 max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="fixed inset-0 flex items-center justify-center p-0 sm:p-4">
+            <div className="relative bg-[var(--card)] rounded-none sm:rounded-2xl border-0 sm:border border-[color:var(--border)] p-6 max-w-full sm:max-w-lg w-full shadow-2xl h-full sm:max-h-[90vh] overflow-y-auto custom-scrollbar">
               <div className="flex items-start justify-between mb-4">
                 <h3 className="text-xl font-bold text-[var(--text)]">
                   Item Details
@@ -315,7 +334,9 @@ const FeaturedItems = () => {
                   </div>
                   <div>
                     <p className="text-xs text-[var(--muted)] mb-1">Category</p>
-                    <p className="font-semibold text-[var(--text)] capitalize">{viewingItem.category}</p>
+                    <p className="font-semibold text-[var(--text)] capitalize">
+                      {typeof viewingItem.category === 'object' ? viewingItem.category.name : viewingItem.category}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-[var(--muted)] mb-1">Prep Time</p>
@@ -379,18 +400,18 @@ const FeaturedItems = () => {
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* Edit Modal */}
       {showModal && (
-        <>
+        <div className="fixed inset-0 z-50 overflow-hidden">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setShowModal(false)}
           />
-          <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-            <div className="bg-[var(--card)] rounded-2xl border border-[color:var(--border)] p-6 max-w-md w-full shadow-2xl">
+          <div className="fixed inset-0 flex items-center justify-center p-0 sm:p-4">
+            <div className="relative bg-[var(--card)] rounded-none sm:rounded-2xl border-0 sm:border border-[color:var(--border)] p-6 max-w-full sm:max-w-md w-full shadow-2xl h-full sm:h-auto overflow-y-auto custom-scrollbar">
               <h3 className="text-xl font-bold text-[var(--text)] mb-4">
                 Edit Featured Details
               </h3>
@@ -466,7 +487,7 @@ const FeaturedItems = () => {
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   )
