@@ -59,19 +59,40 @@ const createOrder = async (req, res) => {
     const orderItems = items.map(item => {
       const foodItem = foodItems.find(fi => fi._id.toString() === item.foodItem);
       
+      if (!foodItem) {
+        logger.error('Food item not found:', { foodItemId: item.foodItem });
+        throw new Error(`Food item ${item.foodItem} not found`);
+      }
+      
       // Calculate item specific total including options
       let itemUnitPrice = foodItem.basePrice || foodItem.price || 0;
       let optionsTotal = 0;
       
+      logger.info('Calculating price for item:', {
+        itemId: item.foodItem,
+        foodItemName: foodItem.name,
+        basePrice: foodItem.basePrice,
+        price: foodItem.price,
+        itemUnitPrice,
+        quantity: item.quantity,
+        selectedSize: item.selectedSize,
+        selectedAddons: item.selectedAddons,
+        selectedDrinks: item.selectedDrinks
+      });
+      
       // Handle new options structure
       if (item.selectedSize && item.selectedSize.price) {
-        optionsTotal += Number(item.selectedSize.price);
+        const sizePrice = Number(item.selectedSize.price);
+        optionsTotal += sizePrice;
+        logger.info('Added size price:', { sizePrice, optionsTotal });
       }
       
       if (item.selectedRadio && typeof item.selectedRadio === 'object') {
         Object.values(item.selectedRadio).forEach(choice => {
           if (choice && choice.price) {
-            optionsTotal += Number(choice.price);
+            const radioPrice = Number(choice.price);
+            optionsTotal += radioPrice;
+            logger.info('Added radio option price:', { radioPrice, optionsTotal });
           }
         });
       }
@@ -79,7 +100,9 @@ const createOrder = async (req, res) => {
       if (item.selectedAddons && Array.isArray(item.selectedAddons)) {
         item.selectedAddons.forEach(addon => {
           if (addon && addon.price) {
-            optionsTotal += Number(addon.price);
+            const addonPrice = Number(addon.price);
+            optionsTotal += addonPrice;
+            logger.info('Added addon price:', { addon: addon.name, addonPrice, optionsTotal });
           }
         });
       }
@@ -88,7 +111,9 @@ const createOrder = async (req, res) => {
         Object.entries(item.selectedDrinks).forEach(([drinkName, qty]) => {
           const drink = foodItem.options?.drinks?.find(d => d.name === drinkName);
           if (drink && drink.price) {
-            optionsTotal += (Number(drink.price) * Number(qty));
+            const drinkPrice = Number(drink.price) * Number(qty);
+            optionsTotal += drinkPrice;
+            logger.info('Added drink price:', { drinkName, quantity: qty, drinkPrice, optionsTotal });
           }
         });
       }
@@ -96,12 +121,34 @@ const createOrder = async (req, res) => {
       // Legacy format support
       if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
         item.selectedOptions.forEach(opt => {
-          optionsTotal += (Number(opt.price || 0) * Number(opt.quantity || 1));
+          const optPrice = Number(opt.price || 0) * Number(opt.quantity || 1);
+          optionsTotal += optPrice;
+          logger.info('Added legacy option price:', { option: opt, optPrice, optionsTotal });
         });
       }
       
-      const unitPriceWithOptions = itemUnitPrice + (optionsTotal / item.quantity);
+      const unitPriceWithOptions = itemUnitPrice + optionsTotal;
       const subtotal = unitPriceWithOptions * item.quantity;
+      
+      logger.info('Final calculation for item:', {
+        itemUnitPrice,
+        optionsTotal,
+        unitPriceWithOptions,
+        quantity: item.quantity,
+        subtotal
+      });
+      
+      if (isNaN(subtotal) || subtotal < 0) {
+        logger.error('Invalid subtotal calculated:', {
+          foodItem: foodItem.name,
+          itemUnitPrice,
+          optionsTotal,
+          quantity: item.quantity,
+          subtotal
+        });
+        throw new Error(`Invalid price calculation for ${foodItem.name}`);
+      }
+      
       totalAmount += subtotal;
 
       return {
@@ -131,10 +178,14 @@ const createOrder = async (req, res) => {
 
     // Validate totals
     if (isNaN(totalAmount) || totalAmount <= 0) {
-      logger.error('Invalid total amount calculated:', { totalAmount, orderItems });
+      logger.error('Invalid total amount calculated:', { 
+        totalAmount, 
+        orderItems,
+        rawItems: items 
+      });
       return res.status(400).json({
         success: false,
-        message: 'Failed to calculate order total. Please try again.'
+        message: 'Failed to calculate order total. Please ensure all items have valid prices.'
       });
     }
 
@@ -184,10 +235,21 @@ const createOrder = async (req, res) => {
       data: populatedOrder
     });
   } catch (error) {
-    logger.error('Create order error:', error);
-    res.status(500).json({
+    logger.error('Create order error:', {
+      error: error.message,
+      stack: error.stack,
+      name: error.name,
+      userId: req.user?.id
+    });
+    
+    // Send specific error message if available
+    const errorMessage = error.message || 'Server error while creating order';
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    
+    res.status(statusCode).json({
       success: false,
-      message: 'Server error while creating order'
+      message: errorMessage,
+      ...(process.env.NODE_ENV === 'development' && { error: error.message })
     });
   }
 };

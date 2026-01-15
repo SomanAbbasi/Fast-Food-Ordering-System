@@ -97,6 +97,12 @@ const Checkout = () => {
       return
     }
 
+    if (!user) {
+      toast.error('Please login to place an order')
+      navigate('/login')
+      return
+    }
+
     if (!cart.items || cart.items.length === 0) {
       toast.error('Your cart is empty.')
       return
@@ -118,18 +124,28 @@ const Checkout = () => {
       const payload = {
         // Backend sets `user`, calculates `price/subtotal/totalAmount` server-side.
         // For validation debugging, we keep payload strictly to what the backend route validates.
-        items: cart.items.map(item => ({
-          foodItem: String(item._id),
-          quantity: Number(item.quantity),
-          // Include selected options for admin to see
-          selectedSize: item.selectedSize || null,
-          selectedRadio: item.selectedRadio || null,
-          selectedAddons: item.selectedAddons || [],
-          selectedDrinks: item.selectedDrinks || {},
-          selectedOptions: item.selectedOptions || [], // Legacy format
-          instructions: item.instructions || '',
-          unitPrice: item.unitPrice || item.finalPrice || item.price || 0,
-        })),
+        items: cart.items.map(item => {
+          const foodItemId = String(item.foodId || item._id)
+          
+          // Validate MongoDB ObjectId format (24 hex characters)
+          if (!foodItemId || !/^[a-f\d]{24}$/i.test(foodItemId)) {
+            console.error('[Checkout] Invalid food item ID:', { item, foodItemId })
+            throw new Error(`Invalid item ID for ${item.name}. Please remove and re-add this item to your cart.`)
+          }
+          
+          return {
+            foodItem: foodItemId,
+            quantity: Number(item.quantity),
+            // Include selected options for admin to see
+            selectedSize: item.options?.selectedSize || item.selectedSize || null,
+            selectedRadio: item.options?.selectedRadioOptions || item.selectedRadio || null,
+            selectedAddons: item.options?.selectedAddons || item.selectedAddons || [],
+            selectedDrinks: item.options?.selectedDrinks || item.selectedDrinks || {},
+            selectedOptions: item.selectedOptions || [], // Legacy format
+            instructions: item.instructions || '',
+            unitPrice: item.unitPrice || item.finalPrice || item.price || item.basePrice || 0,
+          }
+        }),
         paymentMethod: formData.paymentMethod,
         deliveryAddress: {
           street: String(formData.deliveryAddress.street || ''),
@@ -140,6 +156,18 @@ const Checkout = () => {
         notes: String(formData.notes || ''),
       }
 
+      console.log('[Checkout] Cart items before mapping:', cart.items)
+      console.log('[Checkout] First cart item details:', {
+        item: cart.items[0],
+        foodId: cart.items[0]?.foodId,
+        _id: cart.items[0]?._id,
+        basePrice: cart.items[0]?.basePrice,
+        unitPrice: cart.items[0]?.unitPrice,
+        finalPrice: cart.items[0]?.finalPrice,
+        price: cart.items[0]?.price,
+        options: cart.items[0]?.options,
+        selectedOptions: cart.items[0]?.selectedOptions
+      })
       console.log('[Checkout] POST /api/orders payload:', payload)
 
       const res = await orderService.createOrder(payload)
@@ -157,7 +185,14 @@ const Checkout = () => {
       navigate(`/order-confirmation/${order._id}`)
     } catch (error) {
       console.error('[Checkout] Order error:', error)
-      console.error('[Checkout] Backend response:', error?.response?.data)
+      console.error('[Checkout] Full error object:', {
+        message: error.message,
+        code: error.code,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        data: error.response?.data,
+        headers: error.response?.headers
+      })
 
       const validationErrors = error.response?.data?.errors
       if (Array.isArray(validationErrors) && validationErrors.length) {
@@ -166,7 +201,9 @@ const Checkout = () => {
           .join('\n')
         toast.error(`Validation Failed\n${msg}`)
       } else {
-        toast.error(error.response?.data?.message || 'Failed to place order')
+        const errorMsg = error.response?.data?.message || error.message || 'Failed to place order'
+        console.error('[Checkout] Displaying error:', errorMsg)
+        toast.error(errorMsg)
       }
     } finally {
       setIsLoading(false)
@@ -459,21 +496,29 @@ const Checkout = () => {
               <h3 className="text-xl font-bold mb-6 font-display">Order Summary</h3>
               
               <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700 mb-6">
-                {cart.items.map((item) => (
-                  <div key={item._id} className="flex gap-3 items-center">
+                {cart.items.map((item, index) => (
+                  <div key={item.cartId || item._id || index} className="flex gap-3 items-center">
                     <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                      {item.images?.[0] ? (
-                        <img src={getImageUrl(item.images[0])} alt={item.name} className="w-full h-full object-cover" />
+                      {item.image || item.images?.[0] ? (
+                        <img src={getImageUrl(item.image || item.images[0])} alt={item.name} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-xl">🍔</div>
                       )}
                     </div>
                     <div className="flex-grow">
                       <h4 className="text-sm font-bold line-clamp-1">{item.name}</h4>
-                      <p className="text-xs text-gray-500">{formatPrice(item.price)} x {item.quantity}</p>
+                      <p className="text-xs text-gray-500">
+                        {formatPrice(item.unitPrice || item.finalPrice || item.price || item.basePrice)} x {item.quantity}
+                      </p>
+                      {item.selectedOptions && item.selectedOptions.length > 0 && (
+                        <p className="text-xs text-gray-400 mt-1">
+                          {item.selectedOptions.slice(0, 2).map(opt => opt.optionName).join(', ')}
+                          {item.selectedOptions.length > 2 && '...'}
+                        </p>
+                      )}
                     </div>
                     <div className="font-bold text-sm">
-                      {formatPrice(item.price * item.quantity)}
+                      {formatPrice((item.unitPrice || item.finalPrice || item.price || item.basePrice) * item.quantity)}
                     </div>
                   </div>
                 ))}

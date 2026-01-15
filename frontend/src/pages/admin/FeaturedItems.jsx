@@ -5,7 +5,7 @@ import { Star, Sparkles, ArrowUp, ArrowDown, Edit2, X, Eye } from 'lucide-react'
 import Button from '@components/ui/Button'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import toast from 'react-hot-toast'
-import { getImageUrl } from '@utils/helpers'
+import { getImageUrl, formatPrice } from '@utils/helpers'
 
 const FeaturedItems = () => {
   const queryClient = useQueryClient()
@@ -330,7 +330,7 @@ const FeaturedItems = () => {
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[color:var(--border)]">
                   <div>
                     <p className="text-xs text-[var(--muted)] mb-1">Price</p>
-                    <p className="font-semibold text-[var(--text)]">${viewingItem.basePrice?.toFixed(2)}</p>
+                    <p className="font-semibold text-[var(--text)]">{formatPrice(viewingItem.basePrice || viewingItem.price)}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[var(--muted)] mb-1">Category</p>
