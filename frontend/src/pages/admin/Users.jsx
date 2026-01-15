@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useOutletContext } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { adminService } from '@services/adminService'
-import { Search, User, Mail, Shield, ShieldOff, Phone, MapPin } from 'lucide-react'
+import { Search, User, Mail, Shield, ShieldOff, Phone, MapPin, Eye } from 'lucide-react'
 import { formatDate, getImageUrl } from '@utils/helpers'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
@@ -10,6 +10,7 @@ import Input from '@components/ui/Input'
 import toast from 'react-hot-toast'
 
 const AdminUsers = () => {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
   const { globalSearch } = useOutletContext() || {}
@@ -120,7 +121,10 @@ const AdminUsers = () => {
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-[color:var(--border)]">
               {users.map((user) => (
-                <tr key={user._id} className="group hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors duration-150">
+                <tr 
+                  key={user._id} 
+                  className="group hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors duration-150"
+                >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center space-x-4">
                       <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center overflow-hidden">
@@ -164,26 +168,38 @@ const AdminUsers = () => {
                     {formatDate(user.createdAt)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <button
-                      onClick={() => handleToggleBlock(user._id, user.isBlocked)}
-                      className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                        user.isBlocked
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20'
-                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
-                      }`}
-                    >
-                      {user.isBlocked ? (
-                        <>
-                          <Shield className="w-3.5 h-3.5" />
-                          <span>Unblock</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShieldOff className="w-3.5 h-3.5" />
-                          <span>Block</span>
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => navigate(`/admin/users/${user._id}`)}
+                        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 border border-blue-500/20"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleToggleBlock(user._id, user.isBlocked)
+                        }}
+                        className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          user.isBlocked
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20'
+                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
+                        }`}
+                      >
+                        {user.isBlocked ? (
+                          <>
+                            <Shield className="w-3.5 h-3.5" />
+                            <span>Unblock</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShieldOff className="w-3.5 h-3.5" />
+                            <span>Block</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

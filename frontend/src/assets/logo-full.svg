@@ -1,0 +1,8 @@
+<svg width="900" height="240" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="120" cy="120" r="100" fill="#B11226"/>
+  <path d="M135 40 L90 150 H125 L105 210 L175 120 H135 Z"
+        fill="#FFD23F"/>
+  <text x="260" y="145" font-size="96" font-family="Poppins, Arial, sans-serif" font-weight="700" fill="#111">
+    Quick Bites
+  </text>
+</svg>

@@ -305,6 +305,76 @@ const toggleUserBlock = async (req, res) => {
   }
 };
 
+// @desc    Get user details
+// @route   GET /api/admin/users/:id
+// @access  Private/Admin
+const getUserDetails = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select('-password -__v');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: user
+    });
+  } catch (error) {
+    logger.error('Get user details error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching user details'
+    });
+  }
+};
+
+// @desc    Get user orders and stats
+// @route   GET /api/admin/users/:id/orders
+// @access  Private/Admin
+const getUserOrders = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const mongoose = require('mongoose');
+
+    // Fetch all orders for this user
+    const orders = await Order.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .populate('items.foodItem', 'name images price')
+      .select('-__v');
+
+    // Calculate stats
+    const stats = await Order.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(userId) } },
+      {
+        $group: {
+          _id: null,
+          totalOrders: { $sum: 1 },
+          totalSpent: { $sum: '$totalAmount' },
+          averageOrderValue: { $avg: '$totalAmount' }
+        }
+      }
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        orders,
+        stats: stats[0] || { totalOrders: 0, totalSpent: 0, averageOrderValue: 0 }
+      }
+    });
+  } catch (error) {
+    logger.error('Get user orders error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching user orders'
+    });
+  }
+};
+
 // @desc    Get all orders
 // @route   GET /api/admin/orders
 // @access  Private/Admin
@@ -992,6 +1062,8 @@ module.exports = {
   getSalesAnalytics,
   getUsers,
   toggleUserBlock,
+  getUserDetails,
+  getUserOrders,
   getAllOrders,
   getOrderById,
   updateOrderStatus,

@@ -5,6 +5,8 @@ const {
   getSalesAnalytics,
   getUsers,
   toggleUserBlock,
+  getUserDetails,
+  getUserOrders,
   getAllOrders,
   getOrderById,
   updateOrderStatus,
@@ -103,6 +105,8 @@ router.get('/analytics/sales', getSalesAnalytics);
 
 // User management
 router.get('/users', getUsers);
+router.get('/users/:id', getUserDetails);
+router.get('/users/:id/orders', getUserOrders);
 router.put('/users/:id/toggle-block', toggleUserBlock);
 
 // Order management

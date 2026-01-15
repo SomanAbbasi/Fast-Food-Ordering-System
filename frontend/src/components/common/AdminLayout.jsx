@@ -27,6 +27,7 @@ import { useQuery } from '@tanstack/react-query'
 import { adminService } from '@services/adminService'
 import { formatDistanceToNow } from 'date-fns'
 import { formatPrice } from '@utils/helpers'
+import Logo from '@components/common/Logo'
 
 const VisuallyHidden = ({ children }) => (
   <span className="sr-only">{children}</span>
@@ -202,50 +203,61 @@ const AdminLayout = () => {
         md:translate-x-0 md:flex md:flex-col shadow-xl dark:shadow-none
       `}
       >
-        <div className="px-5 py-5 border-b border-gray-100 dark:border-[color:var(--border)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent2)] text-white flex items-center justify-center font-extrabold shadow-sm">
-                FF
-              </div>
-              {!isSidebarCollapsed && (
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)] truncate">
-                    FastFood
-                  </div>
-                  <div className="text-base font-extrabold tracking-tight text-gray-900 dark:text-white truncate">
-                    Admin Panel
-                  </div>
-                </div>
-              )}
-            </div>
+        {/* Logo & Branding Section - Fixed at top */}
+        <div className="px-5 py-6 border-b border-gray-100 dark:border-[color:var(--border)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            {/* Logo Component - Theme-aware, responsive */}
+            <Logo 
+              iconOnly={isSidebarCollapsed}
+              size="text-xl"
+              iconSize="w-10 h-10"
+            />
+            
+            {/* Admin Dashboard Label - Show when expanded */}
             {!isSidebarCollapsed && (
-              <p className="text-[11px] text-gray-500 dark:text-[var(--muted)] mt-2 truncate">
-                {user?.name || 'Admin'} · {user?.role || 'admin'}
-              </p>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-medium text-gray-500 dark:text-[var(--muted)] truncate">
+                  Admin Dashboard
+                </div>
+              </div>
             )}
           </div>
 
-          <div className="flex items-center gap-1">
-            {/* Desktop collapse */}
+          {/* Sidebar Controls */}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {/* Desktop collapse toggle */}
             <button
               type="button"
               onClick={() => setIsSidebarCollapsed((v) => !v)}
               className="hidden md:inline-flex p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-[var(--muted)] dark:hover:bg-[var(--bg)] transition-colors"
               title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {isSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
             </button>
 
-            {/* Mobile close */}
+            {/* Mobile close button */}
             <button
               onClick={() => setIsSidebarOpen(false)}
               className="md:hidden p-2 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-[var(--muted)] dark:hover:bg-[var(--bg)] dark:hover:text-white transition-colors"
+              aria-label="Close sidebar"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
+
+        {/* User Info Section - Below branding */}
+        {!isSidebarCollapsed && (
+          <div className="px-5 py-3 border-b border-gray-100 dark:border-[color:var(--border)]">
+            <p className="text-xs text-gray-500 dark:text-[var(--muted)] truncate">
+              Logged in as <span className="font-medium text-gray-700 dark:text-gray-300">{user?.name || 'Admin'}</span>
+            </p>
+            <p className="text-[10px] text-gray-400 dark:text-[var(--muted)] mt-0.5 uppercase tracking-wider">
+              {user?.role || 'admin'}
+            </p>
+          </div>
+        )}
 
         <nav className="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
           {navItems.map(renderNavItem)}

@@ -32,6 +32,7 @@ import UserFavorites from '@pages/user/Favorites' // New import
 // Admin pages
 import AdminDashboard from '@pages/admin/Dashboard'
 import AdminUsers from '@pages/admin/Users'
+import AdminUserDetails from '@pages/admin/UserDetails'
 import AdminOrders from '@pages/admin/Orders'
 import AdminOrderDetails from '@pages/admin/OrderDetails'
 import AdminMenu from '@pages/admin/Menu'
@@ -117,6 +118,7 @@ function App() {
         <Route path="deals" element={<AdminDeals />} />
         <Route path="featured" element={<AdminFeaturedItems />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="users/:userId" element={<AdminUserDetails />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="analytics" element={<AdminAnalytics />} />
         <Route path="settings" element={<AdminSettings />} />

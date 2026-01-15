@@ -114,6 +114,17 @@ class AdminService {
     const response = await api.put('/admin/settings', settingsData)
     return response.data
   }
+
+  // User details and orders
+  async getUserDetails(userId) {
+    const response = await api.get(`/admin/users/${userId}`)
+    return response.data
+  }
+
+  async getUserOrders(userId) {
+    const response = await api.get(`/admin/users/${userId}/orders`)
+    return response.data
+  }
 }
 
 export const adminService = new AdminService()
