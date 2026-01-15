@@ -174,48 +174,53 @@ const FeaturedItems = () => {
             <p>No featured items yet. Select items below to add to the slider.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {featuredItems.map((item) => (
               <div
                 key={item._id}
-                className="flex items-center gap-4 bg-[var(--surface)] p-4 rounded-xl border border-[color:var(--border)]"
+                className="relative flex flex-col gap-3 bg-[var(--surface)] p-4 rounded-xl border border-[color:var(--border)] hover:border-[var(--accent)]/30 transition-all group"
               >
+                <div className="absolute top-2 right-2 flex items-center gap-1">
+                  <span className="text-xs font-semibold text-white bg-[var(--accent)] px-2 py-1 rounded-full">
+                    #{item.featuredOrder}
+                  </span>
+                </div>
                 <img
                   src={getImageUrl(item.image || item.images?.[0])}
                   alt={item.name}
-                  className="w-20 h-20 object-cover rounded-lg"
+                  className="w-full h-32 object-cover rounded-lg"
                   onError={(e) => {
                     e.target.onerror = null
                     e.target.src = 'https://via.placeholder.com/80?text=Food'
                   }}
                 />
                 <div className="flex-1">
-                  <h3 className="font-bold text-[var(--text)]">{item.featuredTitle || item.name}</h3>
-                  <p className="text-sm text-[var(--muted)] line-clamp-1">
+                  <h3 className="font-bold text-[var(--text)] mb-1">{item.featuredTitle || item.name}</h3>
+                  <p className="text-sm text-[var(--muted)] line-clamp-2">
                     {item.featuredSubtitle || item.description}
                   </p>
                   {item.featuredAccent && (
-                    <p className="text-xs text-[var(--accent2)] mt-1">{item.featuredAccent}</p>
+                    <p className="text-xs text-[var(--accent2)] mt-2 font-medium">{item.featuredAccent}</p>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-[var(--muted)] bg-[var(--bg)] px-3 py-1 rounded-full">
-                    Order: {item.featuredOrder}
-                  </span>
+                <div className="flex items-center gap-2 mt-2">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handleEditDetails(item)}
+                    className="flex-1"
                   >
-                    <Edit2 size={16} />
+                    <Edit2 size={14} className="mr-1" />
+                    Edit
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handleToggleFeatured(item)}
-                    className="text-red-500 hover:text-red-600"
+                    className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
                   >
-                    <X size={16} />
+                    <X size={14} className="mr-1" />
+                    Remove
                   </Button>
                 </div>
               </div>
@@ -231,54 +236,52 @@ const FeaturedItems = () => {
           {items.map((item) => (
             <div
               key={item._id}
-              className={`relative flex gap-4 p-4 rounded-xl border-2 transition-all ${
+              className={`relative flex flex-col gap-3 p-4 rounded-xl border transition-all ${
                 item.isFeatured
-                  ? 'border-[var(--accent)] bg-[var(--accent)]/5'
+                  ? 'border-[var(--accent)]/50 bg-[var(--accent)]/5 shadow-sm'
                   : 'border-[color:var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/30'
               }`}
             >
+              {item.isFeatured && (
+                <div className="absolute top-2 right-2">
+                  <Star size={16} className="text-[var(--accent)] fill-[var(--accent)]" />
+                </div>
+              )}
               <img
                 src={getImageUrl(item.image || item.images?.[0])}
                 alt={item.name}
-                className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
+                className="w-full h-32 object-cover rounded-lg"
                 onError={(e) => {
                   e.target.onerror = null
                   e.target.src = 'https://via.placeholder.com/64?text=Food'
                 }}
               />
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-[var(--text)] text-sm truncate">{item.name}</h3>
-                <p className="text-xs text-[var(--muted)] line-clamp-1">{item.description}</p>
-                <div className="flex gap-2 mt-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleViewDetails(item)}
-                    className="flex-1"
-                  >
-                    <Eye size={14} className="mr-1" />
-                    View Details
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={item.isFeatured ? 'outline' : 'primary'}
-                    onClick={() => handleToggleFeatured(item)}
-                    className="flex-1"
-                    disabled={!item.isFeatured && featuredItems.length >= 5}
-                  >
-                    {item.isFeatured ? (
-                      <>
-                        <X size={14} className="mr-1" />
-                        Remove
-                      </>
-                    ) : (
-                      <>
-                        <Star size={14} className="mr-1" />
-                        Add
-                      </>
-                    )}
-                  </Button>
-                </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-[var(--text)] text-sm mb-1">{item.name}</h3>
+                <p className="text-xs text-[var(--muted)] line-clamp-2">{item.description}</p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleViewDetails(item)}
+                  className="flex-1"
+                >
+                  <Eye size={14} className="mr-1" />
+                  View Details
+                </Button>
+                <Button
+                  size="sm"
+                  variant={item.isFeatured ? 'outline' : 'primary'}
+                  onClick={() => handleToggleFeatured(item)}
+                  disabled={!item.isFeatured && featuredItems.length >= 5}
+                >
+                  {item.isFeatured ? (
+                    <X size={14} />
+                  ) : (
+                    <Star size={14} />
+                  )}
+                </Button>
               </div>
             </div>
           ))}

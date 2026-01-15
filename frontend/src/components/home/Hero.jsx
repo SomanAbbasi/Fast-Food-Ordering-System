@@ -48,11 +48,9 @@ const Hero = () => {
             {/* Main Image Container */}
             <div className="relative w-full max-w-[600px] aspect-square animate-float">
                 <div className="absolute inset-0 bg-gradient-to-tr from-primary-500 to-brandYellow-500 rounded-full opacity-10 blur-3xl"></div>
-                <img 
-                    src="https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=1000&q=80" 
-                    alt="Delicious Burger" 
-                    className="relative w-full h-full object-contain drop-shadow-2xl z-10 hover:scale-105 transition-transform duration-500"
-                />
+                <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-full">
+                  <span className="text-9xl">🍔</span>
+                </div>
                 
                 {/* Floating Cards */}
                 <div className="absolute top-20 -right-4 bg-white dark:bg-[var(--card)] p-4 rounded-2xl shadow-xl animate-bounce-slow z-20 max-w-[180px] border border-transparent dark:border-[color:var(--border)]">

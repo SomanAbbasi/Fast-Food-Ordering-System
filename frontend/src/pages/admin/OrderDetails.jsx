@@ -162,12 +162,12 @@ const AdminOrderDetails = () => {
           variant="ghost"
           size="sm"
           onClick={() => navigate('/admin/orders')}
-          className="text-gray-500 hover:text-gray-700"
+          className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Orders
         </Button>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
           Order #{order.orderNumber}
         </h1>
         <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize
@@ -181,18 +181,18 @@ const AdminOrderDetails = () => {
 
       {/* Timeline */}
       {order.status !== 'cancelled' && (
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
           <div className="relative">
-            <div className="absolute left-0 top-1/2 w-full h-1 bg-gray-200 -translate-y-1/2 hidden md:block" />
+            <div className="absolute left-0 top-1/2 w-full h-1 bg-gray-200 dark:bg-gray-700 -translate-y-1/2 hidden md:block" />
             <div className="flex flex-col md:flex-row justify-between relative z-10 gap-8 md:gap-0">
               {statusSteps.map((step, index) => {
                 const status = getStepStatus(step.id)
                 return (
-                  <div key={step.id} className="flex flex-col items-center bg-white md:px-4">
+                  <div key={step.id} className="flex flex-col items-center bg-white dark:bg-gray-800 md:px-4">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300
                       ${status === 'completed' ? 'bg-green-500 border-green-500 text-white' : 
                         status === 'current' ? 'bg-blue-500 border-blue-500 text-white' : 
-                        'bg-white border-gray-300 text-gray-300'}`}
+                        'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-300 dark:text-gray-500'}`}
                     >
                       {status === 'completed' ? <CheckCircle className="w-6 h-6" /> : 
                        status === 'current' ? <Clock className="w-6 h-6" /> :
@@ -222,24 +222,24 @@ const AdminOrderDetails = () => {
         {/* Left Column - Order Info */}
         <div className="lg:col-span-2 space-y-6">
           {/* Items */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                <Package className="w-5 h-5 text-gray-500" />
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <Package className="w-5 h-5 text-gray-500 dark:text-gray-400" />
                 Order Items
               </h2>
             </div>
-            <div className="divide-y divide-gray-200">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {order.items?.map((item, index) => (
                 <div key={index} className="p-6 flex items-start gap-4">
                   <img
                     src={getImageUrl(item.foodItem?.images?.[0])}
                     alt={item.foodItem?.name}
-                    className="w-20 h-20 object-cover rounded-lg bg-gray-100 flex-shrink-0"
+                    className="w-20 h-20 object-cover rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-gray-900">{item.foodItem?.name || 'Unknown Item'}</h3>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <h3 className="font-medium text-gray-900 dark:text-white">{item.foodItem?.name || 'Unknown Item'}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                       Quantity: {item.quantity} × {formatPrice(item.price)}
                     </p>
                     
@@ -315,14 +315,14 @@ const AdminOrderDetails = () => {
                       )}
                     </div>
                   </div>
-                  <div className="text-right font-medium text-gray-900 flex-shrink-0">
+                  <div className="text-right font-medium text-gray-900 dark:text-white flex-shrink-0">
                     {formatPrice(item.subtotal)}
                   </div>
                 </div>
               ))}
             </div>
-            <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
-              <div className="flex justify-between items-center text-lg font-bold text-gray-900">
+            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex justify-between items-center text-lg font-bold text-gray-900 dark:text-white">
                 <span>Total Amount</span>
                 <span>{formatPrice(order.totalAmount)}</span>
               </div>
@@ -330,8 +330,8 @@ const AdminOrderDetails = () => {
           </div>
 
           {/* Status Management */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Update Status</h2>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Update Status</h2>
             <div className="flex flex-wrap gap-3">
               {statusOptions.map((option) => {
                 const isCurrent = currentStatus === option.value
@@ -346,8 +346,8 @@ const AdminOrderDetails = () => {
                       ${isCurrent 
                         ? 'bg-blue-600 text-white cursor-default' 
                         : isAllowed
-                          ? 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
-                          : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                          ? 'bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 hover:border-gray-400'
+                          : 'bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600 cursor-not-allowed'
                       }`}
                   >
                     {option.label}
@@ -366,26 +366,26 @@ const AdminOrderDetails = () => {
         {/* Right Column - Customer & Delivery Info */}
         <div className="space-y-6">
           {/* Customer Info */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <User className="w-5 h-5 text-gray-500" />
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+              <User className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               Customer Details
             </h2>
             <div className="space-y-3">
-              <div className="flex items-center gap-3 text-gray-600">
+              <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
                 <User className="w-4 h-4" />
-                <span className="font-medium text-gray-900">{safeText(order.user?.name, 'Guest User')}</span>
+                <span className="font-medium text-gray-900 dark:text-white">{safeText(order.user?.name, 'Guest User')}</span>
               </div>
-              <div className="flex items-center gap-3 text-gray-600">
+              <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
                 <Mail className="w-4 h-4" />
-                <a href={`mailto:${order.user?.email}`} className="hover:text-blue-600">
+                <a href={`mailto:${order.user?.email}`} className="hover:text-blue-600 dark:hover:text-blue-400">
                   {safeText(order.user?.email)}
                 </a>
               </div>
               {order.user?.phone && (
-                <div className="flex items-center gap-3 text-gray-600">
+                <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
                   <Phone className="w-4 h-4" />
-                  <a href={`tel:${order.user.phone}`} className="hover:text-blue-600">
+                  <a href={`tel:${order.user.phone}`} className="hover:text-blue-600 dark:hover:text-blue-400">
                     {order.user.phone}
                   </a>
                 </div>
@@ -394,29 +394,29 @@ const AdminOrderDetails = () => {
           </div>
 
           {/* Delivery Info */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-gray-500" />
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               Delivery Address
             </h2>
-            <p className="text-gray-600 leading-relaxed">
+            <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
               {formatAddress(order.deliveryAddress)}
             </p>
           </div>
 
           {/* Payment Info */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-gray-500" />
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               Payment Info
             </h2>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Method</span>
-                <span className="font-medium text-gray-900">{paymentMethodLabel(order.paymentMethod)}</span>
+                <span className="text-gray-500 dark:text-gray-400">Method</span>
+                <span className="font-medium text-gray-900 dark:text-white">{paymentMethodLabel(order.paymentMethod)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Status</span>
+                <span className="text-gray-500 dark:text-gray-400">Status</span>
                 <span className={`font-medium px-2 py-0.5 rounded-full text-xs
                   ${order.paymentStatus === 'completed' ? 'bg-green-100 text-green-800' :
                     order.paymentStatus === 'failed' ? 'bg-red-100 text-red-800' :
@@ -429,12 +429,12 @@ const AdminOrderDetails = () => {
 
           {/* Notes */}
           {order.notes && (
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <StickyNote className="w-5 h-5 text-gray-500" />
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                <StickyNote className="w-5 h-5 text-gray-500 dark:text-gray-400" />
                 Order Notes
               </h2>
-              <p className="text-gray-600 text-sm italic">
+              <p className="text-gray-600 dark:text-gray-400 text-sm italic">
                 "{order.notes}"
               </p>
             </div>

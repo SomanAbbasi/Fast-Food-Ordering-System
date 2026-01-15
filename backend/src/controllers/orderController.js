@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const FoodItem = require('../models/FoodItem');
 const Payment = require('../models/Payment');
 const Counter = require('../models/Counter');
+const Settings = require('../models/Settings');
 const { logger } = require('../config/database');
 
 // @desc    Create new order
@@ -165,7 +166,14 @@ const createOrder = async (req, res) => {
       };
     });
 
+    // Add delivery fee from settings
+    const settings = await Settings.findOne();
+    const deliveryFee = settings?.deliveryFee || 0;
+    totalAmount += deliveryFee;
+
     logger.info('Order totals calculated:', {
+      itemTotal: totalAmount - deliveryFee,
+      deliveryFee,
       totalAmount,
       itemCount: orderItems.length,
       orderItems: orderItems.map(item => ({
@@ -205,6 +213,7 @@ const createOrder = async (req, res) => {
       orderNumber,
       user: userId,
       items: orderItems,
+      deliveryFee,
       totalAmount,
       paymentMethod,
       deliveryAddress,

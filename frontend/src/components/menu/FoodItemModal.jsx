@@ -14,7 +14,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
       name: "Ultimate Cheese Burger",
       description: "Juicy beef patty topped with melted cheddar cheese, fresh lettuce, tomatoes, and our secret sauce on a toasted brioche bun.",
       basePrice: 12.99,
-      image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=60",
+      image: "",
       rating: 4.8,
       reviewsCount: 124,
       prepTime: 20,

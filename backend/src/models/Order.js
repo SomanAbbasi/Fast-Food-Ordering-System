@@ -52,6 +52,11 @@ const orderSchema = new mongoose.Schema({
       min: [0, 'Subtotal cannot be negative']
     }
   }],
+  deliveryFee: {
+    type: Number,
+    default: 0,
+    min: [0, 'Delivery fee cannot be negative']
+  },
   totalAmount: {
     type: Number,
     required: [true, 'Total amount is required'],

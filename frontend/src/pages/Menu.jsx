@@ -286,7 +286,7 @@ const Menu = () => {
                       style={{ objectPosition: 'center' }}
                       onError={(e) => {
                         e.target.onerror = null
-                        e.target.src = 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1400&q=80'
+                        e.target.src = '/placeholder-food.jpg'
                       }}
                     />
 

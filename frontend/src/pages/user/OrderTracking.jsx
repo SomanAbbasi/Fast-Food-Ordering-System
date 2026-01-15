@@ -329,20 +329,16 @@ const OrderTracking = () => {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span>Subtotal:</span>
-              <span>{formatPrice(order?.totalAmount || 0)}</span>
+              <span>{formatPrice((order?.totalAmount || 0) - (order?.deliveryFee || 0))}</span>
             </div>
             <div className="flex justify-between">
               <span>Delivery Fee:</span>
-              <span className="text-green-500">FREE</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Tax:</span>
-              <span>{formatPrice((order?.totalAmount || 0) * 0.08)}</span>
+              <span>{order?.deliveryFee ? formatPrice(order.deliveryFee) : 'FREE'}</span>
             </div>
             <hr className="border-[var(--border)]" />
             <div className="flex justify-between font-semibold text-base">
               <span>Total:</span>
-              <span>{formatPrice((order?.totalAmount || 0) * 1.08)}</span>
+              <span>{formatPrice(order?.totalAmount || 0)}</span>
             </div>
           </div>
         </div>
