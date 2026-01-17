@@ -183,10 +183,10 @@ const UserOrders = () => {
                 {order.items.slice(0, 2).map((item) => (
                   <div key={item._id} className="flex items-center gap-4 p-3 rounded-xl bg-[var(--surface)]/50 border border-[var(--border)]/50 transition-colors hover:bg-[var(--surface)]">
                     <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative shadow-sm border border-[var(--border)]">
-                      {item.foodItem?.images && item.foodItem.images.length > 0 ? (
+                      {item.foodItem?.image ? (
                         <img
-                          src={getImageUrl(item.foodItem.images[0])}
-                          alt={item.foodItem.name}
+                          src={getImageUrl(item.foodItem.image)}
+                          alt={item.foodItem?.name || 'Food item'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             e.target.onerror = null
@@ -195,13 +195,8 @@ const UserOrders = () => {
                           }}
                         />
                       ) : null}
-                      <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--surface)] ${item.foodItem?.images && item.foodItem.images.length > 0 ? 'hidden' : ''}`}>
-                        <span className="text-2xl opacity-50">
-                          {item.foodItem?.category?.name === 'Burgers' ? '🍔' : 
-                           item.foodItem?.category?.name === 'Pizza' ? '🍕' : 
-                           item.foodItem?.category?.name === 'Drinks' ? '🥤' : 
-                           item.foodItem?.category?.name === 'Sides' ? '🍟' : '🍽️'}
-                        </span>
+                      <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--surface)] ${item.foodItem?.image ? 'hidden' : ''}`}>
+                        <Package className="w-6 h-6 text-gray-400 opacity-50" />
                       </div>
                     </div>
                     <div className="flex-grow min-w-0">

@@ -36,7 +36,10 @@ const FoodCard = ({ item, showAddToCart = true }) => {
     if (hasOptions) {
       setShowOptionsModal(true)
     } else {
-      addToCart(item)
+      addToCart({
+        ...item,
+        price: item.basePrice || item.price || 0 
+      })
     }
   }
 

@@ -475,11 +475,23 @@ const UserDetails = () => {
                     {selectedOrder.items?.map((item, index) => (
                       <div key={index} className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={getImageUrl(item.foodItem?.images?.[0])}
-                            alt={item.foodItem?.name}
-                            className="w-14 h-14 object-cover rounded-lg bg-gray-200 dark:bg-gray-700"
-                          />
+                          <div className="w-14 h-14 rounded-lg bg-gray-200 dark:bg-gray-700 overflow-hidden flex items-center justify-center relative">
+                            {item.foodItem?.image ? (
+                              <img
+                                src={getImageUrl(item.foodItem.image)}
+                                alt={item.foodItem?.name || 'Food item'}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.target.onerror = null
+                                  e.target.style.display = 'none'
+                                  e.target.nextSibling.style.display = 'flex'
+                                }}
+                              />
+                            ) : null}
+                            <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-gray-200 dark:bg-gray-700 ${item.foodItem?.image ? 'hidden' : ''}`}>
+                              <Package className="w-6 h-6 text-gray-400" />
+                            </div>
+                          </div>
                           <div>
                             <div className="font-medium text-gray-900 dark:text-white text-sm">
                               {item.foodItem?.name || 'Unknown Item'}

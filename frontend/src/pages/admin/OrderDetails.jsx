@@ -232,15 +232,29 @@ const AdminOrderDetails = () => {
             <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {order.items?.map((item, index) => (
                 <div key={index} className="p-6 flex items-start gap-4">
-                  <img
-                    src={getImageUrl(item.foodItem?.images?.[0])}
-                    alt={item.foodItem?.name}
-                    className="w-20 h-20 object-cover rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0"
-                  />
+                  {(item.foodItem?.image || item.foodItem?.images?.[0]) ? (
+                    <img
+                        src={getImageUrl(item.foodItem?.image || item.foodItem?.images?.[0])}
+                        alt={item.foodItem?.name}
+                        className="w-20 h-20 object-cover rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0"
+                        onError={(e) => {
+                          e.target.onerror = null
+                          e.target.style.display = 'none'
+                          const fallback = document.createElement('div')
+                          fallback.className = 'w-20 h-20 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0 text-gray-400'
+                          fallback.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>'
+                          e.target.parentNode.replaceChild(fallback, e.target)
+                        }}
+                    />
+                  ) : (
+                    <div className="w-20 h-20 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0 text-gray-400">
+                      <Package size={32} />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <h3 className="font-medium text-gray-900 dark:text-white">{item.foodItem?.name || 'Unknown Item'}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      Quantity: {item.quantity} × {formatPrice(item.price)}
+                      Quantity: {item.quantity} × {formatPrice(((item.subtotal || 0) / item.quantity))}
                     </p>
                     
                     {/* Display Selected Options */}
@@ -248,7 +262,7 @@ const AdminOrderDetails = () => {
                       {/* Size */}
                       {item.selectedSize && (
                         <div className="text-xs">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium">
                             Size: {item.selectedSize.name}
                             {item.selectedSize.price > 0 && ` (+${formatPrice(item.selectedSize.price)})`}
                           </span>
@@ -259,7 +273,7 @@ const AdminOrderDetails = () => {
                       {item.selectedRadio && Object.entries(item.selectedRadio).length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {Object.entries(item.selectedRadio).map(([groupName, choice], idx) => (
-                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-green-50 text-green-700 text-xs font-medium">
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-xs font-medium">
                               {groupName}: {choice.name}
                               {choice.price > 0 && ` (+${formatPrice(choice.price)})`}
                             </span>
@@ -271,7 +285,7 @@ const AdminOrderDetails = () => {
                       {item.selectedAddons && item.selectedAddons.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {item.selectedAddons.map((addon, idx) => (
-                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-orange-50 text-orange-700 text-xs font-medium">
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 text-xs font-medium">
                               + {addon.name}
                               {addon.price > 0 && ` (+${formatPrice(addon.price)})`}
                             </span>
@@ -285,7 +299,7 @@ const AdminOrderDetails = () => {
                           {Object.entries(item.selectedDrinks).map(([drinkName, qty], idx) => {
                             const drinkPrice = item.foodItem?.options?.drinks?.find(d => d.name === drinkName)?.price || 0
                             return (
-                              <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-purple-50 text-purple-700 text-xs font-medium">
+                              <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-xs font-medium">
                                 {drinkName} x{qty}
                                 {drinkPrice > 0 && ` (+${formatPrice(drinkPrice * qty)})`}
                               </span>
@@ -298,7 +312,7 @@ const AdminOrderDetails = () => {
                       {item.selectedOptions && Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {item.selectedOptions.map((opt, idx) => (
-                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium">
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-medium">
                               {opt.groupName}: {opt.optionName}
                               {opt.quantity > 1 && ` x${opt.quantity}`}
                               {opt.price > 0 && ` (+${formatPrice(opt.price * (opt.quantity || 1))})`}

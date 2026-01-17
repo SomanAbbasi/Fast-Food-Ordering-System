@@ -9,6 +9,7 @@ import Input from '@components/ui/Input'
 import toast from 'react-hot-toast'
 import { orderService } from '@services/orderService'
 import { authService } from '@services/authService'
+import { menuService } from '@services/menuService'
 
 const Checkout = () => {
   const { cart, clearCart } = useCart()
@@ -16,6 +17,7 @@ const Checkout = () => {
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
+  const [deliveryFee, setDeliveryFee] = useState(0)
 
   const steps = [
     { id: 1, label: 'Delivery', icon: MapPin },
@@ -50,6 +52,21 @@ const Checkout = () => {
       }))
     }
   }, [user])
+
+  // Fetch delivery fee from settings
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await menuService.getPublicSettings()
+        const settings = response?.data || response
+        setDeliveryFee(settings.deliveryFee || 0)
+      } catch (error) {
+        console.error('Failed to fetch delivery fee:', error)
+        // Keep default 0 if fetch fails
+      }
+    }
+    fetchSettings()
+  }, [])
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -531,11 +548,11 @@ const Checkout = () => {
                 </div>
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
                   <span>Delivery Fee</span>
-                  <span>{formatPrice(50)}</span>
+                  <span>{formatPrice(deliveryFee)}</span>
                 </div>
                 <div className="flex justify-between text-xl font-bold text-gray-900 dark:text-white pt-4 border-t border-gray-100 dark:border-gray-700">
                   <span>Total</span>
-                  <span className="text-primary-600">{formatPrice(cart.total + 50)}</span>
+                  <span className="text-primary-600">{formatPrice(cart.total + deliveryFee)}</span>
                 </div>
               </div>
             </div>

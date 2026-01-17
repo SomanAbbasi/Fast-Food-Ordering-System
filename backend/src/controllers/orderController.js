@@ -65,75 +65,74 @@ const createOrder = async (req, res) => {
         throw new Error(`Food item ${item.foodItem} not found`);
       }
       
-      // Calculate item specific total including options
-      let itemUnitPrice = foodItem.basePrice || foodItem.price || 0;
-      let optionsTotal = 0;
+      // If unitPrice is provided from frontend (already includes options), use it
+      // Otherwise, calculate from basePrice + options
+      let unitPriceWithOptions;
       
-      logger.info('Calculating price for item:', {
-        itemId: item.foodItem,
-        foodItemName: foodItem.name,
-        basePrice: foodItem.basePrice,
-        price: foodItem.price,
-        itemUnitPrice,
-        quantity: item.quantity,
-        selectedSize: item.selectedSize,
-        selectedAddons: item.selectedAddons,
-        selectedDrinks: item.selectedDrinks
-      });
-      
-      // Handle new options structure
-      if (item.selectedSize && item.selectedSize.price) {
-        const sizePrice = Number(item.selectedSize.price);
-        optionsTotal += sizePrice;
-        logger.info('Added size price:', { sizePrice, optionsTotal });
-      }
-      
-      if (item.selectedRadio && typeof item.selectedRadio === 'object') {
-        Object.values(item.selectedRadio).forEach(choice => {
-          if (choice && choice.price) {
-            const radioPrice = Number(choice.price);
-            optionsTotal += radioPrice;
-            logger.info('Added radio option price:', { radioPrice, optionsTotal });
-          }
+      if (item.unitPrice && item.unitPrice > 0) {
+        // Frontend already calculated the price with options
+        unitPriceWithOptions = Number(item.unitPrice);
+        logger.info('Using unitPrice from frontend:', {
+          itemId: item.foodItem,
+          foodItemName: foodItem.name,
+          unitPrice: item.unitPrice,
+          quantity: item.quantity
         });
-      }
-      
-      if (item.selectedAddons && Array.isArray(item.selectedAddons)) {
-        item.selectedAddons.forEach(addon => {
-          if (addon && addon.price) {
-            const addonPrice = Number(addon.price);
-            optionsTotal += addonPrice;
-            logger.info('Added addon price:', { addon: addon.name, addonPrice, optionsTotal });
-          }
+      } else {
+        // Calculate from scratch (fallback for old orders or direct API calls)
+        let itemUnitPrice = foodItem.basePrice || foodItem.price || 0;
+        let optionsTotal = 0;
+        
+        logger.info('Calculating price from basePrice + options:', {
+          itemId: item.foodItem,
+          foodItemName: foodItem.name,
+          basePrice: foodItem.basePrice,
+          quantity: item.quantity
         });
+        
+        // Handle new options structure
+        if (item.selectedSize && item.selectedSize.price) {
+          optionsTotal += Number(item.selectedSize.price);
+        }
+        
+        if (item.selectedRadio && typeof item.selectedRadio === 'object') {
+          Object.values(item.selectedRadio).forEach(choice => {
+            if (choice && choice.price) {
+              optionsTotal += Number(choice.price);
+            }
+          });
+        }
+        
+        if (item.selectedAddons && Array.isArray(item.selectedAddons)) {
+          item.selectedAddons.forEach(addon => {
+            if (addon && addon.price) {
+              optionsTotal += Number(addon.price);
+            }
+          });
+        }
+        
+        if (item.selectedDrinks && typeof item.selectedDrinks === 'object') {
+          Object.entries(item.selectedDrinks).forEach(([drinkName, qty]) => {
+            const drink = foodItem.options?.drinks?.find(d => d.name === drinkName);
+            if (drink && drink.price) {
+              optionsTotal += Number(drink.price) * Number(qty);
+            }
+          });
+        }
+        
+        // Legacy format support
+        if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
+          item.selectedOptions.forEach(opt => {
+            optionsTotal += Number(opt.price || 0) * Number(opt.quantity || 1);
+          });
+        }
+        
+        unitPriceWithOptions = itemUnitPrice + optionsTotal;
       }
       
-      if (item.selectedDrinks && typeof item.selectedDrinks === 'object') {
-        Object.entries(item.selectedDrinks).forEach(([drinkName, qty]) => {
-          const drink = foodItem.options?.drinks?.find(d => d.name === drinkName);
-          if (drink && drink.price) {
-            const drinkPrice = Number(drink.price) * Number(qty);
-            optionsTotal += drinkPrice;
-            logger.info('Added drink price:', { drinkName, quantity: qty, drinkPrice, optionsTotal });
-          }
-        });
-      }
-      
-      // Legacy format support
-      if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
-        item.selectedOptions.forEach(opt => {
-          const optPrice = Number(opt.price || 0) * Number(opt.quantity || 1);
-          optionsTotal += optPrice;
-          logger.info('Added legacy option price:', { option: opt, optPrice, optionsTotal });
-        });
-      }
-      
-      const unitPriceWithOptions = itemUnitPrice + optionsTotal;
       const subtotal = unitPriceWithOptions * item.quantity;
       
       logger.info('Final calculation for item:', {
-        itemUnitPrice,
-        optionsTotal,
         unitPriceWithOptions,
         quantity: item.quantity,
         subtotal
@@ -155,7 +154,7 @@ const createOrder = async (req, res) => {
       return {
         foodItem: item.foodItem,
         quantity: item.quantity,
-        price: itemUnitPrice,
+        price: unitPriceWithOptions, // Store the full unit price (not just base)
         selectedSize: item.selectedSize || null,
         selectedRadio: item.selectedRadio || null,
         selectedAddons: item.selectedAddons || [],
@@ -235,7 +234,7 @@ const createOrder = async (req, res) => {
     // Populate order with food items and user
     const populatedOrder = await Order.findById(order._id)
       .populate('user', 'name email phone')
-      .populate('items.foodItem', 'name images price')
+      .populate('items.foodItem', 'name image basePrice')
       .populate('payment', 'amount method status');
 
     res.status(201).json({
@@ -283,7 +282,7 @@ const getMyOrders = async (req, res) => {
 
     const [orders, total] = await Promise.all([
       Order.find(query)
-        .populate('items.foodItem', 'name images price')
+        .populate('items.foodItem', 'name image basePrice category')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum)
@@ -323,7 +322,7 @@ const getOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
       .populate('user', 'name email phone')
-      .populate('items.foodItem', 'name images description price ingredients allergens')
+      .populate('items.foodItem', 'name image description basePrice ingredients allergens category')
       .populate({
         path: 'payment',
         model: 'Payment',
@@ -431,7 +430,7 @@ const cancelOrder = async (req, res) => {
 const trackOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
-      .populate('items.foodItem', 'name images')
+      .populate('items.foodItem', 'name image')
       .select('orderNumber status estimatedDeliveryTime deliveredAt createdAt items timeline');
 
     if (!order) {

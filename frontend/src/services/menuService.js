@@ -53,6 +53,12 @@ class MenuService {
     const response = await api.put(`/menu/food/${id}/featured-details`, details)
     return response.data
   }
+
+  // Get public settings (delivery fee, min order, etc.)
+  async getPublicSettings() {
+    const response = await api.get('/menu/settings')
+    return response.data
+  }
 }
 
 export const menuService = new MenuService()

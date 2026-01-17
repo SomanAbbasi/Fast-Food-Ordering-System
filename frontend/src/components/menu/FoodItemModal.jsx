@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { X, Minus, Plus, Heart, Star, ShoppingBag, Clock, ChevronDown } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
 import { useAuth } from '@hooks/useAuth'
@@ -53,6 +53,9 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   const { user } = useAuth()
   const queryClient = useQueryClient()
   
+  // Use ref to prevent double-click issues (synchronous check)
+  const isAddingRef = useRef(false)
+  
   // Fetch user favorites
   const { data: favoritesData } = useQuery({
     queryKey: ['user-favorites'],
@@ -89,6 +92,8 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
          setSelectedAddons([]);
          setSelectedDrinks({});
          setTotalPrice(item.basePrice);
+         setIsAddingToCart(false);
+         isAddingRef.current = false; // Reset ref when modal opens
          
          // Check if item is in user's favorites from the fetched data
          if (favoritesData) {
@@ -185,6 +190,11 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   }
 
   const handleAddToCart = () => {
+    // Synchronous guard to prevent double-click
+    if (isAddingRef.current) return;
+    isAddingRef.current = true;
+    setIsAddingToCart(true);
+
     // Capture snapshot of selected options for the cart
     const finalOptions = [];
 
@@ -204,8 +214,14 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
         finalPrice: totalPrice / quantity // Unit price with options
     }, quantity);
     
-    toast.success('Added to cart');
-    onClose();
+    // Toast is already shown in CartContext.addToCart - removed duplicate
+    
+    // Close modal and reset state after short delay
+    setTimeout(() => {
+       setIsAddingToCart(false);
+       isAddingRef.current = false;
+       onClose();
+    }, 300);
   };
 
   const toggleFavorite = async () => {

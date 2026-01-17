@@ -145,7 +145,7 @@ export const CartProvider = ({ children }) => {
   const addToCart = (product, quantity = 1) => {
     try {
       dispatch({ type: 'ADD_ITEM', payload: { ...product, quantity } })
-      dispatch({ type: 'CALCULATE_TOTALS' })
+      // CALCULATE_TOTALS is automatically dispatched by useEffect when items change
       // State is updated synchronously, safe to show toast
       toast.success('Added to cart')
     } catch (error) {
@@ -161,25 +161,25 @@ export const CartProvider = ({ children }) => {
      // BUT, existing calls pass _id. 
      // We will support both: if string/number, check against cartId first, then _id.
     dispatch({ type: 'REMOVE_ITEM', payload: itemId })
-    dispatch({ type: 'CALCULATE_TOTALS' })
+    // CALCULATE_TOTALS is automatically dispatched by useEffect when items change
     toast.success('Removed from cart')
   }
 
   // Update item quantity
   const updateQuantity = (itemId, quantity) => {
     dispatch({ type: 'UPDATE_QUANTITY', payload: { id: itemId, quantity } })
-    dispatch({ type: 'CALCULATE_TOTALS' })
+    // CALCULATE_TOTALS is automatically dispatched by useEffect when items change
   }
   
   // Helper for variants
   const updateCartItemQuantity = (cartId, quantity) => {
       dispatch({ type: 'UPDATE_QUANTITY', payload: { cartId, quantity } })
-      dispatch({ type: 'CALCULATE_TOTALS' })
+      // CALCULATE_TOTALS is automatically dispatched by useEffect when items change
   }
   
   const removeCartItem = (cartId) => {
       dispatch({ type: 'REMOVE_ITEM', payload: { cartId } });
-      dispatch({ type: 'CALCULATE_TOTALS' });
+      // CALCULATE_TOTALS is automatically dispatched by useEffect when items change
   }
 
   // Check if item is in cart

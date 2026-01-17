@@ -124,9 +124,9 @@ const AdminMenu = () => {
             className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-md transition-shadow"
           >
             <div className="relative aspect-video bg-gray-100 dark:bg-gray-700">
-              {item.images?.[0] ? (
+              {(item.image || item.images?.[0]) ? (
                 <img
-                  src={getImageUrl(item.images[0])}
+                  src={getImageUrl(item.image || item.images[0])}
                   alt={item.name}
                   className="w-full h-full object-cover"
                   onError={(e) => {
@@ -171,7 +171,7 @@ const AdminMenu = () => {
                   {item.name}
                 </h3>
                 <span className="font-bold text-primary-600">
-                  {formatPrice(item.price)}
+                  {formatPrice(item.basePrice || item.price)}
                 </span>
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mb-3">

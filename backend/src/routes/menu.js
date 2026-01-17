@@ -5,7 +5,8 @@ const {
   getFoodItems,
   getFoodItem,
   searchFoodItems,
-  getPopularItems
+  getPopularItems,
+  getPublicSettings
 } = require('../controllers/menuController');
 const { optionalAuth } = require('../middleware/auth');
 
@@ -15,5 +16,6 @@ router.get('/items', getFoodItems);
 router.get('/items/:id', getFoodItem);
 router.get('/search', searchFoodItems);
 router.get('/popular', getPopularItems);
+router.get('/settings', getPublicSettings);
 
 module.exports = router;

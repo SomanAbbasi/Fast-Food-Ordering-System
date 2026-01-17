@@ -343,7 +343,7 @@ const getUserOrders = async (req, res) => {
     // Fetch all orders for this user
     const orders = await Order.find({ user: userId })
       .sort({ createdAt: -1 })
-      .populate('items.foodItem', 'name images price')
+      .populate('items.foodItem', 'name image basePrice')
       .select('-__v');
 
     // Calculate stats
@@ -446,7 +446,7 @@ const getAllOrders = async (req, res) => {
     const [orders, total] = await Promise.all([
       Order.find(query)
         .populate('user', 'name email phone')
-        .populate('items.foodItem', 'name images')
+        .populate('items.foodItem', 'name image')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum)
@@ -486,7 +486,7 @@ const getOrderById = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
       .populate('user', 'name email phone')
-      .populate('items.foodItem', 'name price images')
+      .populate('items.foodItem', 'name basePrice image category')
       .populate('payment');
 
     if (!order) {

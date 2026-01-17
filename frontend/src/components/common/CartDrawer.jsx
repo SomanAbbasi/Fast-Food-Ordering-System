@@ -84,7 +84,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
             </div>
           ) : (
             cart.items.map((item) => (
-              <div key={item._id} className="flex gap-4 bg-gray-50 dark:bg-[var(--surface)]/50 p-3 rounded-xl group border border-transparent dark:border-[color:var(--border)]">
+              <div key={item._id} className="flex gap-4 bg-gray-50 dark:bg-[var(--surface)] p-3 rounded-xl group border border-transparent dark:border-[color:var(--border)]">
                 {/* Image */}
                 <div className="w-20 h-20 bg-white dark:bg-[var(--card)] rounded-lg overflow-hidden flex-shrink-0 relative">
                   {item.image ? (
@@ -127,7 +127,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                       </button>
                     </div>
                     <p className="text-primary-600 font-bold text-sm">
-                      {formatPrice(item.price)}
+                      {formatPrice(item.finalPrice || item.price || item.basePrice)}
                     </p>
                   </div>
 
@@ -149,7 +149,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                       </button>
                     </div>
                     <span className="font-bold text-sm text-[var(--text)]">
-                      {formatPrice(item.price * item.quantity)}
+                      {formatPrice((item.finalPrice || item.price || item.basePrice || 0) * item.quantity)}
                     </span>
                   </div>
                 </div>

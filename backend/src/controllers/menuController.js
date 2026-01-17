@@ -1,5 +1,6 @@
 const FoodItem = require('../models/FoodItem');
 const Category = require('../models/Category');
+const Settings = require('../models/Settings');
 const { logger } = require('../config/database');
 
 // @desc    Get all categories
@@ -269,10 +270,36 @@ const getPopularItems = async (req, res) => {
   }
 };
 
+// @desc    Get public settings (delivery fee, min order, etc.)
+// @route   GET /api/menu/settings
+// @access  Public
+const getPublicSettings = async (req, res) => {
+  try {
+    const settings = await Settings.getSettings();
+    
+    // Only return public fields
+    res.json({
+      success: true,
+      data: {
+        deliveryFee: settings.deliveryFee || 0,
+        minOrderValue: settings.minOrderValue || 0,
+        currency: settings.currency || 'USD'
+      }
+    });
+  } catch (error) {
+    logger.error('Get public settings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching settings'
+    });
+  }
+};
+
 module.exports = {
   getCategories,
   getFoodItems,
   getFoodItem,
   searchFoodItems,
-  getPopularItems
+  getPopularItems,
+  getPublicSettings
 };
