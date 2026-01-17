@@ -80,7 +80,7 @@ const AdminOrders = () => {
         page,
         limit: 13, // Show 13 items per page as requested
       }),
-    refetchInterval: 15000, // Auto-refresh every 15 seconds for real-time updates
+    refetchInterval: 30000, // Auto-refresh every 30 seconds (reduced from 15s to prevent rate limiting)
     refetchOnWindowFocus: true,
     keepPreviousData: true,
     retry: (failureCount, err) => {

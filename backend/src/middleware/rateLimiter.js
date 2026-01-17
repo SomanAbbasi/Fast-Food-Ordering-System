@@ -27,7 +27,7 @@ const adminLimiter = rateLimit({
   windowMs: parseInt(process.env.ADMIN_RATE_LIMIT_WINDOW_MS) || 60 * 1000, // 1 minute
   max: disableRateLimit
     ? Number.MAX_SAFE_INTEGER
-    : (parseInt(process.env.ADMIN_RATE_LIMIT_MAX_REQUESTS) || (isDev ? 3000 : 500)),
+    : (parseInt(process.env.ADMIN_RATE_LIMIT_MAX_REQUESTS) || (isDev ? 5000 : 1000)), // Increased to 1000 for production
   message: buildRateLimitMessage,
   standardHeaders: true,
   legacyHeaders: false,

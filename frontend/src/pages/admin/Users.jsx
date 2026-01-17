@@ -208,10 +208,10 @@ const AdminUsers = () => {
         </div>
 
         {users.length === 0 && (
-          <div className="text-center py-12 bg-gray-50 dark:bg-[var(--bg)]/30">
-            <User className="w-12 h-12 text-gray-400 dark:text-[var(--muted)] mx-auto mb-3" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-[var(--text)]">No Users Found</h3>
-            <p className="text-gray-500 dark:text-[var(--muted)] text-sm">
+          <div className="text-center py-12 bg-gray-50 dark:bg-gray-800">
+            <User className="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-3" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">No Users Found</h3>
+            <p className="text-gray-500 dark:text-gray-400 text-sm">
               Try adjusting your search or filter criteria.
             </p>
           </div>

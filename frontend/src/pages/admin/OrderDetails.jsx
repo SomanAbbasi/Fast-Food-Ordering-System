@@ -105,9 +105,9 @@ const AdminOrderDetails = () => {
   const onChangeStatus = async (newStatus) => {
     if (!order?._id) return
 
-    // Enforce transitions (same rules as list)
-    if (newStatus !== currentStatus && !(allowedNext || []).includes(newStatus)) {
-      toast.error(`Cannot change status from ${safeText(currentStatus)} to ${newStatus}`)
+    // Don't allow changing to the same status
+    if (newStatus === currentStatus) {
+      toast.error('Order is already in this status')
       return
     }
 
@@ -116,12 +116,23 @@ const AdminOrderDetails = () => {
     try {
       await adminService.updateOrderStatus(order._id, newStatus)
       toast.success('Order status updated')
+      
+      // Stagger invalidations to prevent rate limiting
       await queryClient.invalidateQueries(['admin-orders'])
-      await queryClient.invalidateQueries(['admin-dashboard'])
-      await queryClient.invalidateQueries(['order', order._id])
+      setTimeout(() => {
+        queryClient.invalidateQueries(['admin-notification-count'])
+      }, 500)
+      setTimeout(() => {
+        queryClient.invalidateQueries(['admin-dashboard'])
+      }, 1000)
+      
       refetch()
     } catch (e) {
-      toast.error(e?.response?.data?.message || 'Failed to update status')
+      if (e?.response?.status === 429) {
+        toast.error('Too many requests. Please wait a moment and try again.')
+      } else {
+        toast.error(e?.response?.data?.message || 'Failed to update status')
+      }
     }
   }
 
@@ -349,19 +360,19 @@ const AdminOrderDetails = () => {
             <div className="flex flex-wrap gap-3">
               {statusOptions.map((option) => {
                 const isCurrent = currentStatus === option.value
-                const isAllowed = allowedNext.includes(option.value)
+                const isDisabled = currentStatus === 'cancelled' || (currentStatus === 'delivered' && option.value !== 'cancelled')
                 
                 return (
                   <button
                     key={option.value}
                     onClick={() => onChangeStatus(option.value)}
-                    disabled={!isAllowed && !isCurrent}
+                    disabled={isCurrent || isDisabled}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors
                       ${isCurrent 
-                        ? 'bg-blue-600 text-white cursor-default' 
-                        : isAllowed
-                          ? 'bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 hover:border-gray-400'
-                          : 'bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600 cursor-not-allowed'
+                        ? 'bg-blue-600 text-white cursor-default shadow-md' 
+                        : isDisabled
+                          ? 'bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600 cursor-not-allowed'
+                          : 'bg-white dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-600 hover:border-blue-500 dark:hover:border-blue-500'
                       }`}
                   >
                     {option.label}
@@ -370,10 +381,18 @@ const AdminOrderDetails = () => {
               })}
             </div>
             {currentStatus === 'cancelled' && (
-              <div className="mt-4 p-4 bg-red-50 text-red-700 rounded-lg text-sm">
+              <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm">
                 This order has been cancelled. No further status updates are allowed.
               </div>
             )}
+            {currentStatus === 'delivered' && (
+              <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg text-sm">
+                This order has been delivered. You can only cancel it if needed.
+              </div>
+            )}
+            <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
+              Note: You can change the order status to any available state directly.
+            </p>
           </div>
         </div>
 
