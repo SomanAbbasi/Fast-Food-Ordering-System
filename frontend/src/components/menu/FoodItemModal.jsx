@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, Minus, Plus, Heart, Star, ShoppingBag, Clock } from 'lucide-react'
+import { X, Minus, Plus, Heart, Star, ShoppingBag, Clock, ChevronDown } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
 import { useAuth } from '@hooks/useAuth'
 import { getImageUrl, formatPrice } from '@utils/helpers'
@@ -63,9 +63,11 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   
   const [quantity, setQuantity] = useState(1)
   const [selectedSize, setSelectedSize] = useState(null)
+  const [selectedFlavor, setSelectedFlavor] = useState(null)
   const [selectedRadio, setSelectedRadio] = useState({})
   const [selectedAddons, setSelectedAddons] = useState([])
   const [selectedDrinks, setSelectedDrinks] = useState({}) // { "Coke": 2 }
+  const [specialInstructions, setSpecialInstructions] = useState('')
   const [isAddingToCart, setIsAddingToCart] = useState(false)
 
   const [totalPrice, setTotalPrice] = useState(item.basePrice)
@@ -75,6 +77,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
      if (item && isOpen) {
          setQuantity(1)
          setSelectedSize(item.options?.sizes?.[0] || null) // Default to first size
+         setSelectedFlavor(item.options?.flavors?.[0] || null) // Default to first flavor
          
          // Default radio selections
          const defaultRadios = {};
@@ -127,10 +130,14 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
 
   // Calculate Total Price
   useEffect(() => {
-      let total = item.basePrice;
+      let total = 0;
       
-      // Size Price
-      if(selectedSize) total += selectedSize.price;
+      // Size Price (Base calculation) - Updated Logic: Size Price IS the base price if selected
+      if(selectedSize) {
+          total = selectedSize.price; 
+      } else {
+          total = item.basePrice;
+      }
 
       // Radio Groups
       Object.values(selectedRadio).forEach(choice => {
@@ -178,52 +185,21 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
   }
 
   const handleAddToCart = () => {
-    // Validate required fields
-    const errors = [];
-    item.optionGroups?.forEach(group => {
-        if (group.required) {
-            const val = selectedOptions[group.name];
-            if (group.type === 'single' && !val) errors.push(`${group.name} is required`);
-            if (group.type === 'multiple' && (!val || val.length === 0)) errors.push(`Select at least one ${group.name}`);
-            if (group.type === 'multiple' && group.minSelect && val.length < group.minSelect) errors.push(`Select at least ${group.minSelect} ${group.name}`);
-        }
-        if (group.type === 'multiple' && group.maxSelect && selectedOptions[group.name]?.length > group.maxSelect) {
-             errors.push(`Select max ${group.maxSelect} ${group.name}`);
-        }
-    });
-
-    if (errors.length > 0) {
-        toast.error(errors[0]);
-        return;
-    }
-
     // Capture snapshot of selected options for the cart
     const finalOptions = [];
-    item.optionGroups?.forEach(group => {
-        const val = selectedOptions[group.name];
-        if (val) {
-             if (group.type === 'single') {
-                 const opt = group.options.find(o => o.name === val);
-                 if (opt) finalOptions.push({ groupName: group.name, optionName: opt.name, price: opt.price, quantity: 1 });
-             } else if (group.type === 'multiple') {
-                 val.forEach(v => {
-                     const opt = group.options.find(o => o.name === v);
-                     if (opt) finalOptions.push({ groupName: group.name, optionName: opt.name, price: opt.price, quantity: 1 });
-                 });
-             } else if (group.type === 'quantity') {
-                 Object.entries(val).forEach(([optName, qty]) => {
-                     if (qty > 0) {
-                         const opt = group.options.find(o => o.name === optName);
-                         if (opt) finalOptions.push({ groupName: group.name, optionName: opt.name, price: opt.price, quantity: qty });
-                     }
-                 });
-             }
-        }
-    });
 
+    // We used to populate finalOptions here for legacy reasons, 
+    // but now we rely on flat properties (selectedSize, selectedFlavor, etc) 
+    // to avoid duplication in the Cart display and Order storage.
+    
     addToCart({
         ...item,
-        selectedOptions: finalOptions,
+        selectedOptions: finalOptions, 
+        selectedSize,
+        selectedFlavor,
+        selectedRadio,
+        selectedAddons,
+        selectedDrinks,
         instructions: specialInstructions,
         finalPrice: totalPrice / quantity // Unit price with options
     }, quantity);
@@ -355,10 +331,38 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
                                      >
                                          <span className="font-medium text-gray-800 dark:text-gray-200">{size.name}</span>
                                          <span className="text-gray-600 dark:text-gray-400">
-                                             {size.price > 0 ? `+${formatPrice(size.price)}` : 'Free'}
+                                             {formatPrice(size.price)}
                                          </span>
                                      </button>
                                  ))}
+                             </div>
+                         </div>
+                     )}
+
+                     {/* Flavors Dropdown */}
+                     {item.options?.flavors?.length > 0 && (
+                         <div className="space-y-3">
+                             <h3 className="font-semibold text-gray-900 dark:text-white">
+                                 Item Flavors
+                             </h3>
+                             <div className="relative">
+                                 <select
+                                     value={selectedFlavor?.name || ""}
+                                     onChange={(e) => {
+                                         const flavor = item.options.flavors.find(f => f.name === e.target.value);
+                                         setSelectedFlavor(flavor);
+                                     }}
+                                     className="w-full p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-accent focus:border-transparent appearance-none cursor-pointer"
+                                 >
+                                     {item.options.flavors.map((flavor) => (
+                                         <option key={flavor.name} value={flavor.name}>
+                                             {flavor.name}
+                                         </option>
+                                     ))}
+                                 </select>
+                                 <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-gray-500">
+                                     <ChevronDown className="w-5 h-5" />
+                                 </div>
                              </div>
                          </div>
                      )}
@@ -474,6 +478,18 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
                              </div>
                          </div>
                      )}
+
+                     {/* Special Instructions */}
+                     <div className="space-y-3">
+                        <h3 className="font-semibold text-gray-900 dark:text-white">Special Instructions</h3>
+                        <textarea
+                            value={specialInstructions}
+                            onChange={(e) => setSpecialInstructions(e.target.value)}
+                            placeholder="e.g. No onions, extra spicy..."
+                            rows={2}
+                            className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                        />
+                     </div>
                  </div>
              </div>
 
@@ -504,36 +520,7 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
 
                      <Button 
                         className="w-full flex-1 h-12 text-lg flex justify-between items-center px-6"
-                        onClick={async () => {
-                            try {
-                                setIsAddingToCart(true)
-                                
-                                // Build cart item with selected options
-                                const cartItem = {
-                                    ...item,
-                                    selectedSize,
-                                    selectedRadio,
-                                    selectedAddons,
-                                    selectedDrinks,
-                                    unitPrice: totalPrice / quantity,
-                                    finalPrice: totalPrice / quantity
-                                }
-                                
-                                // Add to cart
-                                addToCart(cartItem, quantity)
-                                
-                                // Show success message
-                                toast.success(`Added ${quantity} ${item.name} to cart!`)
-                                
-                                // Close modal
-                                onClose()
-                            } catch (error) {
-                                console.error('Error adding to cart:', error)
-                                toast.error('Failed to add to cart')
-                            } finally {
-                                setIsAddingToCart(false)
-                            }
-                        }}
+                        onClick={handleAddToCart}
                         disabled={isAddingToCart}
                         loading={isAddingToCart}
                      >

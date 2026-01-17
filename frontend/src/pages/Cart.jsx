@@ -91,6 +91,13 @@ const Cart = () => {
                                 </span>
                             )}
                             
+                            {/* Flavor */}
+                            {item.selectedFlavor && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 mr-1">
+                                    Flavor: {item.selectedFlavor.name}
+                                </span>
+                            )}
+
                             {/* Radio Options */}
                             {item.selectedRadio && Object.entries(item.selectedRadio).length > 0 && (
                                 <div className="flex flex-wrap gap-1 mt-1">

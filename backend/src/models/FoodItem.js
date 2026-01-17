@@ -83,6 +83,10 @@ const foodItemSchema = new mongoose.Schema({
       price: { type: Number, required: true },
       _id: false
     }],
+    flavors: [{
+      name: { type: String, required: true },
+      _id: false
+    }],
     drinks: [{
       name: { type: String, required: true },
       price: { type: Number, required: true },

@@ -316,7 +316,16 @@ const Menu = () => {
                             <span className="flex items-center gap-2">
                               Order Now
                               <span className="text-white/90">•</span>
-                              {formatPrice(item.basePrice || item.price)}
+                              {(() => {
+                                 let displayPrice = item.basePrice ?? item.price ?? 0;
+                                 if (item.options?.sizes?.length > 0) {
+                                     const firstSize = item.options.sizes[0];
+                                     if (firstSize && typeof firstSize.price === 'number') {
+                                         displayPrice = firstSize.price;
+                                     }
+                                 }
+                                 return formatPrice(displayPrice);
+                              })()}
                             </span>
                           </button>
                           <button 
@@ -522,7 +531,18 @@ const Menu = () => {
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[color:var(--border)]">
                   <div>
                     <p className="text-xs text-[var(--muted)] mb-1">Price</p>
-                    <p className="font-semibold text-[var(--text)] text-lg">{formatPrice(viewingItem.basePrice || viewingItem.price)}</p>
+                    <p className="font-semibold text-[var(--text)] text-lg">
+                      {(() => {
+                        let displayPrice = viewingItem.basePrice ?? viewingItem.price ?? 0;
+                        if (viewingItem.options?.sizes?.length > 0) {
+                            const firstSize = viewingItem.options.sizes[0];
+                            if (firstSize && typeof firstSize.price === 'number') {
+                                displayPrice = firstSize.price;
+                            }
+                        }
+                        return formatPrice(displayPrice);
+                      })()}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-[var(--muted)] mb-1">Category</p>

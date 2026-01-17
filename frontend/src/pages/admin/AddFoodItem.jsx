@@ -66,6 +66,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
       prepTime: initialData?.prepTime ?? 15,
       options: {
         sizes: initialData?.options?.sizes || [],
+        flavors: initialData?.options?.flavors || [],
         radioGroups: initialData?.options?.radioGroups || [],
         addons: initialData?.options?.addons || [],
         drinks: initialData?.options?.drinks || []
@@ -86,6 +87,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
       prepTime: initialData?.prepTime ?? 15,
       options: {
         sizes: initialData?.options?.sizes || [],
+        flavors: initialData?.options?.flavors || [],
         radioGroups: initialData?.options?.radioGroups || [],
         addons: initialData?.options?.addons || [],
         drinks: initialData?.options?.drinks || []
@@ -110,6 +112,11 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
   const { fields: sizeFields, append: appendSize, remove: removeSize } = useFieldArray({
     control,
     name: "options.sizes"
+  });
+
+  const { fields: flavorFields, append: appendFlavor, remove: removeFlavor } = useFieldArray({
+    control,
+    name: "options.flavors"
   });
 
   const { fields: radioGroupFields, append: appendRadioGroup, remove: removeRadioGroup } = useFieldArray({
@@ -331,7 +338,7 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
               
               {/* Tabs */}
               <div className="flex space-x-2 mb-3 overflow-x-auto pb-1" style={{ scrollbarWidth: 'thin' }}>
-                {['sizes', 'radioGroups', 'addons', 'drinks'].map((section) => (
+                {['sizes', 'flavors', 'radioGroups', 'addons', 'drinks'].map((section) => (
                   <button
                     key={section}
                     type="button"
@@ -381,6 +388,35 @@ const AddFoodItem = ({ onClose, initialData = null }) => {
                                 </div>
                             ))}
                             {sizeFields.length === 0 && <p className="text-sm text-gray-500 italic text-center py-4">No sizes added yet.</p>}
+                        </div>
+                    )}
+
+                    {/* Flavors Section */}
+                    {activeSection === 'flavors' && (
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center mb-2">
+                                <h4 className="font-medium">Flavors (Dropdown)</h4>
+                                <Button size="sm" type="button" onClick={() => appendFlavor({ name: '' })}>
+                                    <Plus size={16} className="mr-1" /> Add Flavor
+                                </Button>
+                            </div>
+                            {flavorFields.map((field, index) => (
+                                <div key={field.id} className="flex gap-2 items-start">
+                                    <Input
+                                        placeholder="Flavor Name (e.g. Chicken Tikka)"
+                                        {...register(`options.flavors.${index}.name`, { required: true })}
+                                        containerClassName="flex-1"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => removeFlavor(index)}
+                                        className="mt-1 p-2 text-red-500 hover:bg-red-50 rounded-md"
+                                    >
+                                        <Trash2 size={18} />
+                                    </button>
+                                </div>
+                            ))}
+                            {flavorFields.length === 0 && <p className="text-sm text-gray-500 italic text-center py-4">No flavors added yet.</p>}
                         </div>
                     )}
 

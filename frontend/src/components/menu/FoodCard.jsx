@@ -125,12 +125,29 @@ const FoodCard = ({ item, showAddToCart = true }) => {
           {/* Price badge - Single display on image */}
           <div className="absolute bottom-4 left-4 z-10">
             <div className="px-3.5 py-2 rounded-xl text-base font-bold text-gray-900 dark:text-white bg-white/95 dark:bg-[var(--card)]/95 backdrop-blur-xl border border-gray-200/50 dark:border-[color:var(--border)] shadow-xl">
-              {item.isDeal && (
-                <span className="text-xs text-gray-500 dark:text-gray-400 line-through mr-2">
-                  {formatPrice(item.price * 1.2)}
-                </span>
-              )}
-              <span className="text-[var(--accent)]">{formatPrice(item.price)}</span>
+              {(() => {
+                 // Calculate display price: First size price OR basePrice (OR price for legacy/API variants)
+                 // Priority: 1. First Size Price, 2. item.basePrice, 3. item.price
+                 let displayPrice = item.basePrice ?? item.price ?? 0;
+
+                 if (item.options?.sizes?.length > 0) {
+                     const firstSize = item.options.sizes[0];
+                     if (firstSize && typeof firstSize.price === 'number') {
+                         displayPrice = firstSize.price;
+                     }
+                 }
+
+                 return (
+                    <>
+                      {item.isDeal && (
+                        <span className="text-xs text-gray-500 dark:text-gray-400 line-through mr-2">
+                          {formatPrice(displayPrice * 1.2)}
+                        </span>
+                      )}
+                      <span className="text-[var(--accent)]">{formatPrice(displayPrice)}</span>
+                    </>
+                 );
+              })()}
             </div>
           </div>
 

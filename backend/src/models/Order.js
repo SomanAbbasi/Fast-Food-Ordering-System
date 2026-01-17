@@ -27,6 +27,9 @@ const orderSchema = new mongoose.Schema({
       name: String,
       price: Number
     },
+    selectedFlavor: {
+      name: String
+    },
     selectedRadio: mongoose.Schema.Types.Mixed,
     selectedAddons: [{
       name: String,
