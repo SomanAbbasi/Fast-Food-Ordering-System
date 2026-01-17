@@ -1057,6 +1057,34 @@ const updateSettings = async (req, res) => {
   }
 };
 
+// @desc    Get notification count (pending orders)
+// @route   GET /api/admin/notifications/count
+// @access  Private/Admin
+const getNotificationCount = async (req, res) => {
+  try {
+    const pendingCount = await Order.countDocuments({ 
+      status: 'pending',
+      isDeleted: { $ne: true }
+    });
+
+    res.json({
+      success: true,
+      data: {
+        count: pendingCount
+      }
+    });
+  } catch (error) {
+    logger.error('Get notification count error:', {
+      error: error.message,
+      stack: error.stack
+    });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get notification count'
+    });
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getSalesAnalytics,
@@ -1078,5 +1106,6 @@ module.exports = {
   restoreOrder,
   permanentlyDeleteOrder,
   getSettings,
-  updateSettings
+  updateSettings,
+  getNotificationCount
 };

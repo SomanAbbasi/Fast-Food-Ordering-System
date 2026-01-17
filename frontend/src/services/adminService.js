@@ -125,6 +125,12 @@ class AdminService {
     const response = await api.get(`/admin/users/${userId}/orders`)
     return response.data
   }
+
+  // Notifications
+  async getNotificationCount() {
+    const response = await api.get('/admin/notifications/count')
+    return response.data
+  }
 }
 
 export const adminService = new AdminService()

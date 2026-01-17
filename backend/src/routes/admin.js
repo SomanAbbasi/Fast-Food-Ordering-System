@@ -21,7 +21,8 @@ const {
   restoreOrder,
   permanentlyDeleteOrder,
   getSettings,
-  updateSettings
+  updateSettings,
+  getNotificationCount
 } = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
@@ -102,6 +103,9 @@ router.get('/dashboard', getDashboardStats);
 
 // Analytics
 router.get('/analytics/sales', getSalesAnalytics);
+
+// Notifications
+router.get('/notifications/count', getNotificationCount);
 
 // User management
 router.get('/users', getUsers);

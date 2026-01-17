@@ -227,22 +227,21 @@ const OrderConfirmation = () => {
               <div className="flex flex-wrap gap-3 justify-center md:justify-start">
                 {order.items?.map((item) => (
                   <div key={item._id} className="relative group">
-                    <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600">
-                      {item.foodItem?.images && item.foodItem.images.length > 0 ? (
+                    <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 flex items-center justify-center">
+                      {item.foodItem?.image ? (
                         <img
-                          src={getImageUrl(item.foodItem.images[0])}
-                          alt={item.foodItem.name}
+                          src={getImageUrl(item.foodItem.image)}
+                          alt={item.foodItem?.name || 'Food item'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             e.target.onerror = null
                             e.target.style.display = 'none'
-                            e.target.nextSibling.style.display = 'flex'
+                            e.target.parentElement.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>'
                           }}
                         />
-                      ) : null}
-                      <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-white dark:bg-gray-700 ${item.foodItem?.images && item.foodItem.images.length > 0 ? 'hidden' : ''}`}>
-                        <span className="text-xl">🍽️</span>
-                      </div>
+                      ) : (
+                        <Package className="w-6 h-6 text-gray-400" />
+                      )}
                     </div>
                     <span className="absolute -top-2 -right-2 bg-primary-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
                       {item.quantity}

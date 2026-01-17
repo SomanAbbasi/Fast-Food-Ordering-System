@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, useMemo } from 'react'
-import { Star, X } from 'lucide-react'
+import { Star, X, Package } from 'lucide-react'
 import api from '@services/api'
 import toast from 'react-hot-toast'
 import { orderService } from '@services/orderService'
@@ -261,10 +261,10 @@ const OrderTracking = () => {
           {order?.items?.map((item) => (
             <div key={item._id} className="flex items-center space-x-4 p-4 bg-[var(--surface)] rounded-xl border border-[var(--border)]">
               <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative border border-[var(--border)]">
-                {item.foodItem?.images && item.foodItem.images.length > 0 ? (
+                {item.foodItem?.image ? (
                   <img
-                    src={getImageUrl(item.foodItem.images[0])}
-                    alt={item.foodItem.name}
+                    src={getImageUrl(item.foodItem.image)}
+                    alt={item.foodItem?.name || 'Food item'}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.target.onerror = null
@@ -273,13 +273,8 @@ const OrderTracking = () => {
                     }}
                   />
                 ) : null}
-                <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--bg)] ${item.foodItem?.images && item.foodItem.images.length > 0 ? 'hidden' : ''}`}>
-                  <span className="text-2xl opacity-50">
-                    {item.foodItem?.category?.name === 'Burgers' ? '🍔' : 
-                     item.foodItem?.category?.name === 'Pizza' ? '🍕' : 
-                     item.foodItem?.category?.name === 'Drinks' ? '🥤' : 
-                     item.foodItem?.category?.name === 'Sides' ? '🍟' : '🍽️'}
-                  </span>
+                <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--bg)] ${item.foodItem?.image ? 'hidden' : ''}`}>
+                  <Package className="w-6 h-6 text-gray-400 opacity-50" />
                 </div>
               </div>
               <div className="flex-grow">

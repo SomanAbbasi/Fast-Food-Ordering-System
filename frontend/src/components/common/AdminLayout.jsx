@@ -21,6 +21,7 @@ import {
   PanelLeftOpen,
   Banknote,
   Sparkles,
+  Clock,
 } from 'lucide-react'
 import { useTheme } from '@contexts/ThemeContext'
 import { useQuery } from '@tanstack/react-query'
@@ -62,23 +63,41 @@ const AdminLayout = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [globalSearch, setGlobalSearch] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
+  
+  // Load last seen count from localStorage
+  const [lastSeenCount, setLastSeenCount] = useState(() => {
+    const saved = localStorage.getItem('admin-last-seen-notification-count')
+    return saved ? parseInt(saved, 10) : 0
+  })
+  
   const location = useLocation()
 
-  // If we're already on Orders screens, avoid additional polling for notifications
-  // (Orders pages already hit /admin/orders, and polling here can cause duplicate traffic / 429s)
+  // Poll notification count every 10 seconds
+  const { data: notificationData, refetch: refetchNotificationCount } = useQuery({
+    queryKey: ['admin-notification-count'],
+    queryFn: () => adminService.getNotificationCount(),
+    refetchInterval: 10000, // Poll every 10 seconds
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    retry: (failureCount, error) => {
+      if (error?.response?.status === 429) return false
+      return failureCount < 2
+    },
+  })
+
+  const unreadCount = (notificationData?.data?.count || 0) - lastSeenCount
+  const displayCount = Math.max(0, unreadCount)
+
+  // If we're already on Orders screens, avoid additional polling for notifications detail
   const isOrdersRoute =
     location.pathname === '/admin/orders' ||
     location.pathname.startsWith('/admin/orders/')
 
-  // Fetch recent orders for notifications (avoid background polling to prevent 429s during long sessions)
+  // Fetch recent orders for notifications dropdown (only when opened)
   const { data: ordersData, refetch: refetchNotifications } = useQuery({
     queryKey: ['admin-notifications'],
     queryFn: () => adminService.getAllOrders({ page: 1, limit: 10 }),
-    enabled: !isOrdersRoute,
-    // Remove polling; we'll refresh when the user opens the dropdown.
-    refetchInterval: false,
-    refetchOnWindowFocus: true,
-    staleTime: 60 * 1000,
+    enabled: false, // Only fetch when needed
     retry: (failureCount, error) => {
       if (error?.response?.status === 429) return false
       return failureCount < 2
@@ -89,7 +108,6 @@ const AdminLayout = () => {
 
   // Treat 'pending' orders as notifications
   const notifications = recentOrders.filter((order) => order.status === 'pending')
-  const unreadCount = notifications.length
 
   // Clear search when changing pages
   useEffect(() => {
@@ -334,17 +352,23 @@ const AdminLayout = () => {
               <div className="relative">
                 <button
                   onClick={() => {
-                    // When opening notifications, refresh once (no background polling)
-                    if (!showNotifications && !isOrdersRoute) {
+                    if (!showNotifications) {
+                      // Mark as seen when opening and save to localStorage
+                      const currentCount = notificationData?.data?.count || 0
+                      setLastSeenCount(currentCount)
+                      localStorage.setItem('admin-last-seen-notification-count', currentCount.toString())
+                      // Fetch notification details
                       refetchNotifications()
                     }
                     setShowNotifications(!showNotifications)
                   }}
-                  className="p-2 rounded-lg text-gray-500 dark:text-[var(--muted)] hover:bg-gray-100 dark:hover:bg-[var(--bg)] hover:text-gray-900 dark:hover:text-white transition-colors relative"
+                  className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors relative"
                 >
                   <Bell className="w-5 h-5" />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white dark:border-[var(--card)] animate-pulse" />
+                  {displayCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow-lg">
+                      {displayCount > 99 ? '99+' : displayCount}
+                    </span>
                   )}
                 </button>
 
@@ -352,63 +376,76 @@ const AdminLayout = () => {
                 {showNotifications && (
                   <>
                     <div className="fixed inset-0 z-30" onClick={() => setShowNotifications(false)} />
-                    <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[var(--card)] rounded-xl shadow-xl border border-gray-200 dark:border-[color:var(--border)] z-40 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                      <div className="px-4 py-3 border-b border-gray-100 dark:border-[color:var(--border)] flex justify-between items-center">
-                        <h3 className="font-semibold text-sm text-gray-900 dark:text-white">Notifications</h3>
-                        {unreadCount > 0 && (
-                          <span className="text-xs font-medium text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-2 py-0.5 rounded-full">
-                            {unreadCount} new
-                          </span>
-                        )}
+                    <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 z-40 overflow-hidden">
+                      <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-800">
+                        <div className="flex items-center justify-between">
+                          <h3 className="font-bold text-base text-gray-900 dark:text-white">Notifications</h3>
+                          {notifications.length > 0 && (
+                            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-3 py-1 rounded-full">
+                              {notifications.length} New
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="max-h-[320px] overflow-y-auto">
+                      <div className="max-h-[420px] overflow-y-auto">
                         {notifications.length === 0 ? (
-                          <div className="px-4 py-8 text-center text-gray-500 dark:text-[var(--muted)]">
-                            <Bell className="w-8 h-8 mx-auto mb-2 opacity-20" />
-                            <p className="text-sm">No new notifications</p>
+                          <div className="px-5 py-12 text-center">
+                            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+                              <Bell className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+                            </div>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white mb-1">All caught up!</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">No new notifications</p>
                           </div>
                         ) : (
-                          <div className="divide-y divide-gray-100 dark:divide-[color:var(--border)]">
+                          <div className="divide-y divide-gray-100 dark:divide-gray-700">
                             {notifications.map((order) => (
                               <NavLink
                                 key={order._id}
                                 to="/admin/orders"
                                 onClick={() => setShowNotifications(false)}
-                                className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-[var(--bg)] transition-colors"
+                                className="block px-5 py-4 hover:bg-blue-50 dark:hover:bg-gray-700/50 transition-colors group"
                               >
-                                <div className="flex justify-between items-start mb-1">
-                                  <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                    New Order #{order.orderNumber || order._id.slice(-6)}
-                                  </span>
-                                  <span className="text-[10px] text-gray-400 dark:text-[var(--muted)]">
-                                    {formatDistanceToNow(new Date(order.createdAt), { addSuffix: true })}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-gray-500 dark:text-[var(--muted)] line-clamp-1">
-                                  {Array.isArray(order.items)
-                                    ? order.items.map((i) => `${i.quantity}x ${i.foodItem?.name || 'Item'}`).join(', ')
-                                    : ''}
-                                </p>
-                                <div className="mt-2 flex items-center gap-2">
-                                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                                    Pending
-                                  </span>
-                                  <span className="text-[10px] text-gray-500 dark:text-[var(--muted)]">
-                                    {formatPrice(order.totalAmount || 0)}
-                                  </span>
+                                <div className="flex items-start gap-3">
+                                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-md">
+                                    <ShoppingBag className="w-5 h-5 text-white" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-start justify-between gap-2 mb-1">
+                                      <span className="text-sm font-semibold text-gray-900 dark:text-white">
+                                        New Order #{order.orderNumber || order._id.slice(-6)}
+                                      </span>
+                                      <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
+                                        {formatDistanceToNow(new Date(order.createdAt), { addSuffix: true })}
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-1 mb-2">
+                                      {Array.isArray(order.items)
+                                        ? order.items.map((i) => `${i.quantity}x ${i.foodItem?.name || 'Item'}`).join(', ')
+                                        : ''}
+                                    </p>
+                                    <div className="flex items-center gap-2">
+                                      <span className="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+                                        <Clock className="w-3 h-3 mr-1" />
+                                        Pending
+                                      </span>
+                                      <span className="text-xs font-bold text-gray-900 dark:text-white">
+                                        {formatPrice(order.totalAmount || 0)}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
                               </NavLink>
                             ))}
                           </div>
                         )}
                       </div>
-                      <div className="px-4 py-2 bg-gray-50 dark:bg-[var(--bg)] border-t border-gray-100 dark:border-[color:var(--border)] text-center">
+                      <div className="px-5 py-3 bg-gray-50 dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700">
                         <NavLink
                           to="/admin/orders"
                           onClick={() => setShowNotifications(false)}
-                          className="inline-block text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
+                          className="block text-center text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors py-1"
                         >
-                          View all orders
+                          View All Orders →
                         </NavLink>
                       </div>
                     </div>

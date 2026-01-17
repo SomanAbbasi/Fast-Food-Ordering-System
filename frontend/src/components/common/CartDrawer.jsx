@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react'
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Package } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
 import { formatPrice, getImageUrl } from '@utils/helpers'
 import Button from '@components/ui/Button'
@@ -104,11 +104,17 @@ const CartDrawer = ({ isOpen, onClose }) => {
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         e.target.onerror = null
-                        e.target.src = 'https://via.placeholder.com/100?text=Food'
+                        e.target.style.display = 'none'
+                        const fallback = document.createElement('div')
+                        fallback.className = 'w-full h-full flex items-center justify-center'
+                        fallback.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>'
+                        e.target.parentElement.appendChild(fallback)
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl">🍔</div>
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Package className="w-6 h-6 text-gray-400" />
+                    </div>
                   )}
                 </div>
 

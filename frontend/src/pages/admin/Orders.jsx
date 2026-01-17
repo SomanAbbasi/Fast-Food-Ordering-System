@@ -80,9 +80,8 @@ const AdminOrders = () => {
         page,
         limit: 13, // Show 13 items per page as requested
       }),
-    // Avoid aggressive polling which can trigger 429s
-    refetchInterval: false,
-    refetchOnWindowFocus: false,
+    refetchInterval: 15000, // Auto-refresh every 15 seconds for real-time updates
+    refetchOnWindowFocus: true,
     keepPreviousData: true,
     retry: (failureCount, err) => {
       if (err?.response?.status === 429) return false
