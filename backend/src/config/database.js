@@ -25,6 +25,9 @@ const connectDB = async () => {
       process.env.NODE_ENV === 'production'
         ? process.env.MONGODB_URI_PRODUCTION
         : process.env.MONGODB_URI_LOCAL;
+      
+         console.log('NODE_ENV:', process.env.NODE_ENV);
+    console.log('Mongo URI:', mongoUri);
 
     if (!mongoUri) throw new Error('MongoDB connection string missing.');
 

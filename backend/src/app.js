@@ -44,14 +44,21 @@ app.use(
 
 // ----------------------------
 // CORS configuration (auto)
-const allowedOrigins =
+const allowedOrigins = [
   process.env.NODE_ENV === 'production'
-    ? [process.env.CORS_ORIGIN_PRODUCTION]
-    : [process.env.CORS_ORIGIN_LOCAL];
+    ? process.env.CORS_ORIGIN_PRODUCTION
+    : process.env.CORS_ORIGIN_LOCAL
+];
+
+console.log('Allowed Origins:', allowedOrigins);
+// CORS_ORIGIN_PRODUCTION=https://quickbites-ymjz.onrender.com
+// CORS_ORIGIN_LOCAL=http://localhost:5173
 
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin) return callback(null, true); // allow Postman / server requests
+    // Allow Postman / server-to-server requests (no origin)
+    if (!origin) return callback(null, true);
+
     if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
@@ -60,15 +67,10 @@ const corsOptions = {
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 };
-
-// Apply CORS middleware
 app.use(cors(corsOptions));
-
-// Handle preflight requests (OPTIONS)
 app.options('*', cors(corsOptions));
+
 
 
 
