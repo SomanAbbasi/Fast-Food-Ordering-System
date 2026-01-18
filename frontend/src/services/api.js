@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+//const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'https://fast-food-ordering-system-1.onrender.com'
 
 // Maximum number of retries for 429 errors
 const MAX_RETRIES = 3
