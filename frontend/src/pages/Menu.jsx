@@ -85,6 +85,10 @@ const Menu = () => {
         category: (selectedCategory === 'all' || selectedCategory === 'deals' || selectedCategory === 'favourites') ? undefined : selectedCategory,
         isDeal: selectedCategory === 'deals' ? true : undefined,
         search: debouncedSearchQuery || undefined,
+        // Request all items without pagination when showing all categories
+        limit: selectedCategory === 'all' ? 1000 : undefined,
+        sortBy: 'name',
+        sortOrder: 'asc'
       }),
   })
 
@@ -192,7 +196,13 @@ const Menu = () => {
     }
 
     if (cat._id === 'all') {
-      return []
+      // Return all items when 'All' is selected
+      let allItems = Array.isArray(items) ? items : []
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase()
+        allItems = allItems.filter(item => item.name?.toLowerCase().includes(q))
+      }
+      return allItems
     }
 
     if (cat._id === 'deals') {
@@ -441,35 +451,86 @@ const Menu = () => {
           </section>
         )}
 
-        {allCategories.map((cat, idx) => {
-          if (cat._id === 'all') return null
-          if (selectedCategory !== 'all' && selectedCategory !== 'favourites' && selectedCategory !== 'deals' && cat._id !== selectedCategory) return null
-          if (selectedCategory === 'favourites' && cat._id !== 'favourites') return null
-          if (selectedCategory === 'deals' && cat._id !== 'deals') return null
-
-          const catItems = getItemsForCategory(cat) || []
-          if (!catItems.length) return null
-
-          return (
-            <section key={cat._id} ref={categoryRefs.current[idx]} className="mb-20 scroll-mt-40">
-              <div className="flex flex-col gap-3 mb-10 border-l-4 border-primary-500 pl-6">
-                <h2 className="text-4xl font-bold text-gray-900 dark:text-[var(--text)] font-display tracking-tight">
-                  {cat.name}
-                </h2>
-                {cat.description && (
+        {selectedCategory === 'all' ? (
+          // Show all categories with their items when 'All' is selected
+          <>
+            {/* Show Deals first if they exist */}
+            {deals.length > 0 && (
+              <section className="mb-20 scroll-mt-40">
+                <div className="flex flex-col gap-3 mb-10 border-l-4 border-primary-500 pl-6">
+                  <h2 className="text-4xl font-bold text-gray-900 dark:text-[var(--text)] font-display tracking-tight">
+                    Deals
+                  </h2>
                   <p className="text-gray-500 dark:text-[var(--muted)] text-lg max-w-2xl">
-                    {cat.description}
+                    Special deals and offers
                   </p>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
-                {catItems.map(item => (
-                  <FoodCard key={item._id} item={item} />
-                ))}
-              </div>
-            </section>
-          )
-        })}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+                  {deals.map(item => (
+                    <FoodCard key={item._id} item={item} />
+                  ))}
+                </div>
+              </section>
+            )}
+            
+            {/* Show all other categories in order */}
+            {sortedCategories.map((cat, idx) => {
+              const catItems = itemsByCategory[cat._id] || []
+              // Skip categories with no items
+              if (catItems.length === 0) return null
+              
+              return (
+                <section key={cat._id} className="mb-20 scroll-mt-40">
+                  <div className="flex flex-col gap-3 mb-10 border-l-4 border-primary-500 pl-6">
+                    <h2 className="text-4xl font-bold text-gray-900 dark:text-[var(--text)] font-display tracking-tight">
+                      {cat.name}
+                    </h2>
+                    {cat.description && (
+                      <p className="text-gray-500 dark:text-[var(--muted)] text-lg max-w-2xl">
+                        {cat.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+                    {catItems.map(item => (
+                      <FoodCard key={item._id} item={item} />
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
+          </>
+        ) : (
+          allCategories.map((cat, idx) => {
+            if (cat._id === 'all') return null
+            if (selectedCategory !== 'all' && selectedCategory !== 'favourites' && selectedCategory !== 'deals' && cat._id !== selectedCategory) return null
+            if (selectedCategory === 'favourites' && cat._id !== 'favourites') return null
+            if (selectedCategory === 'deals' && cat._id !== 'deals') return null
+
+            const catItems = getItemsForCategory(cat) || []
+            if (!catItems.length) return null
+
+            return (
+              <section key={cat._id} ref={categoryRefs.current[idx]} className="mb-20 scroll-mt-40">
+                <div className="flex flex-col gap-3 mb-10 border-l-4 border-primary-500 pl-6">
+                  <h2 className="text-4xl font-bold text-gray-900 dark:text-[var(--text)] font-display tracking-tight">
+                    {cat.name}
+                  </h2>
+                  {cat.description && (
+                    <p className="text-gray-500 dark:text-[var(--muted)] text-lg max-w-2xl">
+                      {cat.description}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+                  {catItems.map(item => (
+                    <FoodCard key={item._id} item={item} />
+                  ))}
+                </div>
+              </section>
+            )
+          })
+        )}
 
         {!isLoading && Array.isArray(items) && items.length === 0 && (
           <div className="text-center py-16 text-gray-500">

@@ -19,11 +19,13 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const hasCheckedAuthRef = useRef(false)
+  const isCheckingRef = useRef(false)
 
   // Check authentication status on mount
   const checkAuth = useCallback(async () => {
     // React 18 StrictMode mounts effects twice in development; guard to avoid duplicate calls.
-    if (hasCheckedAuthRef.current) return
+    if (hasCheckedAuthRef.current || isCheckingRef.current) return
+    isCheckingRef.current = true
     hasCheckedAuthRef.current = true
 
     const savedToken = localStorage.getItem('token')
@@ -65,6 +67,7 @@ export const AuthProvider = ({ children }) => {
             }
           }
           setLoading(false)
+          isCheckingRef.current = false
           return
         }
         
@@ -82,6 +85,7 @@ export const AuthProvider = ({ children }) => {
           }
           console.warn('Auth check rate-limited (429). Using cached session if available.')
           setLoading(false)
+          isCheckingRef.current = false
           return
         }
 
@@ -104,6 +108,7 @@ export const AuthProvider = ({ children }) => {
       }
     }
     setLoading(false)
+    isCheckingRef.current = false
   }, [])
 
   useEffect(() => {

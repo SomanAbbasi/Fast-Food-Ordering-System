@@ -133,8 +133,10 @@ const OrderTracking = () => {
   const { data: orderData, isLoading, error, isFetching } = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => orderService.getOrder(orderId),
-    refetchInterval: false,
-    refetchOnWindowFocus: true,
+    refetchInterval: 45000, // Poll every 45 seconds for status updates
+    refetchOnWindowFocus: false, // Disable to prevent duplicate calls on tab switch
+    staleTime: 20000, // Consider data fresh for 20 seconds
+    cacheTime: 5 * 60 * 1000, // Cache for 5 minutes
     retry: (failureCount, err) => {
       if (err?.response?.status === 429) return false
       return failureCount < 2

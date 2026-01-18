@@ -1,5 +1,4 @@
 import { Routes, Route } from 'react-router-dom'
-import { useEffect } from 'react'
 import { useAuth } from '@hooks/useAuth'
 import Layout from '@components/common/Layout'
 import ProtectedRoute from '@components/common/ProtectedRoute'
@@ -54,11 +53,8 @@ import NotFound from '@pages/NotFound'
 import ServerError from '@pages/ServerError'
 
 function App() {
-  const { checkAuth } = useAuth()
-
-  useEffect(() => {
-    checkAuth()
-  }, [checkAuth])
+  // Auth check is now handled in AuthProvider - no need to call it here
+  // This prevents duplicate API calls on mount
 
   return (
     <Routes>

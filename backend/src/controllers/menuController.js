@@ -73,10 +73,10 @@ const getFoodItems = async (req, res) => {
       isNewArrival,
       minPrice,
       maxPrice,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = 'category',
+      sortOrder = 'asc',
       page = 1,
-      limit = 12
+      limit = 1000
     } = req.query;
 
     // Build query
@@ -119,12 +119,18 @@ const getFoodItems = async (req, res) => {
 
     // Sort configuration
     const sortOptions = {};
-    const validSortFields = ['name', 'price', 'rating', 'createdAt', 'preparationTime'];
+    const validSortFields = ['name', 'price', 'rating', 'createdAt', 'preparationTime', 'category'];
     if (validSortFields.includes(sortBy)) {
-      sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
+      if (sortBy === 'category') {
+        // When sorting by category, also sort by name within each category
+        sortOptions['category'] = sortOrder === 'asc' ? 1 : -1;
+        sortOptions['name'] = 1;
+      } else {
+        sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
+      }
     } else {
       sortOptions.isDeal = -1;
-      sortOptions.createdAt = -1; // Default sort
+      sortOptions.name = 1; // Default sort by name
     }
 
     // Pagination

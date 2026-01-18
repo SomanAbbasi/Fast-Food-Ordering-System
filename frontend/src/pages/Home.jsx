@@ -16,8 +16,11 @@ import { useCart } from '@contexts/CartContext'
 const Home = () => {
   const { addToCart } = useCart()
   const dealsScrollRef = useRef(null)
+  const categoriesScrollRef = useRef(null)
   const [showLeftArrow, setShowLeftArrow] = useState(false)
   const [showRightArrow, setShowRightArrow] = useState(false)
+  const [showCategoriesLeftArrow, setShowCategoriesLeftArrow] = useState(false)
+  const [showCategoriesRightArrow, setShowCategoriesRightArrow] = useState(false)
 
   const handleAddToCart = (deal) => {
     addToCart({
@@ -44,6 +47,23 @@ const Home = () => {
     if (!container) return
     setShowLeftArrow(container.scrollLeft > 10)
     setShowRightArrow(container.scrollLeft < container.scrollWidth - container.clientWidth - 10)
+  }
+
+  const scrollCategories = (direction) => {
+    const container = categoriesScrollRef.current
+    if (!container) return
+    const scrollAmount = 300 // Scroll by 300px to show 2-3 categories
+    container.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth'
+    })
+  }
+
+  const updateCategoriesArrows = () => {
+    const container = categoriesScrollRef.current
+    if (!container) return
+    setShowCategoriesLeftArrow(container.scrollLeft > 10)
+    setShowCategoriesRightArrow(container.scrollLeft < container.scrollWidth - container.clientWidth - 10)
   }
 
   // Helper to safely extract items from various API response structures
@@ -90,6 +110,21 @@ const Home = () => {
   const approvedReviews = approvedReviewsData?.data?.reviews || []
 
   const categoriesList = useMemo(() => (Array.isArray(categories) ? categories : categories?.data || []), [categories])
+
+  // Use Effect for categories scroll after categoriesList is defined
+  useEffect(() => {
+    const container = categoriesScrollRef.current
+    if (!container) return
+    
+    updateCategoriesArrows()
+    container.addEventListener('scroll', updateCategoriesArrows)
+    window.addEventListener('resize', updateCategoriesArrows)
+    
+    return () => {
+      container.removeEventListener('scroll', updateCategoriesArrows)
+      window.removeEventListener('resize', updateCategoriesArrows)
+    }
+  }, [categoriesList])
 
   // Use backend-provided counts from /api/menu/categories (itemCount)
   const categoryCounts = useMemo(() => {
@@ -276,66 +311,88 @@ const Home = () => {
               `}</style>
             </div>
           ) : (
-            <div
-              ref={categoriesRef}
-              className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8 transition-all duration-700 ${
-                categoriesInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              }`}
-            >
-              {categoriesList.map((category) => {
-                const imgSrc = category?.image ? getImageUrl(category.image) : null
-                const count = categoryCounts?.[category._id]
+            <div className="relative">
+              {/* Left Arrow */}
+              {showCategoriesLeftArrow && (
+                <button
+                  onClick={() => scrollCategories('left')}
+                  className="absolute left-0 top-1/2 -translate-y-1/2 z-20 bg-white dark:bg-[var(--card)] p-3 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[var(--surface)] transition-all hover:scale-110 border border-gray-200 dark:border-[var(--border)]"
+                  aria-label="Scroll categories left"
+                >
+                  <ChevronLeft className="w-6 h-6 text-gray-900 dark:text-[var(--text)]" />
+                </button>
+              )}
 
-                return (
-                  <Link
-                    key={category._id}
-                    to={`/menu?category=${category._id}`}
-                    className="group flex flex-col items-center text-center"
-                    aria-label={`Open ${category.name} category`}
-                  >
-                    <div
-                      className="relative w-[88px] h-[88px] sm:w-[100px] sm:h-[100px] rounded-full bg-gray-50 dark:bg-[var(--surface)] border border-gray-100 dark:border-[var(--border)] shadow-soft flex items-center justify-center overflow-hidden transition-all duration-300 will-change-transform"
-                      style={{
-                        transformStyle: 'preserve-3d',
-                      }}
+              {/* Right Arrow */}
+              {showCategoriesRightArrow && (
+                <button
+                  onClick={() => scrollCategories('right')}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 z-20 bg-white dark:bg-[var(--card)] p-3 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[var(--surface)] transition-all hover:scale-110 border border-gray-200 dark:border-[var(--border)]"
+                  aria-label="Scroll categories right"
+                >
+                  <ChevronRight className="w-6 h-6 text-gray-900 dark:text-[var(--text)]" />
+                </button>
+              )}
+
+              {/* Categories Container */}
+              <div
+                ref={categoriesScrollRef}
+                className="flex gap-8 overflow-x-auto scrollbar-hide snap-x snap-mandatory scroll-smooth pb-4"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              >
+                {categoriesList.map((category) => {
+                  const imgSrc = category?.image ? getImageUrl(category.image) : null
+                  const count = categoryCounts?.[category._id]
+
+                  return (
+                    <Link
+                      key={category._id}
+                      to={`/menu?category=${category._id}`}
+                      className="group flex flex-col items-center text-center flex-shrink-0 snap-start"
+                      aria-label={`Open ${category.name} category`}
                     >
-                      {imgSrc ? (
-                        <img
-                          src={imgSrc}
-                          alt={category.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.08]"
-                          onError={(e) => {
-                            // Keep the circle filled even if path is wrong or file is missing
-                            e.currentTarget.onerror = null
-                            e.currentTarget.src = 'https://via.placeholder.com/200x200?text=Category'
-                          }}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-[var(--card)] text-gray-500 dark:text-[var(--muted)] text-sm font-semibold">
-                          {category?.name?.slice(0, 1) || 'C'}
+                      <div
+                        className="relative w-[120px] h-[120px] rounded-full bg-gray-50 dark:bg-[var(--surface)] border border-gray-100 dark:border-[var(--border)] shadow-soft flex items-center justify-center overflow-hidden transition-all duration-300 will-change-transform hover:scale-110 hover:shadow-lg"
+                        style={{
+                          transformStyle: 'preserve-3d',
+                        }}
+                      >
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={category.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.08]"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = 'https://via.placeholder.com/200x200?text=Category'
+                            }}
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-[var(--card)] text-gray-500 dark:text-[var(--muted)] text-lg font-semibold">
+                            {category?.name?.slice(0, 1) || 'C'}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 transition-transform duration-300 group-hover:-translate-y-0.5">
+                        <div className="text-base font-bold text-gray-900 dark:text-[var(--text)] font-display whitespace-nowrap">
+                          {category.name}
                         </div>
-                      )}
-
-                      <div className="pointer-events-none absolute" aria-hidden="true" />
-                    </div>
-
-                    <div
-                      className="mt-4 transition-transform duration-300 group-hover:-translate-y-0.5"
-                      style={{
-                        transform: 'perspective(800px)',
-                      }}
-                    >
-                      <div className="text-sm font-bold text-gray-900 dark:text-[var(--text)] font-display">
-                        {category.name}
+                        <div className="mt-1 text-sm text-gray-500 dark:text-[var(--muted)]">
+                          {typeof count === 'number' ? `${count} items` : 'Browse items'}
+                        </div>
                       </div>
-                      <div className="mt-1 text-xs text-gray-500 dark:text-[var(--muted)]">
-                        {typeof count === 'number' ? `${count} items` : 'Browse items'}
-                      </div>
-                    </div>
-                  </Link>
-                )
-              })}
+                    </Link>
+                  )
+                })}
+              </div>
+
+              <style>{`
+                .scrollbar-hide::-webkit-scrollbar {
+                  display: none;
+                }
+              `}</style>
             </div>
           )}
         </div>

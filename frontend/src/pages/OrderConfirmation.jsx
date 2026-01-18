@@ -37,7 +37,9 @@ const OrderConfirmation = () => {
     queryKey: ['order', orderId],
     queryFn: () => orderService.getOrder(orderId),
     retry: 1,
-    refetchInterval: 15000, // Poll gently for status updates (avoid unnecessary requests)
+    refetchInterval: 60000, // Poll every 60 seconds for status updates
+    staleTime: 30000, // Consider data fresh for 30 seconds
+    cacheTime: 5 * 60 * 1000, // Cache for 5 minutes
     refetchOnWindowFocus: false,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000),
   })

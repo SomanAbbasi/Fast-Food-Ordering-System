@@ -17,6 +17,8 @@ const AdminMenu = () => {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 12
 
   // Sync local search with global search if available
   useEffect(() => {
@@ -25,18 +27,26 @@ const AdminMenu = () => {
     }
   }, [globalSearch])
 
+  // Reset page when search or category changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, selectedCategory])
+
   // Fetch categories
   const { data: categories, isLoading: loadingCategories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => menuService.getCategories(),
   })
 
-  // Fetch menu items
+  // Fetch menu items with pagination
   const { data: menuData, isLoading, error, refetch } = useQuery({
-    queryKey: ['admin-menu-items', searchQuery, selectedCategory],
+    queryKey: ['admin-menu-items', searchQuery, selectedCategory, currentPage],
     queryFn: () => adminService.getAllFoodItems({
       search: searchQuery,
-      category: selectedCategory
+      // Only pass category if one is actually selected (not empty string)
+      ...(selectedCategory && selectedCategory.trim() !== '' && { category: selectedCategory }),
+      page: currentPage,
+      limit: itemsPerPage
     }),
   })
 
@@ -78,7 +88,13 @@ const AdminMenu = () => {
   }
 
   const items = menuData?.data?.items || []
+  const pagination = menuData?.data?.pagination || {}
   const categoriesList = Array.isArray(categories) ? categories : categories?.data || []
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   return (
     <div className="space-y-6">
@@ -118,7 +134,8 @@ const AdminMenu = () => {
 
       {/* Items Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {items.map(item => (
+        {items.length > 0 ? (
+          items.map(item => (
           <div
             key={item._id}
             className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-md transition-shadow"
@@ -199,8 +216,72 @@ const AdminMenu = () => {
               </div>
             </div>
           </div>
-        ))}
+        ))
+        ) : (
+          <div className="col-span-full text-center py-12">
+            <Package size={48} className="mx-auto text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No items found</h3>
+            <p className="text-gray-500 dark:text-gray-400">Try adjusting your search or filter criteria</p>
+          </div>
+        )}
       </div>
+
+      {/* Pagination Controls */}
+      {pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className="text-sm text-gray-600 dark:text-gray-400">
+            Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, pagination.totalItems)} of {pagination.totalItems} items
+          </div>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={!pagination.hasPrevPage}
+              variant="outline"
+              className="px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Previous
+            </Button>
+            <div className="flex gap-1">
+              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map(page => {
+                // Show first page, last page, current page, and pages around current
+                if (
+                  page === 1 ||
+                  page === pagination.totalPages ||
+                  (page >= currentPage - 1 && page <= currentPage + 1)
+                ) {
+                  return (
+                    <button
+                      key={page}
+                      onClick={() => handlePageChange(page)}
+                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        page === currentPage
+                          ? 'bg-primary-500 text-white'
+                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  )
+                } else if (
+                  page === currentPage - 2 ||
+                  page === currentPage + 2
+                ) {
+                  return <span key={page} className="px-2 py-2 text-gray-400">...</span>
+                }
+                return null
+              })}
+            </div>
+            <Button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={!pagination.hasNextPage}
+              variant="outline"
+              className="px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Item Modal */}
       <Modal

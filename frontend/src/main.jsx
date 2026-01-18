@@ -12,22 +12,33 @@ import './styles/globals.css'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Avoid infinite/extra traffic when the backend is rate-limiting.
+      // Aggressive caching and retry strategy to prevent 429 errors
       retry: (failureCount, error) => {
         const status = error?.response?.status
+        // Never retry 429 (rate limit) errors
         if (status === 429) return false
+        // Retry other errors once
         return failureCount < 1
       },
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      cacheTime: 10 * 60 * 1000, // 10 minutes
+      // Exponential backoff for retries
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+      refetchOnWindowFocus: false, // Disable refetch on window focus to prevent spam
+      refetchOnReconnect: false, // Disable refetch on reconnect
+      staleTime: 2 * 60 * 1000, // Consider data fresh for 2 minutes
+      cacheTime: 10 * 60 * 1000, // Keep cached data for 10 minutes
     },
   },
 })
 
+// Disable StrictMode in development to prevent double API calls
+// StrictMode intentionally double-invokes effects in dev mode to detect side effects
+// This causes rate limiting issues since auth checks happen twice on mount
+const AppWrapper = import.meta.env.DEV ? 
+  ({ children }) => <>{children}</> : 
+  React.StrictMode
+
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
+  <AppWrapper>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter
         future={{
@@ -97,5 +108,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         </ThemeProvider>
       </BrowserRouter>
     </QueryClientProvider>
-  </React.StrictMode>,
+  </AppWrapper>
 )

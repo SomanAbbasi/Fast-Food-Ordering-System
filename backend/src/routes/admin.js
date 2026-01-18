@@ -20,6 +20,9 @@ const {
   softDeleteOrder,
   restoreOrder,
   permanentlyDeleteOrder,
+  bulkDeleteOrders,
+  deleteAllTrash,
+  deleteOrdersByDate,
   getSettings,
   updateSettings,
   getNotificationCount
@@ -120,6 +123,11 @@ router.put('/orders/:id/status', orderStatusValidation, handleValidationErrors, 
 router.put('/orders/:id/delete', softDeleteOrder);
 router.put('/orders/:id/restore', restoreOrder);
 router.delete('/orders/:id/permanent', permanentlyDeleteOrder);
+
+// Bulk order management
+router.post('/orders/bulk-delete', bulkDeleteOrders);
+router.delete('/orders/trash/all', deleteAllTrash);
+router.delete('/orders/trash/by-date', deleteOrdersByDate);
 
 // Settings management
 router.get('/settings', getSettings);

@@ -72,13 +72,15 @@ const AdminLayout = () => {
   
   const location = useLocation()
 
-  // Poll notification count every 30 seconds (reduced from 10s to prevent rate limiting)
+  // Poll notification count every 60 seconds (optimized for heavy load)
   const { data: notificationData, refetch: refetchNotificationCount } = useQuery({
     queryKey: ['admin-notification-count'],
     queryFn: () => adminService.getNotificationCount(),
-    refetchInterval: 30000, // Poll every 30 seconds
+    refetchInterval: 60000, // Poll every 60 seconds (reduced API calls)
     refetchIntervalInBackground: true,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // Disable to prevent duplicate calls
+    staleTime: 30000, // Consider data fresh for 30 seconds
+    cacheTime: 5 * 60 * 1000, // Cache for 5 minutes
     retry: (failureCount, error) => {
       if (error?.response?.status === 429) return false
       return failureCount < 2

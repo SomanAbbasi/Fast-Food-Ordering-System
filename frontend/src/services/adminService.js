@@ -49,6 +49,26 @@ class AdminService {
     return response.data
   }
 
+  // Bulk delete orders
+  async bulkDeleteOrders(orderIds) {
+    const response = await api.post('/admin/orders/bulk-delete', { orderIds })
+    return response.data
+  }
+
+  // Delete all trash orders
+  async deleteAllTrash() {
+    const response = await api.delete('/admin/orders/trash/all')
+    return response.data
+  }
+
+  // Delete orders by date
+  async deleteOrdersByDate(date) {
+    const response = await api.delete('/admin/orders/trash/by-date', { 
+      params: { date } 
+    })
+    return response.data
+  }
+
   // Analytics
   async getSalesAnalytics(params = {}) {
     const response = await api.get('/admin/analytics/sales', { params })

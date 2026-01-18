@@ -380,7 +380,7 @@ const getUserOrders = async (req, res) => {
 // @access  Private/Admin
 const getAllOrders = async (req, res) => {
   try {
-    const { page = 1, limit = 20, status, dateFrom, dateTo, deleted, search } = req.query;
+    const { page = 1, limit = 20, status, dateFrom, dateTo, deleted, search, dateFilter } = req.query;
 
     // Build query
     let query = {};
@@ -396,6 +396,19 @@ const getAllOrders = async (req, res) => {
 
     if (status) {
       query.status = status;
+    }
+
+    // Date filter for trash section (filter by deletedAt date)
+    if (dateFilter && deleted === 'true') {
+      const filterDate = new Date(dateFilter);
+      filterDate.setHours(0, 0, 0, 0);
+      const endDate = new Date(dateFilter);
+      endDate.setHours(23, 59, 59, 999);
+      
+      query.deletedAt = {
+        $gte: filterDate,
+        $lte: endDate
+      };
     }
 
     if (dateFrom || dateTo) {
@@ -624,6 +637,104 @@ const permanentlyDeleteOrder = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error while permanently deleting order'
+    });
+  }
+};
+
+// @desc    Bulk delete orders
+// @route   POST /api/admin/orders/bulk-delete
+// @access  Private/Admin
+const bulkDeleteOrders = async (req, res) => {
+  try {
+    const { orderIds } = req.body;
+
+    if (!orderIds || !Array.isArray(orderIds) || orderIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an array of order IDs'
+      });
+    }
+
+    // Only delete orders that are already in trash
+    const result = await Order.deleteMany({
+      _id: { $in: orderIds },
+      isDeleted: true
+    });
+
+    res.json({
+      success: true,
+      message: `${result.deletedCount} order(s) permanently deleted`,
+      data: { deletedCount: result.deletedCount }
+    });
+  } catch (error) {
+    logger.error('Bulk delete orders error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while bulk deleting orders'
+    });
+  }
+};
+
+// @desc    Delete all trash orders
+// @route   DELETE /api/admin/orders/trash/all
+// @access  Private/Admin
+const deleteAllTrash = async (req, res) => {
+  try {
+    const result = await Order.deleteMany({ isDeleted: true });
+
+    res.json({
+      success: true,
+      message: `${result.deletedCount} order(s) permanently deleted from trash`,
+      data: { deletedCount: result.deletedCount }
+    });
+  } catch (error) {
+    logger.error('Delete all trash error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while deleting all trash orders'
+    });
+  }
+};
+
+// @desc    Delete orders by date
+// @route   DELETE /api/admin/orders/trash/by-date
+// @access  Private/Admin
+const deleteOrdersByDate = async (req, res) => {
+  try {
+    const { date } = req.query;
+
+    if (!date) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a date'
+      });
+    }
+
+    // Create date range for the entire day
+    const startDate = new Date(date);
+    startDate.setHours(0, 0, 0, 0);
+    
+    const endDate = new Date(date);
+    endDate.setHours(23, 59, 59, 999);
+
+    const result = await Order.deleteMany({
+      isDeleted: true,
+      deletedAt: {
+        $gte: startDate,
+        $lte: endDate
+      }
+    });
+
+    res.json({
+      success: true,
+      message: `${result.deletedCount} order(s) from ${date} permanently deleted`,
+      data: { deletedCount: result.deletedCount }
+    });
+  } catch (error) {
+    logger.error('Delete orders by date error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while deleting orders by date'
     });
   }
 };
@@ -946,7 +1057,7 @@ const deleteFoodItem = async (req, res) => {
 // @access  Private/Admin
 const getAllFoodItems = async (req, res) => {
   try {
-    const { search, category, page = 1, limit = 20 } = req.query;
+    const { search, category, page = 1, limit = 12 } = req.query;
 
     // Build query
     let query = {};
@@ -958,7 +1069,8 @@ const getAllFoodItems = async (req, res) => {
       ];
     }
     
-    if (category) {
+    // Only filter by category if a specific category is provided and it's not empty
+    if (category && category.trim() !== '') {
       query.category = category;
     }
 
@@ -967,23 +1079,57 @@ const getAllFoodItems = async (req, res) => {
     const limitNum = parseInt(limit);
     const skip = (pageNum - 1) * limitNum;
 
-    // Execute queries
-    const [items, total] = await Promise.all([
-      FoodItem.find(query)
-        .populate('category', 'name')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limitNum)
-        .select('-__v'),
-      FoodItem.countDocuments(query)
+    // Use aggregation to sort by category sortOrder
+    const itemsAggregation = await FoodItem.aggregate([
+      { $match: query },
+      {
+        $lookup: {
+          from: 'categories',
+          localField: 'category',
+          foreignField: '_id',
+          as: 'categoryData'
+        }
+      },
+      { $unwind: { path: '$categoryData', preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          categorySortOrder: { $ifNull: ['$categoryData.sortOrder', 999] },
+          categoryName: { $ifNull: ['$categoryData.name', 'Uncategorized'] }
+        }
+      },
+      { $sort: { categorySortOrder: 1, categoryName: 1, name: 1 } },
+      { $skip: skip },
+      { $limit: limitNum },
+      {
+        $project: {
+          name: 1,
+          description: 1,
+          basePrice: 1,
+          price: 1,
+          image: 1,
+          images: 1,
+          category: '$categoryData',
+          isAvailable: 1,
+          isVegetarian: 1,
+          isSpicy: 1,
+          isDeal: 1,
+          isNewArrival: 1,
+          prepTime: 1,
+          rating: 1,
+          reviewCount: 1,
+          createdAt: 1
+        }
+      }
     ]);
+
+    const total = await FoodItem.countDocuments(query);
 
     const totalPages = Math.ceil(total / limitNum);
 
     res.json({
       success: true,
       data: {
-        items,
+        items: itemsAggregation,
         pagination: {
           currentPage: pageNum,
           totalPages,
@@ -1105,6 +1251,9 @@ module.exports = {
   softDeleteOrder,
   restoreOrder,
   permanentlyDeleteOrder,
+  bulkDeleteOrders,
+  deleteAllTrash,
+  deleteOrdersByDate,
   getSettings,
   updateSettings,
   getNotificationCount

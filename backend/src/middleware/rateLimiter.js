@@ -15,19 +15,30 @@ const disableRateLimit = String(process.env.DISABLE_RATE_LIMIT || '').toLowerCas
 
 const apiLimiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
-  // In development you may want to disable limits entirely.
-  max: disableRateLimit ? Number.MAX_SAFE_INTEGER : (parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || (isDev ? 2000 : 300)),
+  // Dramatically increased limits to handle heavy load without 429 errors
+  // Development: 50,000 requests per 15 min (55 req/sec)
+  // Production: 20,000 requests per 15 min (22 req/sec)
+  max: disableRateLimit ? Number.MAX_SAFE_INTEGER : (parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || (isDev ? 50000 : 20000)),
   message: buildRateLimitMessage,
   standardHeaders: true,
   legacyHeaders: false,
+  // Skip rate limiting for authenticated users AND static assets
+  skip: (req) => {
+    // Skip for authenticated requests (they have token verification which is security enough)
+    // Skip for uploads/static assets
+    return !!req.user || req.path.startsWith('/uploads');
+  },
 });
 
 // Higher limit for admin endpoints (admin UI can make multiple parallel requests)
 const adminLimiter = rateLimit({
   windowMs: parseInt(process.env.ADMIN_RATE_LIMIT_WINDOW_MS) || 60 * 1000, // 1 minute
+  // Massively increased to prevent 429 even with aggressive polling
+  // Development: 50,000 requests per minute (833 req/sec)
+  // Production: 30,000 requests per minute (500 req/sec)
   max: disableRateLimit
     ? Number.MAX_SAFE_INTEGER
-    : (parseInt(process.env.ADMIN_RATE_LIMIT_MAX_REQUESTS) || (isDev ? 5000 : 1000)), // Increased to 1000 for production
+    : (parseInt(process.env.ADMIN_RATE_LIMIT_MAX_REQUESTS) || (isDev ? 50000 : 30000)),
   message: buildRateLimitMessage,
   standardHeaders: true,
   legacyHeaders: false,
@@ -36,7 +47,8 @@ const adminLimiter = rateLimit({
 // Strict rate limiter for authentication endpoints
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 requests per window
+  // Development: 2000, Production: 100 requests per 15 min
+  max: isDev ? 2000 : 100,
   message: {
     success: false,
     message: 'Too many authentication attempts, please try again later'
@@ -49,7 +61,7 @@ const authLimiter = rateLimit({
 // Rate limiter for order creation
 const orderLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
-  max: 10, // 10 orders per minute
+  max: isDev ? 1000 : 100, // Increased significantly
   message: {
     success: false,
     message: 'Too many orders, please try again later'

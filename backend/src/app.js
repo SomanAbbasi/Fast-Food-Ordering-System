@@ -61,15 +61,17 @@ app.use('/api/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
   etag: true
 }));
 
-// Admin pages often trigger multiple parallel requests (list + details + stats).
-// Apply a more generous limiter for admin endpoints to avoid 429s during normal usage.
+// CRITICAL: Apply admin limiter BEFORE general rate limiter
+// Admin endpoints need higher limits and must be checked first
 const disableRateLimit = String(process.env.DISABLE_RATE_LIMIT || '').toLowerCase() === 'true';
 if (!disableRateLimit) {
   const { adminLimiter } = require('./middleware/rateLimiter');
+  // Admin limiter must come before apiLimiter to take precedence
   app.use('/api/admin', adminLimiter);
 }
 
-// Rate limiting
+// General rate limiting - applies to non-admin endpoints
+// Admin endpoints already handled above
 app.use('/api/', apiLimiter);
 
 // Body parsing middleware

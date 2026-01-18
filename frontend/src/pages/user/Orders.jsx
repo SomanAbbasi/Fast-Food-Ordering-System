@@ -13,8 +13,10 @@ const UserOrders = () => {
   const { data: ordersData, isLoading, error } = useQuery({
     queryKey: ['my-orders'],
     queryFn: () => orderService.getMyOrders(),
-    refetchInterval: false,
-    refetchOnWindowFocus: false,
+    refetchInterval: 60000, // Poll every 60 seconds for updates
+    refetchOnWindowFocus: false, // Disable to prevent duplicate calls
+    staleTime: 30000, // Consider data fresh for 30 seconds
+    cacheTime: 5 * 60 * 1000, // Cache for 5 minutes
     retry: (failureCount, err) => {
       if (err?.response?.status === 429) return false
       return failureCount < 2
