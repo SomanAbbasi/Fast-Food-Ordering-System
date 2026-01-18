@@ -44,15 +44,25 @@ app.use(
 
 // ----------------------------
 // CORS configuration (auto)
-const allowedOrigins = [
-  process.env.NODE_ENV === 'production'
-    ? process.env.CORS_ORIGIN_PRODUCTION
-    : process.env.CORS_ORIGIN_LOCAL
-];
+// Support multiple origins by splitting comma-separated values
+const getOrigins = () => {
+  if (process.env.NODE_ENV === 'production') {
+    // Support multiple production origins (comma-separated)
+    return process.env.CORS_ORIGIN_PRODUCTION
+      ? process.env.CORS_ORIGIN_PRODUCTION.split(',').map(o => o.trim())
+      : [];
+  } else {
+    // Support multiple local origins (comma-separated)
+    return process.env.CORS_ORIGIN_LOCAL
+      ? process.env.CORS_ORIGIN_LOCAL.split(',').map(o => o.trim())
+      : ['http://localhost:5173'];
+  }
+};
+
+const allowedOrigins = getOrigins();
 
 console.log('Allowed Origins:', allowedOrigins);
-// CORS_ORIGIN_PRODUCTION=https://quickbites-ymjz.onrender.com
-// CORS_ORIGIN_LOCAL=http://localhost:5173
+console.log('NODE_ENV:', process.env.NODE_ENV)
 
 const corsOptions = {
   origin: function (origin, callback) {
