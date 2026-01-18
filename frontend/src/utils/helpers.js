@@ -236,6 +236,35 @@ export const removeFromStorage = (key) => {
   }
 }
 
+
+// Get image URL
+export const getImageUrl = (imagePath) => {
+  if (!imagePath) return 'https://via.placeholder.com/500x400?text=No+Image';
+  if (imagePath.startsWith('http')) return imagePath;
+
+  // Use the API_URL from environment or default to localhost
+  const API_URL =
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.MODE === 'development'
+      ? 'http://localhost:5000'
+      : 'https://fast-food-ordering-system-1.onrender.com');
+
+  // If imagePath already starts with /api/uploads, don't prepend it again
+  if (imagePath.startsWith('/api/uploads/')) {
+    return `${API_URL}${imagePath}`;
+  }
+
+  // If imagePath starts with /uploads/, adjust it
+  if (imagePath.startsWith('/uploads/')) {
+    return `${API_URL}/api${imagePath}`;
+  }
+
+  // Otherwise assume it's just the filename
+  return `${API_URL}/api/uploads/${imagePath}`;
+};
+
+
+/*
 // Get image URL
 export const getImageUrl = (imagePath) => {
   if (!imagePath) return 'https://via.placeholder.com/500x400?text=No+Image'
@@ -258,4 +287,4 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://fast-food-ordering-syst
 
   // Otherwise assume it's just the filename
   return `${API_URL}/api/uploads/${imagePath}`
-}
+} */

@@ -15,6 +15,51 @@ const logger = winston.createLogger({
 });
 
 if (process.env.NODE_ENV !== 'production') {
+  logger.add(new winston.transports.Console({ format: winston.format.simple() }));
+}
+
+const connectDB = async () => {
+  try {
+    // Pick DB based on environment
+    const uri =
+      process.env.NODE_ENV === 'production'
+        ? process.env.MONGODB_URI_PRODUCTION
+        : process.env.MONGODB_URI_LOCAL;
+
+    const conn = await mongoose.connect(uri, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true
+    });
+
+    logger.info(`MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    logger.error('Database connection error:', error);
+    process.exit(1);
+  }
+};
+
+module.exports = { connectDB, logger };
+
+
+
+/*
+const mongoose = require('mongoose');
+const winston = require('winston');
+
+const logger = winston.createLogger({
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.json()
+  ),
+  transports: [
+    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+    new winston.transports.File({ filename: 'logs/combined.log' })
+  ]
+});
+
+if (process.env.NODE_ENV !== 'production') {
   logger.add(new winston.transports.Console({
     format: winston.format.simple()
   }));
@@ -35,3 +80,5 @@ const connectDB = async () => {
 };
 
 module.exports = { connectDB, logger };
+
+*/
