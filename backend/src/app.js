@@ -44,11 +44,10 @@ app.use(
 
 // ----------------------------
 // CORS configuration (auto)
-const allowedOrigins = [
+const allowedOrigins =
   process.env.NODE_ENV === 'production'
-    ? process.env.CORS_ORIGIN_PRODUCTION
-    : process.env.CORS_ORIGIN_LOCAL
-];
+    ? [process.env.CORS_ORIGIN_PRODUCTION]
+    : [process.env.CORS_ORIGIN_LOCAL];
 
 const corsOptions = {
   origin: function (origin, callback) {
@@ -70,6 +69,7 @@ app.use(cors(corsOptions));
 
 // Handle preflight requests (OPTIONS)
 app.options('*', cors(corsOptions));
+
 
 
 // ----------------------------
