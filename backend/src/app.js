@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
-const path = require('path');
 const { logger } = require('./config/database');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const { sanitizeInput } = require('./middleware/validation');
@@ -67,17 +66,6 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-
-// ----------------------------
-// Static file serving
-// ----------------------------
-app.use(
-  '/api/uploads',
-  express.static(path.join(__dirname, '..', 'uploads'), {
-    maxAge: '1d',
-    etag: true,
-  })
-);
 
 // ----------------------------
 // Rate limiting
@@ -160,22 +148,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-// ----------------------------
-// Serve React App in Production
-// ----------------------------
-if (process.env.NODE_ENV === 'production') {
-  app.use(
-    express.static(path.join(__dirname, '..', '..', 'frontend', 'dist'))
-  );
-
-  app.get('*', (req, res) => {
-    res.sendFile(
-      path.join(__dirname, '..', '..', 'frontend', 'dist', 'index.html')
-    );
-  });
-}
-
 module.exports = app;
+
 
 
 

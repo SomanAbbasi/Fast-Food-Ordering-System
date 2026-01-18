@@ -237,31 +237,20 @@ export const removeFromStorage = (key) => {
 }
 
 
-// Get image URL
 export const getImageUrl = (imagePath) => {
-  if (!imagePath) return 'https://via.placeholder.com/500x400?text=No+Image';
-  if (imagePath.startsWith('http')) return imagePath;
+  if (!imagePath) return 'https://via.placeholder.com/500x400?text=No+Image'
+  if (imagePath.startsWith('http')) return imagePath
 
-  // Use the API_URL from environment or default to localhost
-  const API_URL =
-    import.meta.env.VITE_API_URL ||
-    (import.meta.env.MODE === 'development'
-      ? 'http://localhost:5000'
-      : 'https://fast-food-ordering-system-1.onrender.com');
+  const API_URL = import.meta.env.MODE === 'production'
+    ? 'https://fast-food-ordering-system-1.onrender.com'
+    : 'http://localhost:5000'
 
-  // If imagePath already starts with /api/uploads, don't prepend it again
-  if (imagePath.startsWith('/api/uploads/')) {
-    return `${API_URL}${imagePath}`;
-  }
+  if (imagePath.startsWith('/api/uploads/')) return `${API_URL}${imagePath}`
+  if (imagePath.startsWith('/uploads/')) return `${API_URL}/api${imagePath}`
 
-  // If imagePath starts with /uploads/, adjust it
-  if (imagePath.startsWith('/uploads/')) {
-    return `${API_URL}/api${imagePath}`;
-  }
+  return `${API_URL}/api/uploads/${imagePath}`
+}
 
-  // Otherwise assume it's just the filename
-  return `${API_URL}/api/uploads/${imagePath}`;
-};
 
 
 /*
