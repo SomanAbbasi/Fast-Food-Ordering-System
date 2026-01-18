@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState, useEffect } from 'react'
 import { BarChart3 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { adminService } from '@services/adminService'
@@ -78,6 +78,18 @@ const AdminAnalytics = () => {
   const presetRange = useMemo(() => buildPresetRange(preset === 'today' ? 'today' : preset), [preset])
   const [customFrom, setCustomFrom] = useState(presetRange.from)
   const [customTo, setCustomTo] = useState(presetRange.to)
+
+  // Detect dark mode
+  const [isDarkMode, setIsDarkMode] = useState(false)
+  useEffect(() => {
+    const checkDarkMode = () => {
+      setIsDarkMode(document.documentElement.classList.contains('dark'))
+    }
+    checkDarkMode()
+    const observer = new MutationObserver(checkDarkMode)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
 
   const effectiveRange = useMemo(() => {
     if (preset !== 'custom') return presetRange
@@ -366,10 +378,13 @@ const AdminAnalytics = () => {
             <div className="mt-6 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={ratingBreakdown} margin={{ top: 10, right: 10, bottom: 0, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="rating" />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDarkMode ? '#334155' : '#e5e7eb'} />
+                  <XAxis dataKey="rating" stroke={isDarkMode ? '#94a3b8' : '#4b5563'} />
+                  <YAxis allowDecimals={false} stroke={isDarkMode ? '#94a3b8' : '#4b5563'} />
+                  <Tooltip 
+                    content={<CryptoSafeTooltip bucket="day" valueKey="count" valueFormatter={(v) => Number(v).toLocaleString()} />} 
+                    cursor={{ fill: isDarkMode ? 'rgba(51, 65, 85, 0.3)' : 'rgba(0, 0, 0, 0.05)' }}
+                  />
                   <Bar dataKey="count" fill="#F59E0B" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -384,10 +399,13 @@ const AdminAnalytics = () => {
             <div className="mt-6 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={reviewsSeries} margin={{ top: 10, right: 10, bottom: 0, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="label" tickFormatter={(v) => formatXAxisLabel(v, reviewBucket)} minTickGap={18} />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDarkMode ? '#334155' : '#e5e7eb'} />
+                  <XAxis dataKey="label" tickFormatter={(v) => formatXAxisLabel(v, reviewBucket)} minTickGap={18} stroke={isDarkMode ? '#94a3b8' : '#4b5563'} />
+                  <YAxis allowDecimals={false} stroke={isDarkMode ? '#94a3b8' : '#4b5563'} />
+                  <Tooltip 
+                    content={<CryptoSafeTooltip bucket={reviewBucket} valueKey="count" valueFormatter={(v) => Number(v).toLocaleString()} />} 
+                    cursor={{ stroke: isDarkMode ? '#64748b' : '#d1d5db', strokeWidth: 2 }}
+                  />
                   <Line type="monotone" dataKey="count" stroke="#0EA5E9" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
