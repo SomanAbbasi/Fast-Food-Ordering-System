@@ -242,8 +242,10 @@ export const getImageUrl = (imagePath) => {
   if (imagePath.startsWith('http')) return imagePath
   
   // Use the API_URL from environment or default
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
-  
+ // const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'https://fast-food-ordering-system-1.onrender.com'
+
+
   // If imagePath already starts with /api/uploads, don't prepend it again
   if (imagePath.startsWith('/api/uploads/')) {
     return `${API_URL}${imagePath}`
