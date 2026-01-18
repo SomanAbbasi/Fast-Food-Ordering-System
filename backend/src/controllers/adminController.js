@@ -5,6 +5,7 @@ const Order = require('../models/Order');
 const Payment = require('../models/Payment');
 const Settings = require('../models/Settings');
 const { logger } = require('../config/database');
+const mongoose = require('mongoose');
 
 // @desc    Get admin dashboard statistics
 // @route   GET /api/admin/dashboard
@@ -1071,7 +1072,9 @@ const getAllFoodItems = async (req, res) => {
     
     // Only filter by category if a specific category is provided and it's not empty
     if (category && category.trim() !== '') {
-      query.category = category;
+      if (mongoose.Types.ObjectId.isValid(category)) {
+        query.category = new mongoose.Types.ObjectId(category);
+      }
     }
 
     // Pagination
