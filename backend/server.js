@@ -4,7 +4,7 @@ const { connectDB, logger } = require('./src/config/database');
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (err) => {
-  logger.error('UNCAUGHT EXCEPTION! 💥 Shutting down...');
+  logger.error('UNCAUGHT EXCEPTION!  Shutting down...');
   // Log full stack/details (winston Console transport is enabled in development)
   logger.error(err);
   process.exit(1);
@@ -21,7 +21,7 @@ const server = app.listen(PORT, () => {
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err) => {
-  logger.error('UNHANDLED REJECTION! 💥 Shutting down...');
+  logger.error('UNHANDLED REJECTION!  Shutting down...');
   logger.error(err.name, err.message);
   server.close(() => {
     process.exit(1);
