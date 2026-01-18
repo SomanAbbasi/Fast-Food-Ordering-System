@@ -236,44 +236,45 @@ export const removeFromStorage = (key) => {
   }
 }
 
-
+/**
+ * Get image URL
+ * Converts relative image paths to absolute URLs using the centralized API config
+ * 
+ * @param {string} imagePath - The image path (relative or absolute)
+ * @returns {string} The complete image URL
+ * 
+ * @example
+ * getImageUrl('burger.jpg') // => 'http://localhost:5000/api/uploads/burger.jpg'
+ * getImageUrl('/api/uploads/burger.jpg') // => 'http://localhost:5000/api/uploads/burger.jpg'
+ * getImageUrl('https://cdn.example.com/image.jpg') // => 'https://cdn.example.com/image.jpg'
+ */
 export const getImageUrl = (imagePath) => {
-  if (!imagePath) return 'https://via.placeholder.com/500x400?text=No+Image'
-  if (imagePath.startsWith('http')) return imagePath
-
-  const API_URL = import.meta.env.MODE === 'production'
-    ? 'https://fast-food-ordering-system-1.onrender.com'
-    : 'http://localhost:5000'
-
-  if (imagePath.startsWith('/api/uploads/')) return `${API_URL}${imagePath}`
-  if (imagePath.startsWith('/uploads/')) return `${API_URL}/api${imagePath}`
-
-  return `${API_URL}/api/uploads/${imagePath}`
-}
-
-
-
-/*
-// Get image URL
-export const getImageUrl = (imagePath) => {
-  if (!imagePath) return 'https://via.placeholder.com/500x400?text=No+Image'
-  if (imagePath.startsWith('http')) return imagePath
+  // Return placeholder if no image path provided
+  if (!imagePath) {
+    return 'https://via.placeholder.com/500x400?text=No+Image'
+  }
   
-  // Use the API_URL from environment or default
- // const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
-const API_URL = import.meta.env.VITE_API_URL || 'https://fast-food-ordering-system-1.onrender.com'
+  // Return as-is if already a complete URL
+  if (imagePath.startsWith('http')) {
+    return imagePath
+  }
 
+  // Import API_BASE_URL from centralized config
+  // This automatically uses the correct URL based on environment
+  // Note: We import it dynamically to ensure it's available
+  const API_URL = import.meta.env.MODE === 'production'
+    ? import.meta.env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
+    : import.meta.env.VITE_API_URL_LOCAL || 'http://localhost:5000'
 
-  // If imagePath already starts with /api/uploads, don't prepend it again
+  // Handle different image path formats
   if (imagePath.startsWith('/api/uploads/')) {
     return `${API_URL}${imagePath}`
   }
   
-  // If imagePath starts with /uploads/, adjust it
   if (imagePath.startsWith('/uploads/')) {
     return `${API_URL}/api${imagePath}`
   }
 
-  // Otherwise assume it's just the filename
+  // Default: assume it's just a filename
   return `${API_URL}/api/uploads/${imagePath}`
-} */
+}

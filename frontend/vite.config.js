@@ -3,13 +3,30 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
-// https://vitejs.dev/config/
+/**
+ * Vite Configuration
+ * 
+ * Features:
+ * - Path aliases for cleaner imports
+ * - Development server with proxy to backend API
+ * - Production build optimizations
+ * - Automatic environment variable loading
+ * 
+ * @see https://vitejs.dev/config/
+ */
 export default defineConfig(({ mode }) => {
   // Load environment variables based on mode (development / production)
   const env = loadEnv(mode, process.cwd(), '')
+  
+  // Determine the backend API URL based on mode
+  const apiUrl = mode === 'production'
+    ? env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
+    : env.VITE_API_URL_LOCAL || 'http://localhost:5000'
 
   return {
     plugins: [react()],
+    
+    // Path aliases for cleaner imports
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
@@ -20,22 +37,31 @@ export default defineConfig(({ mode }) => {
         '@utils': path.resolve(__dirname, './src/utils'),
         '@contexts': path.resolve(__dirname, './src/contexts'),
         '@styles': path.resolve(__dirname, './src/styles'),
+        '@config': path.resolve(__dirname, './src/config'),
       },
     },
+    
+    // Development server configuration
     server: {
       port: 5173,
+      // Proxy API requests to backend during development
+      // This avoids CORS issues when testing locally
       proxy: {
         '/api': {
-          target: env.VITE_API_URL || 'http://localhost:5000', // dynamic based on env
+          target: apiUrl,
           changeOrigin: true,
+          secure: false, // Allow self-signed certificates in development
         },
       },
     },
+    
+    // Production build configuration
     build: {
       outDir: 'dist',
-      sourcemap: true,
+      sourcemap: true, // Enable source maps for debugging
       rollupOptions: {
         output: {
+          // Code splitting for better performance
           manualChunks: {
             vendor: ['react', 'react-dom', 'react-router-dom'],
             ui: ['lucide-react', 'react-hot-toast'],
@@ -45,48 +71,3 @@ export default defineConfig(({ mode }) => {
     },
   }
 })
-
-
-/*
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import path from 'path'
-
-// https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@components': path.resolve(__dirname, './src/components'),
-      '@pages': path.resolve(__dirname, './src/pages'),
-      '@hooks': path.resolve(__dirname, './src/hooks'),
-      '@services': path.resolve(__dirname, './src/services'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@contexts': path.resolve(__dirname, './src/contexts'),
-      '@styles': path.resolve(__dirname, './src/styles'),
-    },
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-    },
-  },
-  build: {
-    outDir: 'dist',
-    sourcemap: true,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          ui: ['lucide-react', 'react-hot-toast'],
-        },
-      },
-    },
-  },
-})
-*/
