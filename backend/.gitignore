@@ -15,8 +15,8 @@ yarn-error.log*
 dist/
 build/
 
-# Uploads
-uploads/
+# Uploads (now tracked in Git for deployment)
+# uploads/
 !uploads/.gitkeep
 
 # Logs

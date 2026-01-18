@@ -249,9 +249,9 @@ export const removeFromStorage = (key) => {
  * getImageUrl('https://cdn.example.com/image.jpg') // => 'https://cdn.example.com/image.jpg'
  */
 export const getImageUrl = (imagePath) => {
-  // Return placeholder if no image path provided
+  // Return inline SVG placeholder if no image path provided
   if (!imagePath) {
-    return 'https://via.placeholder.com/500x400?text=No+Image'
+    return 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="400"%3E%3Crect fill="%23ddd" width="500" height="400"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="30" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
   }
   
   // Return as-is if already a complete URL
@@ -259,22 +259,23 @@ export const getImageUrl = (imagePath) => {
     return imagePath
   }
 
-  // Import API_BASE_URL from centralized config
-  // This automatically uses the correct URL based on environment
-  // Note: We import it dynamically to ensure it's available
+  // Get API URL based on environment
   const API_URL = import.meta.env.MODE === 'production'
     ? import.meta.env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
     : import.meta.env.VITE_API_URL_LOCAL || 'http://localhost:5000'
 
   // Handle different image path formats
+  // Case 1: Already has /api/uploads/ prefix
   if (imagePath.startsWith('/api/uploads/')) {
     return `${API_URL}${imagePath}`
   }
   
+  // Case 2: Has /uploads/ prefix (from deals)
   if (imagePath.startsWith('/uploads/')) {
     return `${API_URL}/api${imagePath}`
   }
 
-  // Default: assume it's just a filename
+  // Case 3: Just a filename (from food items)
+  // Default: assume it's just a filename that needs /api/uploads/ prefix
   return `${API_URL}/api/uploads/${imagePath}`
 }
