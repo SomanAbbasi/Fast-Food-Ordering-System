@@ -20,13 +20,15 @@ if (process.env.NODE_ENV !== 'production') {
 
 const connectDB = async () => {
   try {
-    // Pick DB based on environment
-    const uri =
+    // Automatically pick DB based on environment
+    const mongoUri =
       process.env.NODE_ENV === 'production'
         ? process.env.MONGODB_URI_PRODUCTION
         : process.env.MONGODB_URI_LOCAL;
 
-    const conn = await mongoose.connect(uri, {
+    if (!mongoUri) throw new Error('MongoDB connection string missing.');
+
+    const conn = await mongoose.connect(mongoUri, {
       useNewUrlParser: true,
       useUnifiedTopology: true
     });
@@ -39,6 +41,7 @@ const connectDB = async () => {
 };
 
 module.exports = { connectDB, logger };
+
 
 
 

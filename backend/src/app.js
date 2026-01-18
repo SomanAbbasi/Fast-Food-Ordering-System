@@ -54,10 +54,12 @@ const allowedOrigins = [
 const corsOptions = {
   origin: function (origin, callback) {
     if (!origin) return callback(null, true); // allow Postman / server requests
-    if (allowedOrigins.indexOf(origin) === -1) {
-      return callback(new Error('Not allowed by CORS'), false);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    } else {
+      console.warn(`Blocked by CORS: ${origin}`);
+      return callback(new Error('Not allowed by CORS'));
     }
-    return callback(null, true);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -137,7 +139,6 @@ app.use('/api/*', (req, res) => {
 app.use((err, req, res, next) => {
   logger.error('Unhandled error:', err);
 
-  // Handle Multer file errors
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({
       success: false,
@@ -175,6 +176,7 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 module.exports = app;
+
 
 
 /*
