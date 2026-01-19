@@ -1,6 +1,8 @@
 # Fast Food Restaurant Website
 
 A complete, production-ready full-stack web application for a fast food restaurant with user ordering system, admin panel, and modern responsive design.
+# For Live Preview
+https://quickbites-ymjz.onrender.com
 
 ## 🚀 Features
 
