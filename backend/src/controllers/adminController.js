@@ -5,6 +5,7 @@ const Order = require('../models/Order');
 const Payment = require('../models/Payment');
 const Settings = require('../models/Settings');
 const { logger } = require('../config/database');
+const { uploadImageFile, safeUnlink, isCloudinaryConfigured } = require('../utils/cloudinaryUpload');
 const mongoose = require('mongoose');
 
 // @desc    Get admin dashboard statistics
@@ -345,6 +346,7 @@ const getUserOrders = async (req, res) => {
     const orders = await Order.find({ user: userId })
       .sort({ createdAt: -1 })
       .populate('items.foodItem', 'name image basePrice')
+      .populate('items.deal', 'title image discountedPrice')
       .select('-__v');
 
     // Calculate stats
@@ -461,6 +463,7 @@ const getAllOrders = async (req, res) => {
       Order.find(query)
         .populate('user', 'name email phone')
         .populate('items.foodItem', 'name image')
+        .populate('items.deal', 'title image discountedPrice')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum)
@@ -501,6 +504,7 @@ const getOrderById = async (req, res) => {
     const order = await Order.findById(req.params.id)
       .populate('user', 'name email phone')
       .populate('items.foodItem', 'name basePrice image category')
+      .populate('items.deal', 'title image discountedPrice')
       .populate('payment');
 
     if (!order) {
@@ -809,7 +813,15 @@ const updateOrderStatus = async (req, res) => {
 const createCategory = async (req, res) => {
   try {
     const { name, description, sortOrder } = req.body;
-    const image = req.file ? req.file.filename : null;
+    let image = null;
+    if (req.file) {
+      if (isCloudinaryConfigured()) {
+        image = await uploadImageFile(req.file.path, { folder: 'fast-food/categories' });
+        await safeUnlink(req.file.path);
+      } else {
+        image = req.file.filename;
+      }
+    }
 
     const category = await Category.create({
       name,
@@ -847,7 +859,12 @@ const updateCategory = async (req, res) => {
     const updateData = { name, description, isActive, sortOrder };
 
     if (req.file) {
-      updateData.image = req.file.filename;
+      if (isCloudinaryConfigured()) {
+        updateData.image = await uploadImageFile(req.file.path, { folder: 'fast-food/categories' });
+        await safeUnlink(req.file.path);
+      } else {
+        updateData.image = req.file.filename;
+      }
     }
 
     const category = await Category.findByIdAndUpdate(
@@ -943,7 +960,12 @@ const createFoodItem = async (req, res) => {
 
     if (req.files && req.files.length > 0) {
       // Model expects single 'image' string, take the first one
-      foodItemData.image = req.files[0].filename;
+      if (isCloudinaryConfigured()) {
+        foodItemData.image = await uploadImageFile(req.files[0].path, { folder: 'fast-food/food-items' });
+        await safeUnlink(req.files[0].path);
+      } else {
+        foodItemData.image = req.files[0].filename;
+      }
     } else {
       delete foodItemData.image; 
     }
@@ -991,7 +1013,12 @@ const updateFoodItem = async (req, res) => {
     }
 
     if (req.files && req.files.length > 0) {
-        foodItemData.image = req.files[0].filename;
+        if (isCloudinaryConfigured()) {
+          foodItemData.image = await uploadImageFile(req.files[0].path, { folder: 'fast-food/food-items' });
+          await safeUnlink(req.files[0].path);
+        } else {
+          foodItemData.image = req.files[0].filename;
+        }
     }
     delete foodItemData.images;
 

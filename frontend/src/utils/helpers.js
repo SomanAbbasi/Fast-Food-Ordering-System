@@ -1,5 +1,7 @@
 // Centralized currency formatter (PKR)
 // Output format: "Rs 1,980"
+import { API_BASE_URL } from '../config/api'
+
 export const formatPrice = (value) => {
   const amount = Number(value || 0)
   const formatted = new Intl.NumberFormat('en-PK', {
@@ -259,10 +261,8 @@ export const getImageUrl = (imagePath) => {
     return imagePath
   }
 
-  // Get API URL based on environment
-  const API_URL = import.meta.env.MODE === 'production'
-    ? import.meta.env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
-    : import.meta.env.VITE_API_URL_LOCAL || 'http://localhost:5000'
+  // Env-only API base URL (no hardcoded fallbacks)
+  const API_URL = API_BASE_URL
 
   // Handle different image path formats
   // Case 1: Already has /api/uploads/ prefix

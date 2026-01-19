@@ -476,10 +476,10 @@ const UserDetails = () => {
                       <div key={index} className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-14 h-14 rounded-lg bg-gray-200 dark:bg-gray-700 overflow-hidden flex items-center justify-center relative">
-                            {item.foodItem?.image ? (
+                            {(item.foodItem?.image || item.deal?.image) ? (
                               <img
-                                src={getImageUrl(item.foodItem.image)}
-                                alt={item.foodItem?.name || 'Food item'}
+                                src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                                alt={item.foodItem?.name || item.deal?.title || 'Item'}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
                                   e.target.onerror = null
@@ -488,13 +488,13 @@ const UserDetails = () => {
                                 }}
                               />
                             ) : null}
-                            <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-gray-200 dark:bg-gray-700 ${item.foodItem?.image ? 'hidden' : ''}`}>
+                            <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-gray-200 dark:bg-gray-700 ${(item.foodItem?.image || item.deal?.image) ? 'hidden' : ''}`}>
                               <Package className="w-6 h-6 text-gray-400" />
                             </div>
                           </div>
                           <div>
                             <div className="font-medium text-gray-900 dark:text-white text-sm">
-                              {item.foodItem?.name || 'Unknown Item'}
+                              {item.foodItem?.name || item.deal?.title || 'Unknown Item'}
                             </div>
                             <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                               Qty: {item.quantity} × {formatPrice(item.price)}

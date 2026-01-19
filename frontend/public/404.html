@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Not Found</title>
+    <script>
+      // SPA fallback for static hosts that don't support rewrite rules.
+      // When a deep link like /login is refreshed, the host may return 404.
+      // This page captures the intended URL, redirects to / (index.html),
+      // and the app restores the URL from sessionStorage on boot.
+      (function () {
+        try {
+          var intended = window.location.pathname + window.location.search + window.location.hash;
+          sessionStorage.setItem('spa_redirect', intended);
+        } catch (e) {
+          // ignore
+        }
+        window.location.replace('/');
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>Not Found</noscript>
+  </body>
+</html>

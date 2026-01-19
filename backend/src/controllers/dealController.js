@@ -1,5 +1,6 @@
 const Deal = require('../models/Deal');
 const { logger } = require('../config/database');
+const { uploadImageFile, safeUnlink, isCloudinaryConfigured } = require('../utils/cloudinaryUpload');
 
 // @desc    Get all active deals
 // @route   GET /api/deals
@@ -51,7 +52,12 @@ const createDeal = async (req, res) => {
   try {
     // Handle image upload
     if (req.file) {
-      req.body.image = `/uploads/${req.file.filename}`;
+      if (isCloudinaryConfigured()) {
+        req.body.image = await uploadImageFile(req.file.path, { folder: 'fast-food/deals' });
+        await safeUnlink(req.file.path);
+      } else {
+        req.body.image = `/uploads/${req.file.filename}`;
+      }
     }
 
     const deal = await Deal.create(req.body);
@@ -76,7 +82,12 @@ const updateDeal = async (req, res) => {
   try {
     // Handle image upload
     if (req.file) {
-      req.body.image = `/uploads/${req.file.filename}`;
+      if (isCloudinaryConfigured()) {
+        req.body.image = await uploadImageFile(req.file.path, { folder: 'fast-food/deals' });
+        await safeUnlink(req.file.path);
+      } else {
+        req.body.image = `/uploads/${req.file.filename}`;
+      }
     }
 
     const deal = await Deal.findByIdAndUpdate(req.params.id, req.body, {

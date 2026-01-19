@@ -243,10 +243,10 @@ const AdminOrderDetails = () => {
             <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {order.items?.map((item, index) => (
                 <div key={index} className="p-6 flex items-start gap-4">
-                  {(item.foodItem?.image || item.foodItem?.images?.[0]) ? (
+                  {(item.foodItem?.image || item.foodItem?.images?.[0] || item.deal?.image) ? (
                     <img
-                        src={getImageUrl(item.foodItem?.image || item.foodItem?.images?.[0])}
-                        alt={item.foodItem?.name}
+                        src={getImageUrl(item.foodItem?.image || item.foodItem?.images?.[0] || item.deal?.image)}
+                        alt={item.foodItem?.name || item.deal?.title || 'Item'}
                         className="w-20 h-20 object-cover rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0"
                         onError={(e) => {
                           e.target.onerror = null
@@ -263,7 +263,7 @@ const AdminOrderDetails = () => {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-gray-900 dark:text-white">{item.foodItem?.name || 'Unknown Item'}</h3>
+                    <h3 className="font-medium text-gray-900 dark:text-white">{item.foodItem?.name || item.deal?.title || 'Unknown Item'}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                       Quantity: {item.quantity} × {formatPrice(((item.subtotal || 0) / item.quantity))}
                     </p>
@@ -305,7 +305,7 @@ const AdminOrderDetails = () => {
                       )}
                       
                       {/* Drinks */}
-                      {item.selectedDrinks && Object.entries(item.selectedDrinks).length > 0 && (
+                      {item.selectedDrinks && item.foodItem && Object.entries(item.selectedDrinks).length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {Object.entries(item.selectedDrinks).map(([drinkName, qty], idx) => {
                             const drinkPrice = item.foodItem?.options?.drinks?.find(d => d.name === drinkName)?.price || 0

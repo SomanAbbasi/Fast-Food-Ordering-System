@@ -69,6 +69,21 @@ npm run build
 dist
 ```
 
+#### 4. SPA Reload Fix (Important)
+If you refresh a client route like `/login` or `/admin`, a static host can return **Not Found** unless it rewrites all paths to `index.html`.
+
+In your Render **Frontend (Static Site)** dashboard:
+
+- Go to **Redirects/Rewrites**
+- Add a **Rewrite** rule:
+   - **Source:** `/*`
+   - **Destination:** `/index.html`
+   - **Status:** `200`
+
+This ensures deep links always load the React app.
+
+Note: The repo also includes a `public/404.html` SPA fallback (copied into `dist/404.html`) to reduce the chance of blank/Not Found pages if rewrites are missing.
+
 ---
 
 ## 🔄 How It Works
