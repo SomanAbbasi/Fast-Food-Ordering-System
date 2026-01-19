@@ -230,10 +230,10 @@ const OrderConfirmation = () => {
                 {order.items?.map((item) => (
                   <div key={item._id} className="relative group">
                     <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 flex items-center justify-center">
-                      {item.foodItem?.image ? (
+                      {(item.foodItem?.image || item.deal?.image) ? (
                         <img
-                          src={getImageUrl(item.foodItem.image)}
-                          alt={item.foodItem?.name || 'Food item'}
+                          src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                          alt={item.foodItem?.name || item.deal?.title || 'Item'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             e.target.onerror = null

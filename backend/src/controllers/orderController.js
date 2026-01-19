@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const FoodItem = require('../models/FoodItem');
+const Deal = require('../models/Deal');
 const Payment = require('../models/Payment');
 const Counter = require('../models/Counter');
 const Settings = require('../models/Settings');
@@ -37,18 +38,34 @@ const createOrder = async (req, res) => {
       });
     }
 
-    // Get food items and validate availability
-    const foodItemIds = items.map(item => item.foodItem);
-    const foodItems = await FoodItem.find({ 
-      _id: { $in: foodItemIds }
+    // Normalize items to support both FoodItem and Deal
+    const normalizedItems = items.map(item => {
+      const itemType = item.itemType || (item.deal ? 'deal' : 'food');
+      return { ...item, itemType };
     });
 
-    logger.info('Found food items:', {
-      requested: foodItemIds.length,
-      found: foodItems.length
+    const foodItemIds = normalizedItems
+      .filter(item => item.itemType === 'food')
+      .map(item => item.foodItem);
+    const dealIds = normalizedItems
+      .filter(item => item.itemType === 'deal')
+      .map(item => item.deal);
+
+    const [foodItems, deals] = await Promise.all([
+      foodItemIds.length
+        ? FoodItem.find({ _id: { $in: foodItemIds } })
+        : Promise.resolve([]),
+      dealIds.length
+        ? Deal.find({ _id: { $in: dealIds }, isActive: true })
+        : Promise.resolve([])
+    ]);
+
+    logger.info('Found order entities:', {
+      food: { requested: foodItemIds.length, found: foodItems.length },
+      deals: { requested: dealIds.length, found: deals.length }
     });
 
-    if (foodItems.length !== items.length) {
+    if (foodItems.length !== foodItemIds.length || deals.length !== dealIds.length) {
       return res.status(400).json({
         success: false,
         message: 'Some items are not available'
@@ -57,20 +74,54 @@ const createOrder = async (req, res) => {
 
     // Calculate totals and prepare order items
     let totalAmount = 0;
-    const orderItems = items.map(item => {
+    const orderItems = normalizedItems.map(item => {
+      // If unitPrice is provided from frontend, prefer it.
+      let unitPriceWithOptions;
+
+      if (item.itemType === 'deal') {
+        const deal = deals.find(d => d._id.toString() === item.deal);
+
+        if (!deal) {
+          logger.error('Deal not found:', { dealId: item.deal });
+          throw new Error(`Deal ${item.deal} not found`);
+        }
+
+        unitPriceWithOptions = (item.unitPrice && item.unitPrice > 0)
+          ? Number(item.unitPrice)
+          : Number(deal.discountedPrice || 0);
+
+        const subtotal = unitPriceWithOptions * item.quantity;
+
+        if (isNaN(subtotal) || subtotal < 0) {
+          logger.error('Invalid subtotal calculated for deal:', {
+            deal: deal.title,
+            unitPriceWithOptions,
+            quantity: item.quantity,
+            subtotal
+          });
+          throw new Error(`Invalid price calculation for ${deal.title}`);
+        }
+
+        totalAmount += subtotal;
+
+        return {
+          itemType: 'deal',
+          deal: item.deal,
+          quantity: item.quantity,
+          price: unitPriceWithOptions,
+          instructions: item.instructions || '',
+          subtotal: Number(subtotal.toFixed(2))
+        };
+      }
+
       const foodItem = foodItems.find(fi => fi._id.toString() === item.foodItem);
-      
+
       if (!foodItem) {
         logger.error('Food item not found:', { foodItemId: item.foodItem });
         throw new Error(`Food item ${item.foodItem} not found`);
       }
-      
-      // If unitPrice is provided from frontend (already includes options), use it
-      // Otherwise, calculate from basePrice + options
-      let unitPriceWithOptions;
-      
+
       if (item.unitPrice && item.unitPrice > 0) {
-        // Frontend already calculated the price with options
         unitPriceWithOptions = Number(item.unitPrice);
         logger.info('Using unitPrice from frontend:', {
           itemId: item.foodItem,
@@ -79,22 +130,20 @@ const createOrder = async (req, res) => {
           quantity: item.quantity
         });
       } else {
-        // Calculate from scratch (fallback for old orders or direct API calls)
         let itemUnitPrice = foodItem.basePrice || foodItem.price || 0;
         let optionsTotal = 0;
-        
+
         logger.info('Calculating price from basePrice + options:', {
           itemId: item.foodItem,
           foodItemName: foodItem.name,
           basePrice: foodItem.basePrice,
           quantity: item.quantity
         });
-        
-        // Handle new options structure
+
         if (item.selectedSize && item.selectedSize.price) {
           optionsTotal += Number(item.selectedSize.price);
         }
-        
+
         if (item.selectedRadio && typeof item.selectedRadio === 'object') {
           Object.values(item.selectedRadio).forEach(choice => {
             if (choice && choice.price) {
@@ -102,7 +151,7 @@ const createOrder = async (req, res) => {
             }
           });
         }
-        
+
         if (item.selectedAddons && Array.isArray(item.selectedAddons)) {
           item.selectedAddons.forEach(addon => {
             if (addon && addon.price) {
@@ -110,7 +159,7 @@ const createOrder = async (req, res) => {
             }
           });
         }
-        
+
         if (item.selectedDrinks && typeof item.selectedDrinks === 'object') {
           Object.entries(item.selectedDrinks).forEach(([drinkName, qty]) => {
             const drink = foodItem.options?.drinks?.find(d => d.name === drinkName);
@@ -119,42 +168,40 @@ const createOrder = async (req, res) => {
             }
           });
         }
-        
-        // Legacy format support
+
         if (item.selectedOptions && Array.isArray(item.selectedOptions)) {
           item.selectedOptions.forEach(opt => {
             optionsTotal += Number(opt.price || 0) * Number(opt.quantity || 1);
           });
         }
-        
+
         unitPriceWithOptions = itemUnitPrice + optionsTotal;
       }
-      
+
       const subtotal = unitPriceWithOptions * item.quantity;
-      
+
       logger.info('Final calculation for item:', {
         unitPriceWithOptions,
         quantity: item.quantity,
         subtotal
       });
-      
+
       if (isNaN(subtotal) || subtotal < 0) {
         logger.error('Invalid subtotal calculated:', {
           foodItem: foodItem.name,
-          itemUnitPrice,
-          optionsTotal,
           quantity: item.quantity,
           subtotal
         });
         throw new Error(`Invalid price calculation for ${foodItem.name}`);
       }
-      
+
       totalAmount += subtotal;
 
       return {
+        itemType: 'food',
         foodItem: item.foodItem,
         quantity: item.quantity,
-        price: unitPriceWithOptions, // Store the full unit price (not just base)
+        price: unitPriceWithOptions,
         selectedSize: item.selectedSize || null,
         selectedRadio: item.selectedRadio || null,
         selectedAddons: item.selectedAddons || [],
@@ -235,6 +282,7 @@ const createOrder = async (req, res) => {
     const populatedOrder = await Order.findById(order._id)
       .populate('user', 'name email phone')
       .populate('items.foodItem', 'name image basePrice')
+      .populate('items.deal', 'title image discountedPrice')
       .populate('payment', 'amount method status');
 
     res.status(201).json({
@@ -283,6 +331,7 @@ const getMyOrders = async (req, res) => {
     const [orders, total] = await Promise.all([
       Order.find(query)
         .populate('items.foodItem', 'name image basePrice category')
+        .populate('items.deal', 'title image discountedPrice')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum)
@@ -323,6 +372,7 @@ const getOrder = async (req, res) => {
     const order = await Order.findById(req.params.id)
       .populate('user', 'name email phone')
       .populate('items.foodItem', 'name image description basePrice ingredients allergens category')
+      .populate('items.deal', 'title image discountedPrice')
       .populate({
         path: 'payment',
         model: 'Payment',
@@ -431,6 +481,7 @@ const trackOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
       .populate('items.foodItem', 'name image')
+      .populate('items.deal', 'title image')
       .select('orderNumber status estimatedDeliveryTime deliveredAt createdAt items timeline');
 
     if (!order) {

@@ -26,7 +26,14 @@ const getApiBaseUrl = () => {
     : import.meta.env.VITE_API_URL_LOCAL
   
   // Fallback to default local URL if environment variables are not set
-  return apiUrl || 'http://localhost:5000'
+  // WHY: No hardcoded URLs. If this is missing, we want a loud failure
+  // so dev/prod are configured identically via environment variables.
+  if (!apiUrl) {
+    throw new Error(
+      'Missing API base URL. Set VITE_API_URL_LOCAL (dev) and VITE_API_URL_PRODUCTION (prod).'
+    )
+  }
+  return apiUrl
 }
 
 /**

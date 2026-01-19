@@ -12,10 +12,24 @@ const orderSchema = new mongoose.Schema({
     required: [true, 'User is required']
   },
   items: [{
+    itemType: {
+      type: String,
+      enum: ['food', 'deal'],
+      default: 'food'
+    },
     foodItem: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'FoodItem',
-      required: [true, 'Food item is required']
+      required: function() {
+        return this.itemType === 'food';
+      }
+    },
+    deal: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Deal',
+      required: function() {
+        return this.itemType === 'deal';
+      }
     },
     quantity: {
       type: Number,

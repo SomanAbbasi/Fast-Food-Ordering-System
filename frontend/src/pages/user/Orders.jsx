@@ -85,6 +85,21 @@ const UserOrders = () => {
     order.items.forEach(item => {
       if (item.foodItem) {
         addToCart(item.foodItem, item.quantity)
+        return
+      }
+
+      if (item.deal) {
+        addToCart(
+          {
+            _id: item.deal._id,
+            name: item.deal.title,
+            price: item.price,
+            unitPrice: item.price,
+            image: item.deal.image,
+            isDeal: true,
+          },
+          item.quantity
+        )
       }
     })
     navigate('/cart')
@@ -185,10 +200,10 @@ const UserOrders = () => {
                 {order.items.slice(0, 2).map((item) => (
                   <div key={item._id} className="flex items-center gap-4 p-3 rounded-xl bg-[var(--surface)]/50 border border-[var(--border)]/50 transition-colors hover:bg-[var(--surface)]">
                     <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative shadow-sm border border-[var(--border)]">
-                      {item.foodItem?.image ? (
+                      {(item.foodItem?.image || item.deal?.image) ? (
                         <img
-                          src={getImageUrl(item.foodItem.image)}
-                          alt={item.foodItem?.name || 'Food item'}
+                          src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                          alt={item.foodItem?.name || item.deal?.title || 'Item'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             e.target.onerror = null
@@ -197,12 +212,12 @@ const UserOrders = () => {
                           }}
                         />
                       ) : null}
-                      <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--surface)] ${item.foodItem?.image ? 'hidden' : ''}`}>
+                      <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--surface)] ${(item.foodItem?.image || item.deal?.image) ? 'hidden' : ''}`}>
                         <Package className="w-6 h-6 text-gray-400 opacity-50" />
                       </div>
                     </div>
                     <div className="flex-grow min-w-0">
-                      <h4 className="font-medium text-[var(--text)] truncate">{item.foodItem?.name}</h4>
+                      <h4 className="font-medium text-[var(--text)] truncate">{item.foodItem?.name || item.deal?.title || 'Unknown Item'}</h4>
                       <p className="text-sm text-[var(--muted)] mt-0.5">
                         {item.quantity} × {formatPrice(item.price)}
                       </p>

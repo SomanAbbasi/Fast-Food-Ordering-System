@@ -88,14 +88,31 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // Handle 401 Unauthorized - redirect to login
-    // Avoid redirect loops: only redirect once per page load
+    // Handle 401 Unauthorized
+    // WHY: Using window.location.href triggers a *full page reload*.
+    // On static hosts (Render), /login is a client route, and a hard reload can 404
+    // unless rewrites are configured. We prefer client-side navigation.
+    // Avoid redirect loops: only redirect once per page load.
     if (status === 401 && !window.__didAuthRedirect) {
       window.__didAuthRedirect = true
+
+      // Clear any cached auth artifacts (legacy + current keys)
       localStorage.removeItem('userToken')
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+
+      // Preserve current location for post-login redirect
+      try {
+        const currentPath = window.location.pathname + window.location.search
+        sessionStorage.setItem('postLoginRedirect', currentPath)
+      } catch {
+        // ignore storage issues
+      }
+
+      // Client-side navigation without hitting the server /login path.
+      // React Router listens for popstate; dispatch it to ensure route updates.
+      window.history.pushState({}, '', '/login')
+      window.dispatchEvent(new PopStateEvent('popstate'))
     }
 
     // Handle 403 Forbidden - redirect to home

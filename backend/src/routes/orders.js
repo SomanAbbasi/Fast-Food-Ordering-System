@@ -9,19 +9,32 @@ const {
 } = require('../controllers/orderController');
 const { protect } = require('../middleware/auth');
 const { orderLimiter } = require('../middleware/rateLimiter');
-const { handleValidationErrors } = require('../middleware/validation');
 const { body } = require('express-validator');
+const { handleValidationErrors } = require('../middleware/validation');
 
-// Validation rules
 const createOrderValidation = [
   body('items')
     .isArray({ min: 1 })
     .withMessage('Order must contain at least one item'),
+
+  // Support both FoodItem and Deal items.
+  body('items.*').custom((value) => {
+    const hasFoodItem = Boolean(value?.foodItem);
+    const hasDeal = Boolean(value?.deal);
+    if (hasFoodItem === hasDeal) {
+      throw new Error('Each item must include exactly one of foodItem or deal');
+    }
+    return true;
+  }),
   body('items.*.foodItem')
-    .notEmpty()
-    .withMessage('Food item ID is required')
+    .optional()
     .isMongoId()
     .withMessage('Invalid food item ID'),
+  body('items.*.deal')
+    .optional()
+    .isMongoId()
+    .withMessage('Invalid deal ID'),
+
   body('items.*.quantity')
     .isInt({ min: 1 })
     .withMessage('Quantity must be at least 1'),

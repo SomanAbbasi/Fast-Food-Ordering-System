@@ -142,16 +142,20 @@ const Checkout = () => {
         // Backend sets `user`, calculates `price/subtotal/totalAmount` server-side.
         // For validation debugging, we keep payload strictly to what the backend route validates.
         items: cart.items.map(item => {
-          const foodItemId = String(item.foodId || item._id)
+          // WHY: Deals have their own MongoDB collection (`Deal`) and IDs.
+          // If we send a deal _id as `foodItem`, the backend will look it up in `FoodItem`
+          // and return 400 "Some items are not available".
+          const isDeal = Boolean(item.isDeal)
+          const mongoId = String(item.foodId || item._id)
           
           // Validate MongoDB ObjectId format (24 hex characters)
-          if (!foodItemId || !/^[a-f\d]{24}$/i.test(foodItemId)) {
-            console.error('[Checkout] Invalid food item ID:', { item, foodItemId })
+          if (!mongoId || !/^[a-f\d]{24}$/i.test(mongoId)) {
+            console.error('[Checkout] Invalid item ID:', { item, mongoId, isDeal })
             throw new Error(`Invalid item ID for ${item.name}. Please remove and re-add this item to your cart.`)
           }
           
           return {
-            foodItem: foodItemId,
+            ...(isDeal ? { deal: mongoId, itemType: 'deal' } : { foodItem: mongoId, itemType: 'food' }),
             quantity: Number(item.quantity),
             // Include selected options for admin to see
             selectedSize: item.options?.selectedSize || item.selectedSize || null,

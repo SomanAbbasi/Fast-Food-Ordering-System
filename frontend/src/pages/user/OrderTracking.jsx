@@ -175,6 +175,21 @@ const OrderTracking = () => {
     order.items.forEach((item) => {
       if (item.foodItem) {
         addToCart(item.foodItem, item.quantity)
+        return
+      }
+
+      if (item.deal) {
+        addToCart(
+          {
+            _id: item.deal._id,
+            name: item.deal.title,
+            price: item.price,
+            unitPrice: item.price,
+            image: item.deal.image,
+            isDeal: true,
+          },
+          item.quantity
+        )
       }
     })
     navigate('/cart')
@@ -263,10 +278,10 @@ const OrderTracking = () => {
           {order?.items?.map((item) => (
             <div key={item._id} className="flex items-center space-x-4 p-4 bg-[var(--surface)] rounded-xl border border-[var(--border)]">
               <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative border border-[var(--border)]">
-                {item.foodItem?.image ? (
+                {(item.foodItem?.image || item.deal?.image) ? (
                   <img
-                    src={getImageUrl(item.foodItem.image)}
-                    alt={item.foodItem?.name || 'Food item'}
+                    src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                    alt={item.foodItem?.name || item.deal?.title || 'Item'}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.target.onerror = null
@@ -275,20 +290,20 @@ const OrderTracking = () => {
                     }}
                   />
                 ) : null}
-                <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--bg)] ${item.foodItem?.image ? 'hidden' : ''}`}>
+                <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--bg)] ${(item.foodItem?.image || item.deal?.image) ? 'hidden' : ''}`}>
                   <Package className="w-6 h-6 text-gray-400 opacity-50" />
                 </div>
               </div>
               <div className="flex-grow">
-                <h4 className="font-medium text-[var(--text)]">{item.foodItem?.name}</h4>
+                <h4 className="font-medium text-[var(--text)]">{item.foodItem?.name || item.deal?.title || 'Unknown Item'}</h4>
                 <p className="text-sm text-[var(--muted)]">
-                  {item.foodItem?.description}
+                  {item.foodItem?.description || ''}
                 </p>
               </div>
               <div className="text-right">
                 <p className="font-medium text-[var(--text)]">{formatPrice(item.price)}</p>
                 <p className="text-sm text-[var(--muted)]">Qty: {item.quantity}</p>
-                {order.status === 'delivered' && (
+                {order.status === 'delivered' && item.foodItem && (
                   <Button 
                     size="sm" 
                     variant="outline"

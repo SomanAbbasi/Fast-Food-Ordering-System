@@ -42,6 +42,7 @@ import AdminReviews from '@pages/admin/Reviews'
 import AdminAnalytics from '@pages/admin/Analytics'
 import AdminSettings from '@pages/admin/Settings'
 import AdminFeaturedItems from '@pages/admin/FeaturedItems'
+import AdminNotFound from '@pages/admin/NotFound'
 
 // Cart and checkout
 import Cart from '@pages/Cart'
@@ -118,6 +119,8 @@ function App() {
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="analytics" element={<AdminAnalytics />} />
         <Route path="settings" element={<AdminSettings />} />
+        {/* WHY: /admin/* needs its own 404. Without this, unknown admin URLs render an empty Outlet (looks like a blank page). */}
+        <Route path="*" element={<AdminNotFound />} />
       </Route>
     </Routes>
   )

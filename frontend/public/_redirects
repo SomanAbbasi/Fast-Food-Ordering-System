@@ -1,0 +1,4 @@
+# Render/Netlify-style SPA rewrite
+# WHY: Directly visiting /login (or any client route) must serve index.html
+#      so React Router can render the page instead of the host returning 404.
+/*  /index.html  200
