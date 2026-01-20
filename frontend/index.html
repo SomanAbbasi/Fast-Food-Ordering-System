@@ -1,41 +1,141 @@
 <!DOCTYPE html>
 <html lang="en" class="light">
   <head>
+   
     <meta charset="UTF-8" />
-    <!-- Vite serves /public at the root -->
-    <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Best fast food restaurant - Order delicious burgers, pizzas, and more online!" />
-    <meta name="keywords" content="fast food, restaurant, burgers, pizza, online ordering, food delivery" />
-    <meta name="author" content="Fast Food Restaurant" />
-    <meta property="og:title" content="Fast Food Restaurant - Delicious Food Delivered" />
-    <meta property="og:description" content="Order the best fast food online - burgers, pizzas, fries, and more!" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://yourdomain.com" />
-    <title>Fast Food Restaurant - Delicious Food Delivered</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <!-- ===============================
+         TITLE 
+    ================================ -->
+    <title>Quick Bites | Fast Food Ordering Website - Burgers, Pizza & Fries</title>
+
+    <!-- ===============================
+         SEO META
+    ================================ -->
+    <meta
+      name="description"
+      content="Quick Bites is a premium fast food ordering website by Soman Abbasi. Order burgers, pizza, fries, and snacks online with fast delivery."
+    />
+
+    <meta
+      name="keywords"
+      content="quick bites, quickbites, quick bite, quickbyte, quickbytes, quick-bites, fast food website, online food ordering, burgers pizza fries, fast food delivery"
+    />
+
+    <meta name="author" content="Soman Abbasi" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://quickbites-ymjz.onrender.com/" />
+
+    <!-- ===============================
+         FAVICONS
+    ================================ -->
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/icon-128.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="shortcut icon" href="/icon-32.png" />
+
+    <!-- ===============================
+         BRAND COLOR
+    ================================ -->
+    <meta name="theme-color" content="#8C1D18" />
+
+    <!-- ===============================
+         OPEN GRAPH (FACEBOOK, GOOGLE)
+    ================================ -->
+    <meta property="og:title" content="Quick Bites | Fast Food Ordering Website" />
+    <meta
+      property="og:description"
+      content="Order burgers, pizza, fries & snacks online from Quick Bites. Premium fast food platform by Soman Abbasi."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://quickbites-ymjz.onrender.com/" />
+    <meta
+      property="og:image"
+      content="https://quickbites-ymjz.onrender.com/icon-512.png"
+    />
+
+    <!-- ===============================
+         TWITTER / X
+    ================================ -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Quick Bites | Fast Food Ordering" />
+    <meta
+      name="twitter:description"
+      content="Fast & premium food ordering platform. Burgers, pizza & fries."
+    />
+    <meta
+      name="twitter:image"
+      content="https://quickbites-ymjz.onrender.com/icon-512.png"
+    />
+
+    <!-- ===============================
+         STRUCTURED DATA (JSON-LD)
+    ================================ -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Quick Bites",
+        "url": "https://quickbites-ymjz.onrender.com/",
+        "author": {
+          "@type": "Person",
+          "name": "Soman Abbasi"
+        },
+        "servesCuisine": ["Fast Food", "Burgers", "Pizza", "Fries"],
+        "image": "https://quickbites-ymjz.onrender.com/icon-512.png"
+      }
+    </script>
+
+    <!-- ===============================
+         FONTS
+    ================================ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ===============================
+         SPA ROUTE FIX
+    ================================ -->
     <script>
-      // If the user hit a deep link refresh (e.g. /login) and the host served 404.html,
-      // that page stores the intended route in sessionStorage. Restore it here before
-      // the React app mounts so React Router sees the correct URL.
       (function () {
         try {
-          var redirect = sessionStorage.getItem('spa_redirect');
+          const redirect = sessionStorage.getItem("spa_redirect");
           if (redirect) {
-            sessionStorage.removeItem('spa_redirect');
-            window.history.replaceState(null, '', redirect);
+            sessionStorage.removeItem("spa_redirect");
+            history.replaceState(null, "", redirect);
           }
-        } catch (e) {
-          // ignore
-        }
+        } catch {}
       })();
     </script>
   </head>
+
   <body>
-    <div id="root" style="padding: 10px;"></div>
+    <!-- ===============================
+         SEO FALLBACK CONTENT (IMPORTANT)
+    ================================ -->
+    <noscript>
+      <h1>Quick Bites - Fast Food Ordering Website</h1>
+      <p>
+        Quick Bites is a premium fast food ordering platform by Soman Abbasi.
+        Order burgers, pizza, fries, and snacks online with fast delivery.
+      </p>
+      <p>
+        People search for QuickBites, Quick Bite, QuickByte, QuickBytes and fast
+        food ordering websites.
+      </p>
+    </noscript>
+
+    <div id="root"></div>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
