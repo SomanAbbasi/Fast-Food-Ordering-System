@@ -22,7 +22,7 @@ const NotFound = () => {
           </Link>
         </div>
 
-        <div className="mt-8 text-6xl">🍔</div>
+       
       </div>
     </div>
   )
