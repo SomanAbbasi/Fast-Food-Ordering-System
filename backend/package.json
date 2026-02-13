@@ -4,7 +4,7 @@
   "description": "Fast Food Restaurant Backend API",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "npm start",
     "dev": "nodemon server.js",
     "test": "jest",
     "seed": "node src/utils/seedData.js",
