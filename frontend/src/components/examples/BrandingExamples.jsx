@@ -33,8 +33,8 @@ export const BasicWebsiteHeader = () => {
             <a href="/about" className="text-[var(--text)] hover:text-[var(--accent)] transition-colors">
               About
             </a>
-            <a href="/contact" className="text-[var(--text)] hover:text-[var(--accent)] transition-colors">
-              Contact
+            <a href="/about#visit-us" className="text-[var(--text)] hover:text-[var(--accent)] transition-colors">
+              Visit
             </a>
           </nav>
 
@@ -116,7 +116,7 @@ export const FooterWithLogo = () => {
             <ul className="space-y-2 text-sm text-gray-400">
               <li><a href="/menu" className="hover:text-white transition-colors">Menu</a></li>
               <li><a href="/about" className="hover:text-white transition-colors">About Us</a></li>
-              <li><a href="/contact" className="hover:text-white transition-colors">Contact</a></li>
+              <li><a href="/about#visit-us" className="hover:text-white transition-colors">Visit Us</a></li>
               <li><a href="/careers" className="hover:text-white transition-colors">Careers</a></li>
             </ul>
           </div>

@@ -32,7 +32,6 @@ const Header = () => {
     { name: 'Home', href: '/' },
     { name: 'Menu', href: '/menu' },
     { name: 'About', href: '/about' },
-    { name: 'Contact', href: '/contact' },
   ]
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/')
