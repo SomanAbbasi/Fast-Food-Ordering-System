@@ -25,6 +25,41 @@ const Menu = () => {
   const [viewingItem, setViewingItem] = useState(null)
   const [showViewModal, setShowViewModal] = useState(false)
 
+  const parsePrice = (value) => {
+    const numeric = Number(value)
+    return Number.isFinite(numeric) ? numeric : 0
+  }
+
+  const getDefaultItemPrice = (item) => {
+    if (!item) return 0
+
+    const sizePrice = item?.options?.sizes?.find((size) => size && typeof size.price !== 'undefined')
+    if (sizePrice) {
+      return parsePrice(sizePrice.price)
+    }
+
+    if (typeof item?.basePrice !== 'undefined') {
+      return parsePrice(item.basePrice)
+    }
+
+    if (typeof item?.price !== 'undefined') {
+      return parsePrice(item.price)
+    }
+
+    return 0
+  }
+
+  const handleFeaturedAddToCart = (item) => {
+    if (!item) return
+    const resolvedPrice = getDefaultItemPrice(item)
+    addToCart({
+      ...item,
+      price: resolvedPrice,
+      basePrice: typeof item.basePrice !== 'undefined' ? parsePrice(item.basePrice) : resolvedPrice,
+      finalPrice: resolvedPrice,
+    })
+  }
+
   // Fetch featured items for slider
   const { data: featuredData } = useQuery({
     queryKey: ['featured-items'],
@@ -282,88 +317,82 @@ const Menu = () => {
           {featuredItems.length > 0 ? (
             <div className="relative rounded-[2rem] overflow-hidden shadow-2xl bg-white/5 dark:bg-black/20 backdrop-blur-sm border border-white/20 dark:border-[color:var(--border)]">
               <div className="relative h-[280px] md:h-[420px] lg:h-[500px]">
-                {featuredItems.map((item, index) => (
-                  <div
-                    key={item._id}
-                    className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                      index === activeSlide ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  >
-                    <img
-                      src={getImageUrl(item.image || item.images?.[0], {
-                        width: 1600,
-                        height: 900,
-                        crop: 'fill',
-                        gravity: 'auto',
-                        quality: 'auto:eco',
-                        flags: ['progressive'],
-                      })}
-                      alt={item.featuredTitle || item.name}
-                      loading={index === activeSlide ? 'eager' : 'lazy'}
-                      decoding="async"
-                      fetchPriority={index === activeSlide ? 'high' : 'auto'}
-                      sizes="100vw"
-                      className="w-full h-full object-cover object-center"
-                      style={{ objectPosition: 'center' }}
-                      onError={(e) => {
-                        e.target.onerror = null
-                        e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="600"%3E%3Crect fill="%23ddd" width="800" height="600"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="40" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
-                      }}
-                    />
+                {featuredItems.map((item, index) => {
+                  const defaultPrice = getDefaultItemPrice(item)
+                  return (
+                    <div
+                      key={item._id}
+                      className={`absolute inset-0 transition-opacity duration-700 ease-out ${
+                        index === activeSlide ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    >
+                      <img
+                        src={getImageUrl(item.image || item.images?.[0], {
+                          width: 1600,
+                          height: 900,
+                          crop: 'fill',
+                          gravity: 'auto',
+                          quality: 'auto:eco',
+                          flags: ['progressive'],
+                        })}
+                        alt={item.featuredTitle || item.name}
+                        loading={index === activeSlide ? 'eager' : 'lazy'}
+                        decoding="async"
+                        fetchPriority={index === activeSlide ? 'high' : 'auto'}
+                        sizes="100vw"
+                        className="w-full h-full object-cover object-center"
+                        style={{ objectPosition: 'center' }}
+                        onError={(e) => {
+                          e.target.onerror = null
+                          e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="600"%3E%3Crect fill="%23ddd" width="800" height="600"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="40" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
+                        }}
+                      />
 
-                    <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent dark:from-black/98 dark:via-black/85" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent dark:from-black/98 dark:via-black/85" />
 
-                    <div className="absolute inset-y-0 left-0 flex items-center w-full">
-                      <div className="px-6 md:px-12 lg:px-16 max-w-3xl space-y-3 md:space-y-5">
-                        <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-white drop-shadow-2xl">
-                          {item.featuredTitle || item.name}
-                        </h1>
-                        <p className="text-base md:text-lg lg:text-xl text-gray-100 dark:text-gray-200 font-normal leading-relaxed max-w-xl">
-                          {item.featuredSubtitle || item.description}
-                        </p>
-                        {item.featuredAccent && (
-                          <div className="flex items-center gap-2 text-xs md:text-sm">
-                            <div className="w-1 h-8 bg-gradient-to-b from-[var(--accent)] to-[var(--accent2)] rounded-full"></div>
-                            <p className="font-semibold tracking-wide text-gray-200 dark:text-gray-300 uppercase">
-                              {item.featuredAccent}
-                            </p>
+                      <div className="absolute inset-y-0 left-0 flex items-center w-full">
+                        <div className="px-6 md:px-12 lg:px-16 max-w-3xl space-y-3 md:space-y-5">
+                          <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-white drop-shadow-2xl">
+                            {item.featuredTitle || item.name}
+                          </h1>
+                          <p className="text-base md:text-lg lg:text-xl text-gray-100 dark:text-gray-200 font-normal leading-relaxed max-w-xl">
+                            {item.featuredSubtitle || item.description}
+                          </p>
+                          {item.featuredAccent && (
+                            <div className="flex items-center gap-2 text-xs md:text-sm">
+                              <div className="w-1 h-8 bg-gradient-to-b from-[var(--accent)] to-[var(--accent2)] rounded-full"></div>
+                              <p className="font-semibold tracking-wide text-gray-200 dark:text-gray-300 uppercase">
+                                {item.featuredAccent}
+                              </p>
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center gap-3 md:gap-4 pt-2">
+                            <button 
+                              onClick={() => handleFeaturedAddToCart(item)}
+                              className="group relative px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white font-bold text-sm md:text-base shadow-xl shadow-[var(--accent-glow)] hover:shadow-2xl hover:shadow-[var(--accent-glow)] hover:scale-105 transition-all duration-300 border border-white/20"
+                            >
+                              <span className="flex items-center gap-2">
+                                Order Now
+                                <span className="text-white/90">•</span>
+                                {formatPrice(defaultPrice)}
+                              </span>
+                            </button>
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setViewingItem(item)
+                                setShowViewModal(true)
+                              }}
+                              className="px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-white/10 dark:bg-white/5 backdrop-blur-md text-white font-semibold text-sm md:text-base border-2 border-white/30 dark:border-white/20 hover:bg-white/20 dark:hover:bg-white/10 hover:border-white/50 dark:hover:border-white/30 transition-all duration-300"
+                            >
+                              View Details
+                            </button>
                           </div>
-                        )}
-                        <div className="flex flex-wrap items-center gap-3 md:gap-4 pt-2">
-                          <button 
-                            onClick={() => addToCart(featuredItems[activeSlide])}
-                            className="group relative px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white font-bold text-sm md:text-base shadow-xl shadow-[var(--accent-glow)] hover:shadow-2xl hover:shadow-[var(--accent-glow)] hover:scale-105 transition-all duration-300 border border-white/20"
-                          >
-                            <span className="flex items-center gap-2">
-                              Order Now
-                              <span className="text-white/90">•</span>
-                              {(() => {
-                                 let displayPrice = item.basePrice ?? item.price ?? 0;
-                                 if (item.options?.sizes?.length > 0) {
-                                     const firstSize = item.options.sizes[0];
-                                     if (firstSize && typeof firstSize.price === 'number') {
-                                         displayPrice = firstSize.price;
-                                     }
-                                 }
-                                 return formatPrice(displayPrice);
-                              })()}
-                            </span>
-                          </button>
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setViewingItem(featuredItems[activeSlide])
-                              setShowViewModal(true)
-                            }}
-                            className="px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-white/10 dark:bg-white/5 backdrop-blur-md text-white font-semibold text-sm md:text-base border-2 border-white/30 dark:border-white/20 hover:bg-white/20 dark:hover:bg-white/10 hover:border-white/50 dark:hover:border-white/30 transition-all duration-300"
-                          >
-                            View Details
-                          </button>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
                 
                 {/* Navigation Arrows */}
                 {featuredItems.length > 1 && (
@@ -392,8 +421,8 @@ const Menu = () => {
                       type="button"
                       onClick={() => goToSlide(index)}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        index === activeSlide 
-                          ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] w-10 shadow-lg shadow-[var(--accent-glow)]' 
+                        index === activeSlide
+                          ? 'bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] w-10 shadow-lg shadow-[var(--accent-glow)]'
                           : 'bg-white/40 dark:bg-white/20 w-4 hover:bg-white/60 dark:hover:bg-white/30 hover:w-6'
                       }`}
                       aria-label={item.featuredTitle || item.name}

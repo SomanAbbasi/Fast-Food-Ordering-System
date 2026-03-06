@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminService } from '@services/adminService'
 import {
   Users,
@@ -11,6 +12,7 @@ import {
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import { Skeleton } from '@components/ui/Skeleton'
 import { getImageUrl, formatPrice } from '@utils/helpers'
+import { Link } from 'react-router-dom'
 
 const Wave = ({ className }) => (
   <svg
@@ -37,11 +39,16 @@ const Wave = ({ className }) => (
 )
 
 const AdminDashboard = () => {
+  const queryClient = useQueryClient()
+
   const { data: stats, isLoading, error, refetch } = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: () => adminService.getDashboardStats(),
+    staleTime: 2 * 60 * 1000,
+    cacheTime: 5 * 60 * 1000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
+    placeholderData: () => queryClient.getQueryData(['admin-dashboard']) || undefined,
     retry: (failureCount, error) => {
       if (error?.response?.status === 429) return false
       return failureCount < 2
@@ -59,8 +66,11 @@ const AdminDashboard = () => {
   const { data: ordersData, isLoading: loadingOrders } = useQuery({
     queryKey: ['admin-recent-orders'],
     queryFn: () => adminService.getAllOrders({ page: 1, limit: 5 }),
+    staleTime: 60 * 1000,
+    cacheTime: 3 * 60 * 1000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
+    placeholderData: () => queryClient.getQueryData(['admin-recent-orders']) || undefined,
     retry: (failureCount, error) => {
       if (error?.response?.status === 429) return false
       return failureCount < 2
@@ -110,7 +120,37 @@ const AdminDashboard = () => {
   const popularItems = getSafeData(stats, 'data.popularItems', []);
   const recentOrders = getSafeData(ordersData, 'data.orders', []);
 
-  const cards = [
+  const normalizedPopularItems = useMemo(() => {
+    if (!Array.isArray(popularItems)) return []
+    return popularItems.map((item) => {
+      const imageCandidate =
+        item?.images?.[0] ||
+        item?.image ||
+        item?.foodItem?.images?.[0] ||
+        item?.foodItem?.image ||
+        item?.foodItemImage ||
+        null
+
+      const resolvedPrice =
+        item?.price ??
+        item?.basePrice ??
+        item?.foodItem?.basePrice ??
+        item?.foodItem?.price ??
+        0
+
+      return {
+        id: item.foodItemId || item._id || item.name,
+        name: item.name || item?.foodItem?.name || 'Menu Item',
+        image: imageCandidate,
+        price: resolvedPrice,
+        orders: item?.orderCount ?? 0,
+        rating: typeof item?.rating === 'number' ? item.rating : null,
+        reviews: item?.reviewCount ?? 0,
+      }
+    })
+  }, [popularItems])
+
+  const cards = useMemo(() => ([
     {
       title: 'Total Revenue',
       value: formatPrice(overview.totalRevenue || 0),
@@ -143,7 +183,23 @@ const AdminDashboard = () => {
       bg: 'from-amber-500/15 to-orange-500/10',
       ring: 'ring-amber-500/15',
     },
-  ]
+  ]), [overview.totalRevenue, overview.totalOrders, overview.totalUsers, overview.totalMenuItems])
+
+  const handlePrefetchOrders = () => {
+    queryClient.prefetchQuery({
+      queryKey: ['admin-orders', { page: 1, limit: 10 }],
+      queryFn: () => adminService.getAllOrders({ page: 1, limit: 10 }),
+      staleTime: 60 * 1000,
+    })
+  }
+
+  const handlePrefetchMenu = () => {
+    queryClient.prefetchQuery({
+      queryKey: ['admin-food-items', { page: 1, limit: 20 }],
+      queryFn: () => adminService.getAllFoodItems({ page: 1, limit: 20 }),
+      staleTime: 60 * 1000,
+    })
+  }
 
   return (
     <div className="space-y-8">
@@ -197,9 +253,13 @@ const AdminDashboard = () => {
         <div className="card p-6 bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-800/60 backdrop-blur-sm rounded-xl shadow-sm dark:shadow-none">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Recent Orders</h3>
-            <a href="/admin/orders" className="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300 transition-colors">
+            <Link
+              to="/admin/orders"
+              onMouseEnter={handlePrefetchOrders}
+              className="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300 transition-colors"
+            >
               View All
-            </a>
+            </Link>
           </div>
           <div className="space-y-4">
             {loadingOrders && <p className="text-sm text-gray-500 dark:text-slate-500">Loading recent orders...</p>}
@@ -253,45 +313,58 @@ const AdminDashboard = () => {
         <div className="card p-6 bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-800/60 backdrop-blur-sm rounded-xl shadow-sm dark:shadow-none">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Popular Items</h3>
-            <a href="/admin/menu" className="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300 transition-colors">
+            <Link
+              to="/admin/menu"
+              onMouseEnter={handlePrefetchMenu}
+              className="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300 transition-colors"
+            >
               Manage Menu
-            </a>
+            </Link>
           </div>
-          {popularItems.length === 0 ? (
+          {normalizedPopularItems.length === 0 ? (
             <div className="text-sm text-gray-500 dark:text-slate-500">No popular items yet.</div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {popularItems.map((item) => {
-                const image = item?.images?.[0]
-                const price = item?.price ?? 0
-                const orders = item?.orderCount ?? 0
-                const rating = typeof item?.rating === 'number' ? item.rating : null
-                const reviews = item?.reviewCount ?? 0
+              {normalizedPopularItems.map((item) => {
+                const imageUrl = item.image
+                  ? getImageUrl(item.image, {
+                      width: 480,
+                      height: 260,
+                      crop: 'fill',
+                      gravity: 'auto',
+                      quality: 'auto:good',
+                      flags: ['progressive'],
+                    })
+                  : null
 
                 return (
                   <div
-                    key={item.foodItemId || item._id || item.name}
+                    key={item.id}
                     className="group overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-800/60 bg-white dark:bg-slate-900/40 shadow-sm dark:shadow-none hover:shadow-md transition-shadow"
                   >
                     <div className="relative h-36 bg-gray-100 dark:bg-slate-800/50">
-                      {image ? (
+                      {imageUrl ? (
                         <img
-                          src={getImageUrl(image)}
+                          src={imageUrl}
                           alt={item.name}
+                          loading="lazy"
+                          decoding="async"
+                          fetchPriority="low"
+                          sizes="(min-width: 1024px) 240px, 90vw"
                           className="h-36 w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none'
                           }}
                         />
                       ) : null}
-                      {!image && (
+                      {!imageUrl && (
                         <div className="h-36 w-full flex items-center justify-center text-sm text-gray-400 dark:text-slate-500">
                           No image
                         </div>
                       )}
 
                       <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold bg-white/90 dark:bg-slate-950/60 border border-gray-200/70 dark:border-slate-800/70 text-gray-700 dark:text-slate-200">
-                        {formatPrice(price)}
+                        {formatPrice(item.price)}
                       </div>
                     </div>
 
@@ -301,26 +374,26 @@ const AdminDashboard = () => {
                           <div className="text-sm font-bold text-gray-900 dark:text-slate-100 truncate">{item.name}</div>
                           <div className="mt-1 flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
                             <span className="inline-flex items-center rounded-full px-2 py-0.5 bg-gray-100 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-800">
-                              {orders.toLocaleString()} orders
+                              {item.orders.toLocaleString()} orders
                             </span>
                             <span className="inline-flex items-center rounded-full px-2 py-0.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200/70 dark:border-amber-800/40 text-amber-700 dark:text-amber-300">
-                              ★ {rating !== null ? rating.toFixed(1) : 'N/A'}
+                              ★ {item.rating !== null ? item.rating.toFixed(1) : 'N/A'}
                             </span>
                           </div>
                         </div>
                         <div className="text-[11px] text-gray-400 dark:text-slate-500 whitespace-nowrap">
-                          ({Number(reviews).toLocaleString()})
+                          ({Number(item.reviews).toLocaleString()})
                         </div>
                       </div>
 
                       <div className="mt-4 grid grid-cols-2 gap-3">
                         <div className="rounded-xl bg-gray-50 dark:bg-slate-800/40 border border-gray-200/70 dark:border-slate-800/60 p-3">
                           <div className="text-[11px] font-semibold text-gray-500 dark:text-slate-400">Price</div>
-                          <div className="mt-1 text-sm font-bold text-gray-900 dark:text-slate-100">{formatPrice(price)}</div>
+                          <div className="mt-1 text-sm font-bold text-gray-900 dark:text-slate-100">{formatPrice(item.price)}</div>
                         </div>
                         <div className="rounded-xl bg-gray-50 dark:bg-slate-800/40 border border-gray-200/70 dark:border-slate-800/60 p-3">
                           <div className="text-[11px] font-semibold text-gray-500 dark:text-slate-400">Total Orders</div>
-                          <div className="mt-1 text-sm font-bold text-gray-900 dark:text-slate-100">{orders.toLocaleString()}</div>
+                          <div className="mt-1 text-sm font-bold text-gray-900 dark:text-slate-100">{item.orders.toLocaleString()}</div>
                         </div>
                       </div>
                     </div>
