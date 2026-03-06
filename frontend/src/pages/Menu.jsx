@@ -290,8 +290,19 @@ const Menu = () => {
                     }`}
                   >
                     <img
-                      src={getImageUrl(item.image || item.images?.[0])}
+                      src={getImageUrl(item.image || item.images?.[0], {
+                        width: 1600,
+                        height: 900,
+                        crop: 'fill',
+                        gravity: 'auto',
+                        quality: 'auto:eco',
+                        flags: ['progressive'],
+                      })}
                       alt={item.featuredTitle || item.name}
+                      loading={index === activeSlide ? 'eager' : 'lazy'}
+                      decoding="async"
+                      fetchPriority={index === activeSlide ? 'high' : 'auto'}
+                      sizes="100vw"
                       className="w-full h-full object-cover object-center"
                       style={{ objectPosition: 'center' }}
                       onError={(e) => {

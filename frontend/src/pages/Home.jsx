@@ -243,8 +243,19 @@ const Home = () => {
                       <div className="w-1/2 relative">
                         <div className={`absolute inset-0 bg-primary-500 opacity-10 skew-x-12 scale-150 translate-x-10`}></div>
                         <img 
-                          src={getImageUrl(deal.image)} 
+                          src={getImageUrl(deal.image, {
+                            width: 800,
+                            height: 600,
+                            crop: 'fill',
+                            gravity: 'auto',
+                            quality: 'auto:eco',
+                            flags: ['progressive'],
+                          })}
                           alt={deal.title}
+                          loading="lazy"
+                          decoding="async"
+                          fetchPriority="low"
+                          sizes="(min-width: 1024px) 480px, 90vw"
                           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                           onError={(e) => {
                             e.target.onerror = null
@@ -342,7 +353,16 @@ const Home = () => {
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
                 {categoriesList.map((category) => {
-                  const imgSrc = category?.image ? getImageUrl(category.image) : null
+                  const imgSrc = category?.image
+                    ? getImageUrl(category.image, {
+                        width: 240,
+                        height: 240,
+                        crop: 'fill',
+                        gravity: 'auto',
+                        quality: 'auto:good',
+                        flags: ['progressive'],
+                      })
+                    : null
                   const count = categoryCounts?.[category._id]
 
                   return (
@@ -363,6 +383,9 @@ const Home = () => {
                             src={imgSrc}
                             alt={category.name}
                             loading="lazy"
+                            decoding="async"
+                            fetchPriority="low"
+                            sizes="(min-width: 1024px) 120px, 30vw"
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.08]"
                             onError={(e) => {
                               e.currentTarget.onerror = null
@@ -442,8 +465,18 @@ const Home = () => {
                   <div className="flex items-center gap-4">
                     {r.user?.avatar ? (
                       <img
-                        src={getImageUrl(r.user.avatar)}
+                        src={getImageUrl(r.user.avatar, {
+                          width: 120,
+                          height: 120,
+                          crop: 'fill',
+                          gravity: 'face',
+                          quality: 'auto:best',
+                          flags: ['progressive'],
+                        })}
                         alt={r.user?.name || 'Customer'}
+                        loading="lazy"
+                        decoding="async"
+                        fetchPriority="low"
                         className="w-12 h-12 rounded-full object-cover"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none'

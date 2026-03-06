@@ -66,12 +66,17 @@ const FoodCard = ({ item, showAddToCart = true }) => {
     }
   }
 
-  // Determine image URL with fallback
-  const imageUrl = item.images && item.images.length > 0 
-    ? getImageUrl(item.images[0]) 
-    : item.image 
-      ? getImageUrl(item.image) 
-      : null;
+  const primaryImage = item.images?.[0] || item.image || null
+  const imageUrl = primaryImage
+    ? getImageUrl(primaryImage, {
+        width: 640,
+        height: 420,
+        crop: 'fill',
+        gravity: 'auto',
+        quality: 'auto:good',
+        flags: ['progressive'],
+      })
+    : null
 
   return (
     <>
@@ -86,6 +91,10 @@ const FoodCard = ({ item, showAddToCart = true }) => {
               <img
                 src={imageUrl}
                 alt={item.name}
+                loading="lazy"
+                decoding="async"
+                fetchPriority="low"
+                sizes="(min-width: 1280px) 320px, (min-width: 768px) 45vw, 90vw"
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 onError={(e) => {
                   e.target.onerror = null

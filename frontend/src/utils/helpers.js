@@ -238,44 +238,150 @@ export const removeFromStorage = (key) => {
   }
 }
 
-/**
- * Get image URL
- * Converts relative image paths to absolute URLs using the centralized API config
- * 
- * @param {string} imagePath - The image path (relative or absolute)
- * @returns {string} The complete image URL
- * 
- * @example
- * getImageUrl('burger.jpg') // => 'http://localhost:5000/api/uploads/burger.jpg'
- * getImageUrl('/api/uploads/burger.jpg') // => 'http://localhost:5000/api/uploads/burger.jpg'
- * getImageUrl('https://cdn.example.com/image.jpg') // => 'https://cdn.example.com/image.jpg'
- */
-export const getImageUrl = (imagePath) => {
-  // Return inline SVG placeholder if no image path provided
-  if (!imagePath) {
-    return 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="400"%3E%3Crect fill="%23ddd" width="500" height="400"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="30" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
-  }
-  
-  // Return as-is if already a complete URL
-  if (imagePath.startsWith('http')) {
-    return imagePath
+const FALLBACK_IMAGE_SVG = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="400"%3E%3Crect fill="%23ddd" width="500" height="400"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="30" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
+const CLOUDINARY_HOST_PATTERN = /cloudinary\.com|res\.cloudinary/i
+const DEFAULT_CLOUDINARY_TRANSFORMS = {
+  quality: 'auto',
+  format: 'auto',
+  dpr: 'auto'
+}
+
+const isPositiveNumber = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0
+
+const buildCloudinaryTransformString = (options) => {
+  const transforms = []
+  const {
+    width,
+    height,
+    crop,
+    gravity,
+    quality,
+    format,
+    dpr,
+    effect,
+    flags,
+    background
+  } = options
+
+  if (isPositiveNumber(width)) transforms.push(`w_${Math.round(width)}`)
+  if (isPositiveNumber(height)) transforms.push(`h_${Math.round(height)}`)
+  if (crop) transforms.push(`c_${crop}`)
+  if (gravity) transforms.push(`g_${gravity}`)
+  if (quality) transforms.push(`q_${quality}`)
+  if (format) transforms.push(`f_${format}`)
+  if (dpr) transforms.push(`dpr_${dpr}`)
+  if (effect) transforms.push(`e_${effect}`)
+  if (background) transforms.push(`b_${background}`)
+
+  if (flags) {
+    const normalizedFlags = Array.isArray(flags) ? flags : `${flags}`.split('.').filter(Boolean)
+    if (normalizedFlags.length) {
+      transforms.push(`fl_${normalizedFlags.join('.')}`)
+    }
   }
 
-  // Env-only API base URL (no hardcoded fallbacks)
+  return transforms.join(',')
+}
+
+const applyCloudinaryTransforms = (urlString, options) => {
+  if (!CLOUDINARY_HOST_PATTERN.test(urlString)) {
+    return urlString
+  }
+
+  const transformString = buildCloudinaryTransformString(options)
+  if (!transformString) {
+    return urlString
+  }
+
+  try {
+    const url = new URL(urlString)
+    const rawSegments = url.pathname.split('/')
+    const segments = rawSegments.filter(Boolean)
+    const uploadIndex = segments.indexOf('upload')
+
+    if (uploadIndex === -1) {
+      return urlString
+    }
+
+    const nextSegment = segments[uploadIndex + 1]
+    const isExistingTransform = nextSegment && nextSegment.includes(',') && !nextSegment.startsWith('v')
+
+    if (isExistingTransform) {
+      const currentTransforms = new Set(nextSegment.split(',').filter(Boolean))
+      transformString.split(',').forEach(part => {
+        if (part && !currentTransforms.has(part)) {
+          currentTransforms.add(part)
+        }
+      })
+      segments[uploadIndex + 1] = Array.from(currentTransforms).join(',')
+    } else {
+      segments.splice(uploadIndex + 1, 0, transformString)
+    }
+
+    url.pathname = '/' + segments.join('/')
+    return url.toString()
+  } catch (error) {
+    console.error('Failed to apply Cloudinary transforms:', error)
+    return urlString
+  }
+}
+
+/**
+ * Get image URL with optional Cloudinary optimizations.
+ * Converts relative image paths to absolute URLs using the centralized API config
+ * and injects lazy, responsive Cloudinary transformations when appropriate.
+ *
+ * @param {string} imagePath - The image path (relative or absolute)
+ * @param {Object} [options]
+ * @param {boolean} [options.disableCloudinaryTransform=false]
+ * @param {number} [options.width]
+ * @param {number} [options.height]
+ * @param {string} [options.crop]
+ * @param {string} [options.gravity]
+ * @param {string|number} [options.quality]
+ * @param {string} [options.format]
+ * @param {string|number} [options.dpr]
+ * @param {string|string[]} [options.flags]
+ * @returns {string}
+ */
+export const getImageUrl = (imagePath, options = {}) => {
+  const placeholder = FALLBACK_IMAGE_SVG
+  if (!imagePath || typeof imagePath !== 'string') {
+    return placeholder
+  }
+
+  let normalizedPath = imagePath.trim()
+  if (!normalizedPath) {
+    return placeholder
+  }
+
+  if (normalizedPath.startsWith('data:')) {
+    return normalizedPath
+  }
+
+  if (normalizedPath.startsWith('//')) {
+    normalizedPath = `https:${normalizedPath}`
+  }
+
+  const { disableCloudinaryTransform, ...transformOptions } = options
+
+  if (normalizedPath.startsWith('http')) {
+    if (!disableCloudinaryTransform && CLOUDINARY_HOST_PATTERN.test(normalizedPath)) {
+      const mergedOptions = { ...DEFAULT_CLOUDINARY_TRANSFORMS, ...transformOptions }
+      return applyCloudinaryTransforms(normalizedPath, mergedOptions)
+    }
+    return normalizedPath
+  }
+
   const API_URL = API_BASE_URL
 
-  // Handle different image path formats
-  // Case 1: Already has /api/uploads/ prefix
-  if (imagePath.startsWith('/api/uploads/')) {
-    return `${API_URL}${imagePath}`
-  }
-  
-  // Case 2: Has /uploads/ prefix (from deals)
-  if (imagePath.startsWith('/uploads/')) {
-    return `${API_URL}/api${imagePath}`
+  if (normalizedPath.startsWith('/api/uploads/')) {
+    return `${API_URL}${normalizedPath}`
   }
 
-  // Case 3: Just a filename (from food items)
-  // Default: assume it's just a filename that needs /api/uploads/ prefix
-  return `${API_URL}/api/uploads/${imagePath}`
+  if (normalizedPath.startsWith('/uploads/')) {
+    return `${API_URL}/api${normalizedPath}`
+  }
+
+  return `${API_URL}/api/uploads/${normalizedPath}`
 }
