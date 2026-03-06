@@ -9,7 +9,6 @@ import {
   ArrowUpRight,
   Clock,
 } from 'lucide-react'
-import LoadingSpinner from '@components/ui/LoadingSpinner'
 import { Skeleton } from '@components/ui/Skeleton'
 import { getImageUrl, formatPrice } from '@utils/helpers'
 import { Link } from 'react-router-dom'
@@ -77,45 +76,8 @@ const AdminDashboard = () => {
     },
   })
 
-  const DashboardSkeleton = () => (
-    <div className="space-y-8 animate-pulse">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-        <Skeleton className="h-4 w-32" />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-        {[...Array(4)].map((_, i) => (
-          <Skeleton key={i} className="h-40 rounded-2xl" />
-        ))}
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-6">
-        <Skeleton className="h-96 rounded-xl" />
-        <Skeleton className="h-96 rounded-xl" />
-      </div>
-    </div>
-  )
-
-  if (isLoading) return <DashboardSkeleton />
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center h-96 space-y-4">
-        <p className="text-red-500 dark:text-red-400">Failed to load dashboard data</p>
-        <button 
-          onClick={() => refetch()}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
-        >
-          Retry
-        </button>
-      </div>
-    )
-  }
-
+  // Extract data BEFORE any early returns so useMemo hooks are always called
+  // (React Rules of Hooks: hooks must not be called conditionally)
   const overview = getSafeData(stats, 'data.overview', {});
   const popularItems = getSafeData(stats, 'data.popularItems', []);
   const recentOrders = getSafeData(ordersData, 'data.orders', []);
@@ -184,6 +146,46 @@ const AdminDashboard = () => {
       ring: 'ring-amber-500/15',
     },
   ]), [overview.totalRevenue, overview.totalOrders, overview.totalUsers, overview.totalMenuItems])
+
+  // Now safe to early-return — all hooks above have been called unconditionally
+  if (isLoading) {
+    return (
+      <div className="space-y-8 animate-pulse">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          <Skeleton className="h-4 w-32" />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+          {[...Array(4)].map((_, i) => (
+            <Skeleton key={i} className="h-40 rounded-2xl" />
+          ))}
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-96 space-y-4">
+        <p className="text-red-500 dark:text-red-400">Failed to load dashboard data</p>
+        <button 
+          onClick={() => refetch()}
+          className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
+        >
+          Retry
+        </button>
+      </div>
+    )
+  }
 
   const handlePrefetchOrders = () => {
     queryClient.prefetchQuery({
