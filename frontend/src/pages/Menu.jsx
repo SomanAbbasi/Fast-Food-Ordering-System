@@ -52,12 +52,22 @@ const Menu = () => {
   const handleFeaturedAddToCart = (item) => {
     if (!item) return
     const resolvedPrice = getDefaultItemPrice(item)
-    addToCart({
+
+    // Ensure we create a clean copy of the item with the correct price structure
+    const cartItem = {
       ...item,
       price: resolvedPrice,
-      basePrice: typeof item.basePrice !== 'undefined' ? parsePrice(item.basePrice) : resolvedPrice,
-      finalPrice: resolvedPrice,
-    })
+      // If basePrice is missing or invalid, assume resolvedPrice is the base
+      basePrice: (typeof item.basePrice !== 'undefined' && parsePrice(item.basePrice) > 0) 
+        ? parsePrice(item.basePrice) 
+        : resolvedPrice,
+      // Priority: use valid finalPrice if exists, otherwise resolvedPrice
+      finalPrice: (typeof item.finalPrice !== 'undefined' && parsePrice(item.finalPrice) > 0)
+        ? parsePrice(item.finalPrice)
+        : resolvedPrice,
+    }
+
+    addToCart(cartItem)
   }
 
   // Fetch featured items for slider
@@ -350,23 +360,23 @@ const Menu = () => {
 
                       <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent dark:from-black/98 dark:via-black/85" />
 
-                      <div className="absolute inset-y-0 left-0 flex items-center w-full">
+                      <div className="absolute inset-y-0 left-0 flex items-center justify-center md:justify-start w-full text-center md:text-left">
                         <div className="px-6 md:px-12 lg:px-16 max-w-3xl space-y-3 md:space-y-5">
                           <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-white drop-shadow-2xl">
                             {item.featuredTitle || item.name}
                           </h1>
-                          <p className="text-base md:text-lg lg:text-xl text-gray-100 dark:text-gray-200 font-normal leading-relaxed max-w-xl">
+                          <p className="text-base md:text-lg lg:text-xl text-gray-100 dark:text-gray-200 font-normal leading-relaxed max-w-xl mx-auto md:mx-0">
                             {item.featuredSubtitle || item.description}
                           </p>
                           {item.featuredAccent && (
-                            <div className="flex items-center gap-2 text-xs md:text-sm">
+                            <div className="flex items-center justify-center md:justify-start gap-2 text-xs md:text-sm">
                               <div className="w-1 h-8 bg-gradient-to-b from-[var(--accent)] to-[var(--accent2)] rounded-full"></div>
                               <p className="font-semibold tracking-wide text-gray-200 dark:text-gray-300 uppercase">
                                 {item.featuredAccent}
                               </p>
                             </div>
                           )}
-                          <div className="flex flex-wrap items-center gap-3 md:gap-4 pt-2">
+                          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 md:gap-4 pt-2">
                             <button 
                               onClick={() => handleFeaturedAddToCart(item)}
                               className="group relative px-6 md:px-8 py-3 md:py-3.5 rounded-xl bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] text-white font-bold text-sm md:text-base shadow-xl shadow-[var(--accent-glow)] hover:shadow-2xl hover:shadow-[var(--accent-glow)] hover:scale-105 transition-all duration-300 border border-white/20"
