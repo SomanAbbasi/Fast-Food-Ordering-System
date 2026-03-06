@@ -4,6 +4,7 @@ import { useCart } from '@hooks/useCart'
 import { useAuth } from '@hooks/useAuth'
 import { getImageUrl, formatPrice } from '@utils/helpers'
 import Button from '@components/ui/Button'
+import OptimizedImage from '@components/ui/OptimizedImage'
 import { authService } from '@services/authService'
 import toast from 'react-hot-toast'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
@@ -245,14 +246,20 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
 
   // Resolve image url (support both `image` and legacy `images[0]`)
   const resolvedImage = (() => {
-    if (item?.images && Array.isArray(item.images) && item.images.length > 0) {
-      return getImageUrl(item.images[0])
-    }
-    if (!item?.image) return null
+    const rawPath = (item?.images && Array.isArray(item.images) && item.images.length > 0)
+      ? item.images[0]
+      : item?.image || null
 
-    // If it's already a full URL, use it as-is; otherwise build the uploaded URL.
-    const isAbsolute = /^https?:\/\//i.test(item.image)
-    return isAbsolute ? item.image : getImageUrl(item.image)
+    if (!rawPath) return null
+
+    return getImageUrl(rawPath, {
+      width: 800,
+      height: 800,
+      crop: 'fill',
+      gravity: 'auto',
+      quality: 'auto:good',
+      flags: ['progressive'],
+    })
   })()
 
   return (
@@ -275,20 +282,18 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
 
          {/* Left Side - Image */}
          <div className="w-full md:w-1/2 h-64 md:h-full relative bg-gray-100 dark:bg-gray-900 flex-shrink-0">
-             {resolvedImage ? (
-               <img 
-                  src={resolvedImage}
-                  alt={item.name} 
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-               />
-             ) : (
-               <div className="w-full h-full flex items-center justify-center text-gray-400">
-                 No Image
-               </div>
-             )}
+             <OptimizedImage
+               src={resolvedImage}
+               alt={item.name}
+               width={800}
+               height={800}
+               sizes="(min-width: 768px) 50vw, 100vw"
+               className="w-full h-full"
+               containerClassName="w-full h-full"
+               objectFit="cover"
+               priority={true}
+               fallback="No Image"
+             />
              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-24 text-white md:hidden">
                  <h2 className="text-2xl font-bold">{item.name}</h2>
              </div>

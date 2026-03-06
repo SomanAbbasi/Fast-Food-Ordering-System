@@ -63,9 +63,14 @@ const Hero = () => {
               
               {/* Hero Image Container - Maintains aspect ratio, rounded corners, shadow */}
               <div className="relative rounded-3xl overflow-hidden shadow-2xl dark:shadow-orange-500/10">
-                <img 
+                <img
                   src={heroImage}
-                  alt="Delicious Quick Bites Food" 
+                  alt="Delicious Quick Bites Food"
+                  width={650}
+                  height={488}
+                  loading="eager"
+                  decoding="sync"
+                  fetchpriority="high"
                   className="w-full h-auto object-cover"
                 />
                 {/* Subtle overlay for better visual hierarchy in dark mode */}

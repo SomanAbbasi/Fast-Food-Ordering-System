@@ -35,9 +35,7 @@ const About = () => {
                 Explore Menu
                 <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
              </Link>
-             <Link to="/contact" className="px-8 py-4 bg-[#16161a] hover:bg-[#27272a] text-white rounded-full font-bold transition-all border border-[#27272a]">
-                Contact Us
-             </Link>
+            
           </div>
         </div>
       </div>

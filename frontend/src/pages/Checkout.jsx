@@ -251,30 +251,52 @@ const Checkout = () => {
       <div className="container max-w-6xl">
         <h1 className="text-3xl md:text-4xl font-bold font-display mb-8 text-center">Checkout</h1>
 
-        <div className="stepper-container mb-12">
-            {steps.map((step, index) => (
-              <div key={step.id} className="flex items-center">
-                <div className={`stepper-item ${index <= currentStep - 1 ? 'text-primary-600' : 'text-gray-400'}`}>
-                  <div className={`stepper-circle ${
-                    index < currentStep - 1 
-                      ? 'stepper-circle-completed' 
-                      : index === currentStep - 1 
-                        ? 'stepper-circle-active' 
-                        : 'stepper-circle-inactive'
-                  }`}>
+        {/* Horizontal Stepper */}
+        <div className="flex items-center justify-center mb-12 px-2">
+          {steps.map((step, index) => (
+            <div key={step.id} className="flex items-center">
+              {/* Step circle + label */}
+              <div className="flex flex-col items-center gap-1.5">
+                <div
+                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 ${
+                    index < currentStep - 1
+                      ? 'bg-green-500 text-white shadow-md shadow-green-500/30'
+                      : index === currentStep - 1
+                        ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-lg shadow-orange-500/30 ring-4 ring-orange-500/20'
+                        : 'bg-gray-200 dark:bg-[var(--surface)] text-gray-400 dark:text-[var(--muted)]'
+                  }`}
+                >
+                  {index < currentStep - 1 ? (
+                    <CheckCircle2 size={20} />
+                  ) : (
                     <step.icon size={18} />
-                  </div>
-                  <span className={`stepper-label ${index === currentStep - 1 ? 'text-primary-600' : 'text-gray-500'}`}>
-                    {step.label}
-                  </span>
+                  )}
                 </div>
-                {index < steps.length - 1 && (
-                  <div className={`stepper-line ${
-                    index < currentStep - 1 ? 'stepper-line-active' : 'stepper-line-inactive'
-                  }`} />
-                )}
+                <span
+                  className={`text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-300 ${
+                    index < currentStep - 1
+                      ? 'text-green-600 dark:text-green-400'
+                      : index === currentStep - 1
+                        ? 'text-red-600 dark:text-orange-400 font-semibold'
+                        : 'text-gray-400 dark:text-[var(--muted)]'
+                  }`}
+                >
+                  {step.label}
+                </span>
               </div>
-            ))}
+
+              {/* Connector line between steps */}
+              {index < steps.length - 1 && (
+                <div
+                  className={`w-16 sm:w-24 md:w-32 h-0.5 mx-2 sm:mx-3 rounded-full transition-all duration-500 mt-[-1.25rem] ${
+                    index < currentStep - 1
+                      ? 'bg-green-500'
+                      : 'bg-gray-200 dark:bg-[var(--surface)]'
+                  }`}
+                />
+              )}
+            </div>
+          ))}
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">

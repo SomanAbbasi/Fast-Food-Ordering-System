@@ -6,6 +6,7 @@ const path = require('path');
 const { logger } = require('./config/database');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const { sanitizeInput } = require('./middleware/validation');
+const { imageOptimizer } = require('./middleware/imageOptimizer');
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -93,16 +94,36 @@ app.options('*', cors(corsOptions));
 const uploadsDir = path.join(__dirname, '..', 'uploads');
 app.use(
   '/api/uploads',
+  imageOptimizer,
   express.static(uploadsDir, {
-    maxAge: '1d',
+    maxAge: '7d',
+    immutable: true,
     etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+      // Add Vary header for content negotiation
+      res.setHeader('Vary', 'Accept');
+      // Add cache-control for images
+      if (/\.(jpg|jpeg|png|webp|avif|gif)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      }
+    },
   })
 );
 app.use(
   '/uploads',
+  imageOptimizer,
   express.static(uploadsDir, {
-    maxAge: '1d',
+    maxAge: '7d',
+    immutable: true,
     etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+      res.setHeader('Vary', 'Accept');
+      if (/\.(jpg|jpeg|png|webp|avif|gif)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      }
+    },
   })
 );
 

@@ -331,6 +331,9 @@ const applyCloudinaryTransforms = (urlString, options) => {
  * Converts relative image paths to absolute URLs using the centralized API config
  * and injects lazy, responsive Cloudinary transformations when appropriate.
  *
+ * For self-hosted images (non-Cloudinary), appends query params for backend
+ * sharp-based optimization (w, h, q, format).
+ *
  * @param {string} imagePath - The image path (relative or absolute)
  * @param {Object} [options]
  * @param {boolean} [options.disableCloudinaryTransform=false]
@@ -375,13 +378,39 @@ export const getImageUrl = (imagePath, options = {}) => {
 
   const API_URL = API_BASE_URL
 
+  // Build the base URL for self-hosted images
+  let baseUrl
   if (normalizedPath.startsWith('/api/uploads/')) {
-    return `${API_URL}${normalizedPath}`
+    baseUrl = `${API_URL}${normalizedPath}`
+  } else if (normalizedPath.startsWith('/uploads/')) {
+    baseUrl = `${API_URL}/api${normalizedPath}`
+  } else {
+    baseUrl = `${API_URL}/api/uploads/${normalizedPath}`
   }
 
-  if (normalizedPath.startsWith('/uploads/')) {
-    return `${API_URL}/api${normalizedPath}`
+  // Append sharp optimization query params for self-hosted images
+  const { width, height, quality } = transformOptions
+  const params = new URLSearchParams()
+
+  if (isPositiveNumber(width)) params.set('w', Math.round(width))
+  if (isPositiveNumber(height)) params.set('h', Math.round(height))
+
+  // Normalize quality param (handle 'auto:eco', 'auto:good', numbers, etc.)
+  if (quality) {
+    const qStr = String(quality)
+    if (qStr.startsWith('auto:eco')) params.set('q', '60')
+    else if (qStr.startsWith('auto:good')) params.set('q', '75')
+    else if (qStr.startsWith('auto:best')) params.set('q', '85')
+    else if (qStr === 'auto') params.set('q', '75')
+    else {
+      const qNum = parseInt(qStr, 10)
+      if (Number.isFinite(qNum) && qNum > 0) params.set('q', qNum)
+    }
   }
 
-  return `${API_URL}/api/uploads/${normalizedPath}`
+  // Always request WebP for modern browser support
+  params.set('format', 'webp')
+
+  const qs = params.toString()
+  return qs ? `${baseUrl}?${qs}` : baseUrl
 }

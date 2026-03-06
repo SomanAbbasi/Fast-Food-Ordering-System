@@ -9,6 +9,7 @@ import Hero from '@components/home/Hero'
 import FoodCard from '@components/menu/FoodCard'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import { Skeleton } from '@components/ui/Skeleton'
+import OptimizedImage from '@components/ui/OptimizedImage'
 import Button from '@components/ui/Button'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useCart } from '@contexts/CartContext'
@@ -242,7 +243,7 @@ const Home = () => {
                       </div>
                       <div className="w-1/2 relative">
                         <div className={`absolute inset-0 bg-primary-500 opacity-10 skew-x-12 scale-150 translate-x-10`}></div>
-                        <img 
+                        <OptimizedImage
                           src={getImageUrl(deal.image, {
                             width: 800,
                             height: 600,
@@ -252,16 +253,13 @@ const Home = () => {
                             flags: ['progressive'],
                           })}
                           alt={deal.title}
-                          loading="lazy"
-                          decoding="async"
-                          fetchPriority="low"
+                          width={800}
+                          height={600}
                           sizes="(min-width: 1024px) 480px, 90vw"
-                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                          onError={(e) => {
-                            e.target.onerror = null
-                            // Use a data URL instead of external placeholder
-                            e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="400"%3E%3Crect fill="%23ddd" width="400" height="400"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="30" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3EDeal%3C/text%3E%3C/svg%3E'
-                          }}
+                          className="w-full h-full group-hover:scale-110 transition-transform duration-700"
+                          containerClassName="absolute inset-0"
+                          objectFit="cover"
+                          fallback="Deal"
                         />
                         <div className="absolute inset-0 bg-gradient-to-r from-white dark:from-[var(--card)] via-transparent to-transparent"></div>
                       </div>
@@ -379,19 +377,16 @@ const Home = () => {
                         }}
                       >
                         {imgSrc ? (
-                          <img
+                          <OptimizedImage
                             src={imgSrc}
                             alt={category.name}
-                            loading="lazy"
-                            decoding="async"
-                            fetchPriority="low"
+                            width={240}
+                            height={240}
                             sizes="(min-width: 1024px) 120px, 30vw"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.08]"
-                            onError={(e) => {
-                              e.currentTarget.onerror = null
-                              // Use a data URL instead of external placeholder
-                              e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Crect fill="%23ddd" width="200" height="200"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="20" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ECategory%3C/text%3E%3C/svg%3E'
-                            }}
+                            className="w-full h-full transition-transform duration-300 group-hover:scale-[1.08]"
+                            containerClassName="w-full h-full"
+                            objectFit="cover"
+                            fallback={category?.name?.slice(0, 1) || 'C'}
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-[var(--card)] text-gray-500 dark:text-[var(--muted)] text-lg font-semibold">
@@ -464,7 +459,7 @@ const Home = () => {
                 <div key={r._id} className="rounded-3xl bg-white dark:bg-[var(--card)] border border-gray-100 dark:border-[var(--border)] p-7 shadow-lg">
                   <div className="flex items-center gap-4">
                     {r.user?.avatar ? (
-                      <img
+                      <OptimizedImage
                         src={getImageUrl(r.user.avatar, {
                           width: 120,
                           height: 120,
@@ -474,13 +469,13 @@ const Home = () => {
                           flags: ['progressive'],
                         })}
                         alt={r.user?.name || 'Customer'}
-                        loading="lazy"
-                        decoding="async"
-                        fetchPriority="low"
-                        className="w-12 h-12 rounded-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none'
-                        }}
+                        width={48}
+                        height={48}
+                        sizes="48px"
+                        className="w-12 h-12 rounded-full"
+                        containerClassName="w-12 h-12 rounded-full flex-shrink-0"
+                        objectFit="cover"
+                        fallback=""
                       />
                     ) : (
                       <div className="w-12 h-12 rounded-full bg-gray-100 dark:bg-[var(--surface)]" />

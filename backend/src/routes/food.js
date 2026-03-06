@@ -5,6 +5,7 @@ const foodController = require('../controllers/foodController');
 const { protect, authorize } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
+const { compressUploadedImage } = require('../middleware/imageOptimizer');
 
 // Configure multer for temporary storage
 const storage = multer.diskStorage({
@@ -36,8 +37,24 @@ const createFoodValidation = [
   body('prepTime').isNumeric().withMessage('Prep time must be a number')
 ];
 
+// Post-upload compression middleware for this route's multer instance
+const compressAfterFoodUpload = async (req, res, next) => {
+  try {
+    if (req.file) {
+      const optimizedPath = await compressUploadedImage(req.file.path);
+      if (optimizedPath !== req.file.path) {
+        req.file.path = optimizedPath;
+        req.file.filename = path.basename(optimizedPath);
+      }
+    }
+    next();
+  } catch (err) {
+    next(); // Don't block if compression fails
+  }
+};
+
 // Routes
-router.post('/food/create', protect, authorize('admin'), upload.single('image'), createFoodValidation, foodController.createFoodItem);
+router.post('/food/create', protect, authorize('admin'), upload.single('image'), compressAfterFoodUpload, createFoodValidation, foodController.createFoodItem);
 
 // Featured items routes
 router.get('/food/featured', foodController.getFeaturedItems);

@@ -97,8 +97,12 @@ const Header = () => {
                     <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center border border-[color:var(--border)] bg-[var(--surface)]/50">
                       {user?.avatar && user.avatar !== 'default-avatar.png' ? (
                         <img
-                          src={getImageUrl(user.avatar)}
+                          src={getImageUrl(user.avatar, { width: 80, height: 80, quality: 'auto:eco' })}
                           alt={user.name}
+                          loading="lazy"
+                          decoding="async"
+                          width={32}
+                          height={32}
                           className="w-full h-full object-cover"
                         />
                       ) : (

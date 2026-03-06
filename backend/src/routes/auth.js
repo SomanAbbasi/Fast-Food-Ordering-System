@@ -13,7 +13,7 @@ const {
   toggleFavorite
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
-const { upload } = require('../middleware/upload');
+const { upload, compressAfterUpload } = require('../middleware/upload');
 const { authLimiter } = require('../middleware/rateLimiter');
 const { handleValidationErrors } = require('../middleware/validation');
 const { body } = require('express-validator');
@@ -91,7 +91,7 @@ const resetPasswordValidation = [
 router.post('/register', authLimiter, registerValidation, handleValidationErrors, register);
 router.post('/login', authLimiter, loginValidation, handleValidationErrors, login);
 router.get('/me', protect, getMe);
-router.put('/update-profile', protect, upload.single('avatar'), updateProfileValidation, handleValidationErrors, updateProfile);
+router.put('/update-profile', protect, upload.single('avatar'), compressAfterUpload, updateProfileValidation, handleValidationErrors, updateProfile);
 router.put('/change-password', protect, changePasswordValidation, handleValidationErrors, changePassword);
 router.post('/forgot-password', authLimiter, forgotPasswordValidation, handleValidationErrors, forgotPassword);
 router.put('/reset-password/:resetToken', authLimiter, resetPasswordValidation, handleValidationErrors, resetPassword);

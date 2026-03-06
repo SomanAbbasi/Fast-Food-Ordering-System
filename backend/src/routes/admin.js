@@ -28,7 +28,7 @@ const {
   getNotificationCount
 } = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/auth');
-const { upload } = require('../middleware/upload');
+const { upload, compressAfterUpload } = require('../middleware/upload');
 const { handleValidationErrors } = require('../middleware/validation');
 const { body } = require('express-validator');
 
@@ -134,12 +134,12 @@ router.get('/settings', getSettings);
 router.put('/settings', updateSettings);
 
 // Category management
-router.post('/categories', upload.single('image'), categoryValidation, handleValidationErrors, createCategory);
-router.put('/categories/:id', upload.single('image'), categoryValidation, handleValidationErrors, updateCategory);
+router.post('/categories', upload.single('image'), compressAfterUpload, categoryValidation, handleValidationErrors, createCategory);
+router.put('/categories/:id', upload.single('image'), compressAfterUpload, categoryValidation, handleValidationErrors, updateCategory);
 router.delete('/categories/:id', deleteCategory);
 
 // Food item management
-router.post('/food-items', upload.array('images', 5), (req, res, next) => {
+router.post('/food-items', upload.array('images', 5), compressAfterUpload, (req, res, next) => {
   // Fix for boolean fields coming as strings from FormData
   if (req.body.isVegetarian === 'true') req.body.isVegetarian = true;
   if (req.body.isVegetarian === 'false') req.body.isVegetarian = false;
@@ -154,7 +154,7 @@ router.post('/food-items', upload.array('images', 5), (req, res, next) => {
   next();
 }, foodItemValidation, handleValidationErrors, createFoodItem);
 
-router.put('/food-items/:id', upload.array('images', 5), (req, res, next) => {
+router.put('/food-items/:id', upload.array('images', 5), compressAfterUpload, (req, res, next) => {
   // Fix for boolean fields coming as strings from FormData
   if (req.body.isVegetarian === 'true') req.body.isVegetarian = true;
   if (req.body.isVegetarian === 'false') req.body.isVegetarian = false;

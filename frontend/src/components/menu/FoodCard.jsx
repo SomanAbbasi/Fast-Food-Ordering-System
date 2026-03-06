@@ -3,6 +3,7 @@ import { Star, Clock, Plus, Minus, ShoppingBag } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
 import { formatPrice, getImageUrl } from '@utils/helpers'
 import Button from '@components/ui/Button'
+import OptimizedImage from '@components/ui/OptimizedImage'
 import toast from 'react-hot-toast'
 import { useState } from 'react'
 import FoodReviewsModal from './FoodReviewsModal'
@@ -87,29 +88,17 @@ const FoodCard = ({ item, showAddToCart = true }) => {
         {/* Image */}
         <div className="relative h-64 overflow-hidden">
           <div className="absolute inset-0 bg-[var(--surface)]">
-            {imageUrl ? (
-              <img
-                src={imageUrl}
-                alt={item.name}
-                loading="lazy"
-                decoding="async"
-                fetchPriority="low"
-                sizes="(min-width: 1280px) 320px, (min-width: 768px) 45vw, 90vw"
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                onError={(e) => {
-                  e.target.onerror = null
-                  e.target.style.display = 'none'
-                  e.target.nextSibling.style.display = 'flex'
-                }}
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-[var(--surface)] text-[var(--muted)]">
-                No Image
-              </div>
-            )}
-            <div className="hidden w-full h-full items-center justify-center bg-[var(--surface)] text-[var(--muted)]">
-              No Image
-            </div>
+            <OptimizedImage
+              src={imageUrl}
+              alt={item.name}
+              width={640}
+              height={420}
+              sizes="(min-width: 1280px) 320px, (min-width: 768px) 45vw, 90vw"
+              className="w-full h-full group-hover:scale-110 transition-transform duration-500"
+              containerClassName="w-full h-full"
+              objectFit="cover"
+              fallback="No Image"
+            />
           </div>
 
           {/* Premium overlay */}

@@ -7,6 +7,7 @@ import { useCart } from '@hooks/useCart'
 import { useAuth } from '@hooks/useAuth'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
+import OptimizedImage from '@components/ui/OptimizedImage'
 import { formatPrice, getImageUrl } from '@utils/helpers'
 import { Star, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import FoodReviewsModal from '@components/menu/FoodReviewsModal'
@@ -346,9 +347,11 @@ const Menu = () => {
                           flags: ['progressive'],
                         })}
                         alt={item.featuredTitle || item.name}
+                        width={1600}
+                        height={900}
                         loading={index === activeSlide ? 'eager' : 'lazy'}
                         decoding="async"
-                        fetchPriority={index === activeSlide ? 'high' : 'auto'}
+                        fetchpriority={index === activeSlide ? 'high' : 'low'}
                         sizes="100vw"
                         className="w-full h-full object-cover object-center"
                         style={{ objectPosition: 'center' }}
@@ -621,14 +624,22 @@ const Menu = () => {
               <div className="space-y-4">
                 {/* Image */}
                 <div className="w-full h-64 rounded-xl overflow-hidden bg-[var(--surface)]">
-                  <img
-                    src={getImageUrl(viewingItem.image || viewingItem.images?.[0])}
+                  <OptimizedImage
+                    src={getImageUrl(viewingItem.image || viewingItem.images?.[0], {
+                      width: 800,
+                      height: 600,
+                      crop: 'fill',
+                      gravity: 'auto',
+                      quality: 'auto:good',
+                    })}
                     alt={viewingItem.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.target.onerror = null
-                      e.target.src = 'https://via.placeholder.com/400x300?text=Food'
-                    }}
+                    width={800}
+                    height={600}
+                    sizes="(min-width: 768px) 500px, 90vw"
+                    className="w-full h-full"
+                    containerClassName="w-full h-full"
+                    objectFit="cover"
+                    fallback="Food"
                   />
                 </div>
 

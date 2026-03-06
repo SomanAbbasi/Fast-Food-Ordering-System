@@ -2,6 +2,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { logger } = require('../config/database');
+const { compressUploadedImage } = require('./imageOptimizer');
 
 // Ensure upload directory exists
 const uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
@@ -66,7 +67,43 @@ const handleUploadError = (err, req, res, next) => {
   next();
 };
 
+/**
+ * Post-upload middleware that compresses uploaded images using sharp.
+ * Place this AFTER multer upload middleware in the route chain.
+ * Updates req.file / req.files with the optimized file paths.
+ */
+const compressAfterUpload = async (req, res, next) => {
+  try {
+    // Single file upload
+    if (req.file) {
+      const optimizedPath = await compressUploadedImage(req.file.path);
+      if (optimizedPath !== req.file.path) {
+        req.file.path = optimizedPath;
+        req.file.filename = path.basename(optimizedPath);
+      }
+    }
+
+    // Multiple file upload
+    if (req.files) {
+      const files = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
+      for (const file of files) {
+        const optimizedPath = await compressUploadedImage(file.path);
+        if (optimizedPath !== file.path) {
+          file.path = optimizedPath;
+          file.filename = path.basename(optimizedPath);
+        }
+      }
+    }
+
+    next();
+  } catch (err) {
+    logger.error('Post-upload compression error:', err);
+    next(); // Don't block the request if compression fails
+  }
+};
+
 module.exports = {
   upload,
-  handleUploadError
+  handleUploadError,
+  compressAfterUpload
 };

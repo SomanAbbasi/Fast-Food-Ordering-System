@@ -59,12 +59,22 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: true, // Enable source maps for debugging
+      // Inline small assets (< 8KB) as base64 to save HTTP requests
+      assetsInlineLimit: 8192,
       rollupOptions: {
         output: {
           // Code splitting for better performance
           manualChunks: {
             vendor: ['react', 'react-dom', 'react-router-dom'],
             ui: ['lucide-react', 'react-hot-toast'],
+          },
+          // Use content hashes for long-term caching
+          assetFileNames: (assetInfo) => {
+            // Put images in their own directory with content hashes
+            if (/\.(png|jpe?g|gif|svg|webp|avif)$/i.test(assetInfo.name)) {
+              return 'assets/images/[name]-[hash][extname]'
+            }
+            return 'assets/[name]-[hash][extname]'
           },
         },
       },
