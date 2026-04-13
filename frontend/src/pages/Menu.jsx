@@ -72,7 +72,11 @@ const Menu = () => {
   }
 
   // Fetch featured items for slider
-  const { data: featuredData } = useQuery({
+  const {
+    data: featuredData,
+    error: featuredError,
+    refetch: refetchFeatured,
+  } = useQuery({
     queryKey: ['featured-items'],
     queryFn: () => menuService.getFeaturedItems()
   })
@@ -115,6 +119,7 @@ const Menu = () => {
     data: categoriesData,
     isLoading: loadingCategories,
     error: categoriesError,
+    refetch: refetchCategories,
   } = useQuery({
     queryKey: ['categories'],
     queryFn: () => menuService.getCategories(),
@@ -124,6 +129,7 @@ const Menu = () => {
     data: menuData,
     isLoading: loadingItems,
     error: itemsError,
+    refetch: refetchItems,
   } = useQuery({
     queryKey: ['menu-items', selectedCategory, debouncedSearchQuery],
     queryFn: () =>
@@ -276,7 +282,25 @@ const Menu = () => {
   }
 
   const isLoading = loadingCategories || loadingItems
-  const error = categoriesError || itemsError
+  const error = featuredError || categoriesError || itemsError
+
+  const isTemporaryServiceError = (queryError) => {
+    const status = queryError?.response?.status
+    const code = queryError?.code
+    const message = String(queryError?.message || '').toLowerCase()
+
+    if ([502, 503, 504].includes(status)) return true
+    if (code === 'ERR_NETWORK' || code === 'ECONNABORTED') return true
+    return message.includes('network error') || message.includes('timeout')
+  }
+
+  const temporaryOutage = isTemporaryServiceError(error)
+
+  const handleRetry = () => {
+    refetchFeatured()
+    refetchCategories()
+    refetchItems()
+  }
 
   if (isLoading && !items?.length) {
     return (
@@ -290,10 +314,15 @@ const Menu = () => {
     return (
       <div className="container py-12">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-4">Error Loading Menu</h2>
-          <p className="text-gray-600 dark:text-[var(--muted)]">
-            {error.response?.data?.message || 'Failed to load menu items'}
+          <h2 className="text-2xl font-bold mb-4">
+            {temporaryOutage ? 'Service Temporarily Unavailable' : 'Error Loading Menu'}
+          </h2>
+          <p className="text-gray-600 dark:text-[var(--muted)] mb-5">
+            {temporaryOutage
+              ? 'The server is restarting or reconnecting to the database. Please try again in a few seconds.'
+              : (error.response?.data?.message || 'Failed to load menu items')}
           </p>
+          <Button onClick={handleRetry}>Try Again</Button>
         </div>
       </div>
     )

@@ -6,6 +6,7 @@ const app = require('./src/app');
 const { connectDB, logger } = require('./src/config/database');
 
 const PORT = process.env.PORT || 5000;
+const DB_RETRY_MS = Number(process.env.DB_RETRY_MS || 10000);
 
 // ----------------------------
 // Handle uncaught exceptions
@@ -17,44 +18,42 @@ process.on('uncaughtException', (err) => {
 });
 
 // ----------------------------
-// Start server only after DB is connected
+// Start server immediately, retry DB in background
 // ----------------------------
-(async () => {
+const server = app.listen(PORT, () => {
+  logger.info(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+});
+
+const connectWithRetry = async () => {
   try {
     logger.info('Connecting to MongoDB...');
-    await connectDB(); // wait for DB connection
+    await connectDB();
     logger.info('Database connected successfully');
-
-    const server = app.listen(PORT, () => {
-      logger.info(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-    });
-
-    // ----------------------------
-    // Handle unhandled promise rejections
-    // ----------------------------
-    process.on('unhandledRejection', (err) => {
-      logger.error('UNHANDLED REJECTION! Shutting down...');
-      logger.error(err.stack || err);
-
-      server.close(() => {
-        process.exit(1);
-      });
-    });
-
-    // ----------------------------
-    // Graceful shutdown for SIGTERM
-    // ----------------------------
-    process.on('SIGTERM', () => {
-      logger.info('SIGTERM RECEIVED. Shutting down gracefully');
-      server.close(() => {
-        logger.info('Process terminated');
-      });
-    });
   } catch (error) {
-    logger.error('Failed to start server:', error.stack || error);
-    process.exit(1);
+    logger.error(`MongoDB connection failed. Retrying in ${DB_RETRY_MS}ms...`);
+    setTimeout(connectWithRetry, DB_RETRY_MS);
   }
-})();
+};
+
+connectWithRetry();
+
+// ----------------------------
+// Handle unhandled promise rejections
+// ----------------------------
+process.on('unhandledRejection', (err) => {
+  logger.error('UNHANDLED REJECTION!');
+  logger.error(err.stack || err);
+});
+
+// ----------------------------
+// Graceful shutdown for SIGTERM
+// ----------------------------
+process.on('SIGTERM', () => {
+  logger.info('SIGTERM RECEIVED. Shutting down gracefully');
+  server.close(() => {
+    logger.info('Process terminated');
+  });
+});
 
 /*
 require('dotenv').config();

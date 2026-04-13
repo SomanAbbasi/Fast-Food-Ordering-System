@@ -33,17 +33,23 @@ const connectDB = async () => {
 
     const conn = await mongoose.connect(mongoUri, {
       useNewUrlParser: true,
-      useUnifiedTopology: true
+      useUnifiedTopology: true,
+      serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 20,
+      minPoolSize: 2,
+      maxIdleTimeMS: 30000
     });
 
     logger.info(`MongoDB Connected: ${conn.connection.host}`);
+    return conn;
   } catch (error) {
     if (error && error.code === 'ETIMEOUT' && error.syscall === 'queryTxt') {
       logger.error('MongoDB DNS TXT lookup timed out. Consider using non-SRV connection string (mongodb://...) for this network.');
     }
     console.error('Database connection error:', error);
     logger.error('Database connection error:', error);
-    process.exit(1);
+    throw error;
   }
 };
 

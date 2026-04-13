@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 const path = require('path');
+const mongoose = require('mongoose');
 const { logger } = require('./config/database');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const { sanitizeInput } = require('./middleware/validation');
@@ -150,6 +151,18 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(sanitizeInput);
 
+// Return API 503 when DB is disconnected to avoid proxy-level 502/503 responses.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api')) return next();
+  if (req.path === '/api/health' || req.path === '/api/ready') return next();
+  if (mongoose.connection.readyState === 1) return next();
+
+  return res.status(503).json({
+    success: false,
+    message: 'Service temporarily unavailable. Database is reconnecting.',
+  });
+});
+
 // ----------------------------
 // API Routes
 // ----------------------------
@@ -165,12 +178,47 @@ app.use('/api/menu', foodRoutes);
 // ----------------------------
 // Health check
 // ----------------------------
+const getDbState = () => {
+  const states = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
+
+  return states[mongoose.connection.readyState] || 'unknown';
+};
+
 app.get('/api/health', (req, res) => {
+  const dbState = getDbState();
+
   res.json({
-    success: true,
+    success: dbState === 'connected',
+    status: 'ok',
     message: 'API is running',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
+    uptimeSeconds: Math.floor(process.uptime()),
+    database: {
+      state: dbState,
+      host: mongoose.connection.host || null,
+      name: mongoose.connection.name || null,
+    },
+  });
+});
+
+// Readiness check for uptime monitors and deployments.
+app.get('/api/ready', (req, res) => {
+  const dbState = getDbState();
+  const isReady = dbState === 'connected';
+
+  return res.status(isReady ? 200 : 503).json({
+    success: isReady,
+    status: isReady ? 'ready' : 'not_ready',
+    timestamp: new Date().toISOString(),
+    database: {
+      state: dbState,
+    },
   });
 });
 
