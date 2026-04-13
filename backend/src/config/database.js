@@ -25,9 +25,9 @@ const connectDB = async () => {
       process.env.NODE_ENV === 'production'
         ? process.env.MONGODB_URI_PRODUCTION
         : process.env.MONGODB_URI_LOCAL;
-      
-         console.log('NODE_ENV:', process.env.NODE_ENV);
-    console.log('Mongo URI:', mongoUri);
+
+    console.log('NODE_ENV:', process.env.NODE_ENV);
+    console.log('Mongo URI configured:', Boolean(mongoUri));
 
     if (!mongoUri) throw new Error('MongoDB connection string missing.');
 
@@ -38,7 +38,10 @@ const connectDB = async () => {
 
     logger.info(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error('Database connection error:', error); 
+    if (error && error.code === 'ETIMEOUT' && error.syscall === 'queryTxt') {
+      logger.error('MongoDB DNS TXT lookup timed out. Consider using non-SRV connection string (mongodb://...) for this network.');
+    }
+    console.error('Database connection error:', error);
     logger.error('Database connection error:', error);
     process.exit(1);
   }

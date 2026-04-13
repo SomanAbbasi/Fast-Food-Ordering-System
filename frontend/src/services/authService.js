@@ -1,5 +1,22 @@
 import api from './api'
 
+const AUTH_ME_RETRY_DELAY_MS = 600
+
+const isTransientAuthError = (error) => {
+  const code = error?.code
+  const message = String(error?.message || '').toLowerCase()
+
+  return (
+    code === 'ERR_NETWORK' ||
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    message.includes('network error') ||
+    message.includes('timeout')
+  )
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 class AuthService {
   // Set auth token for axios
   setAuthToken(token) {
@@ -24,8 +41,19 @@ class AuthService {
 
   // Get current user
   async getMe() {
-    const response = await api.get('/auth/me')
-    return response.data
+    try {
+      const response = await api.get('/auth/me')
+      return response.data
+    } catch (error) {
+      if (!isTransientAuthError(error)) {
+        throw error
+      }
+
+      // One quick retry helps with brief network hiccups/cold-start delays.
+      await wait(AUTH_ME_RETRY_DELAY_MS)
+      const retryResponse = await api.get('/auth/me')
+      return retryResponse.data
+    }
   }
 
   // Update user profile

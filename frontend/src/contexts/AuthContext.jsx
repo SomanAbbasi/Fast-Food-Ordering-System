@@ -21,6 +21,19 @@ export const AuthProvider = ({ children }) => {
   const hasCheckedAuthRef = useRef(false)
   const isCheckingRef = useRef(false)
 
+  const isTransientAuthConnectivityError = (error) => {
+    const code = error?.code
+    const message = String(error?.message || '').toLowerCase()
+
+    return (
+      code === 'ERR_NETWORK' ||
+      code === 'ECONNABORTED' ||
+      code === 'ETIMEDOUT' ||
+      message.includes('network error') ||
+      message.includes('timeout')
+    )
+  }
+
   // Check authentication status on mount
   const checkAuth = useCallback(async () => {
     // React 18 StrictMode mounts effects twice in development; guard to avoid duplicate calls.
@@ -52,9 +65,9 @@ export const AuthProvider = ({ children }) => {
         // If backend rate-limits (429), don't spam requests; keep cached session if present.
         const status = error?.response?.status
         
-        // Handle connection errors (backend not running)
-        if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-          console.warn('Backend server is not reachable. Using cached session if available.')
+        // Handle temporary connectivity issues (network/timeouts)
+        if (isTransientAuthConnectivityError(error)) {
+          console.warn('Auth check temporarily unavailable. Using cached session if available.')
           const savedUser = localStorage.getItem('user')
           if (savedUser) {
             try {

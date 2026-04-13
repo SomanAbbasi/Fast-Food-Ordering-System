@@ -32,7 +32,15 @@ const Footer = () => {
         <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-center text-xs text-[var(--muted)] sm:text-left">
             © {currentYear} Fast Food Restaurant. Powered By{' '}
-            <span className="font-semibold text-[var(--text)]">Soman Abbasi</span>.
+            <a
+              href="https://www.somanabbasi.tech/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[var(--text)] underline-offset-2 transition-colors hover:text-primary-600 hover:underline"
+            >
+              Soman Abbasi
+            </a>
+            .
           </p>
 
           <div className="flex items-center justify-center gap-3">
