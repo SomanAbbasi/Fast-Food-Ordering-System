@@ -15,7 +15,6 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
-  const [token, setToken] = useState(null)
   const [loading, setLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const hasCheckedAuthRef = useRef(false)
@@ -41,27 +40,18 @@ export const AuthProvider = ({ children }) => {
     isCheckingRef.current = true
     hasCheckedAuthRef.current = true
 
-    const savedToken = localStorage.getItem('token')
+    try {
+      const response = await authService.getMe()
 
-    if (savedToken) {
-      try {
-        // Set auth header for axios first
-        authService.setAuthToken(savedToken)
-
-        // Fetch fresh user data from API
-        const response = await authService.getMe()
-
-        if (response.success) {
-          const userData = response.data
-          setToken(savedToken)
-          setUser(userData)
-          setIsAuthenticated(true)
-          // Update local storage with fresh data
-          localStorage.setItem('user', JSON.stringify(userData))
-        } else {
-          throw new Error('Failed to fetch user data')
-        }
-      } catch (error) {
+      if (response.success) {
+        const userData = response.data
+        setUser(userData)
+        setIsAuthenticated(true)
+        localStorage.setItem('user', JSON.stringify(userData))
+      } else {
+        throw new Error('Failed to fetch user data')
+      }
+    } catch (error) {
         // If backend rate-limits (429), don't spam requests; keep cached session if present.
         const status = error?.response?.status
         
@@ -73,7 +63,6 @@ export const AuthProvider = ({ children }) => {
             try {
               const parsedUser = JSON.parse(savedUser)
               setUser(parsedUser)
-              setToken(savedToken)
               setIsAuthenticated(true)
             } catch (e) {
               // ignore parsing error
@@ -90,7 +79,6 @@ export const AuthProvider = ({ children }) => {
             try {
               const parsedUser = JSON.parse(savedUser)
               setUser(parsedUser)
-              setToken(savedToken)
               setIsAuthenticated(true)
             } catch (e) {
               // ignore parsing error and fall through to logout below
@@ -103,14 +91,13 @@ export const AuthProvider = ({ children }) => {
         }
 
         console.error('Error verifying auth:', error)
-        // If token is invalid or expired, try to use cached user data as fallback
+        // If session check fails, try cached user data as fallback
         // or logout if strict security is needed
         const savedUser = localStorage.getItem('user')
         if (savedUser) {
           try {
             const parsedUser = JSON.parse(savedUser)
             setUser(parsedUser)
-            setToken(savedToken)
             setIsAuthenticated(true)
           } catch (e) {
             logout()
@@ -135,18 +122,13 @@ export const AuthProvider = ({ children }) => {
       const response = await authService.login(email, password)
 
       if (response.success) {
-        const { user: userData, token: authToken } = response.data
+        const { user: userData } = response.data
 
         setUser(userData)
-        setToken(authToken)
         setIsAuthenticated(true)
 
-        // Save to localStorage
-        localStorage.setItem('token', authToken)
+        // Cache user profile only (tokens live in HttpOnly cookies)
         localStorage.setItem('user', JSON.stringify(userData))
-
-        // Set auth header
-        authService.setAuthToken(authToken)
 
         toast.success('Login successful!')
         return { success: true }
@@ -172,18 +154,13 @@ export const AuthProvider = ({ children }) => {
       const response = await authService.register(userData)
 
       if (response.success) {
-        const { user: newUser, token: authToken } = response.data
+        const { user: newUser } = response.data
 
         setUser(newUser)
-        setToken(authToken)
         setIsAuthenticated(true)
 
-        // Save to localStorage
-        localStorage.setItem('token', authToken)
+        // Cache user profile only (tokens live in HttpOnly cookies)
         localStorage.setItem('user', JSON.stringify(newUser))
-
-        // Set auth header
-        authService.setAuthToken(authToken)
 
         toast.success('Registration successful!')
         return { success: true }
@@ -203,17 +180,17 @@ export const AuthProvider = ({ children }) => {
   }
 
   // Logout function
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await authService.logout()
+    } catch {
+      // ignore logout errors
+    }
     setUser(null)
-    setToken(null)
     setIsAuthenticated(false)
 
     // Clear localStorage
-    localStorage.removeItem('token')
     localStorage.removeItem('user')
-
-    // Clear auth header
-    authService.setAuthToken(null)
 
     toast.success('Logged out successfully!')
   }
@@ -265,7 +242,6 @@ export const AuthProvider = ({ children }) => {
 
   const value = {
     user,
-    token,
     loading,
     isAuthenticated,
     login,

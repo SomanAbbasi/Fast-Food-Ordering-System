@@ -1,7 +1,28 @@
 const User = require('../models/User');
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const { generateToken, generateRefreshToken } = require('../middleware/auth');
 const { logger } = require('../config/database');
+const {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  accessCookieOptions,
+  refreshCookieOptions,
+  clearCookieOptions
+} = require('../utils/cookies');
+const { toSafeUser } = require('../utils/safeUser');
+
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+const setAuthCookies = (res, accessToken, refreshToken) => {
+  res.cookie(ACCESS_COOKIE_NAME, accessToken, accessCookieOptions());
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
+};
+
+const clearAuthCookies = (res) => {
+  res.clearCookie(ACCESS_COOKIE_NAME, clearCookieOptions());
+  res.clearCookie(REFRESH_COOKIE_NAME, clearCookieOptions());
+};
 
 // @desc    Register user
 // @route   POST /api/auth/register
@@ -27,24 +48,20 @@ const register = async (req, res) => {
       phone
     });
 
-    // Generate tokens
+    // Generate tokens and persist refresh token hash
     const token = generateToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
+    user.refreshTokenHash = hashToken(refreshToken);
+    user.refreshTokenExpires = new Date(Date.now() + refreshCookieOptions().maxAge);
+    await user.save({ validateBeforeSave: false });
+
+    setAuthCookies(res, token, refreshToken);
 
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
       data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          isVerified: user.isVerified
-        },
-        token,
-        refreshToken
+        user: toSafeUser(user)
       }
     });
   } catch (error) {
@@ -64,7 +81,7 @@ const login = async (req, res) => {
     const { email, password } = req.body;
 
     // Check for user email
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email }).select('+password +refreshTokenHash +refreshTokenExpires');
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -89,25 +106,20 @@ const login = async (req, res) => {
       });
     }
 
-    // Generate tokens
+    // Generate tokens and persist refresh token hash
     const token = generateToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
+    user.refreshTokenHash = hashToken(refreshToken);
+    user.refreshTokenExpires = new Date(Date.now() + refreshCookieOptions().maxAge);
+    await user.save({ validateBeforeSave: false });
+
+    setAuthCookies(res, token, refreshToken);
 
     res.json({
       success: true,
       message: 'Login successful',
       data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          isVerified: user.isVerified,
-          address: user.address
-        },
-        token,
-        refreshToken
+        user: toSafeUser(user)
       }
     });
   } catch (error) {
@@ -128,7 +140,7 @@ const getMe = async (req, res) => {
     
     res.json({
       success: true,
-      data: user
+      data: toSafeUser(user)
     });
   } catch (error) {
     logger.error('Get user error:', error);
@@ -165,7 +177,7 @@ const updateProfile = async (req, res) => {
     res.json({
       success: true,
       message: 'Profile updated successfully',
-      data: user
+      data: toSafeUser(user)
     });
   } catch (error) {
     logger.error('Update profile error:', error);
@@ -194,9 +206,12 @@ const changePassword = async (req, res) => {
       });
     }
 
-    // Update password
+    // Update password and revoke sessions
     user.password = newPassword;
+    user.refreshTokenHash = undefined;
+    user.refreshTokenExpires = undefined;
     await user.save();
+    clearAuthCookies(res);
 
     res.json({
       success: true,
@@ -241,11 +256,16 @@ const forgotPassword = async (req, res) => {
 
     // TODO: Send email with reset token
     // For now, just return the token (in production, send via email)
-    res.json({
+    const response = {
       success: true,
-      message: 'Password reset token sent to email',
-      resetToken // Remove this in production - only for testing
-    });
+      message: 'Password reset token sent to email'
+    };
+
+    if (process.env.NODE_ENV !== 'production') {
+      response.resetToken = resetToken;
+    }
+
+    res.json(response);
   } catch (error) {
     logger.error('Forgot password error:', error);
     res.status(500).json({
@@ -283,7 +303,10 @@ const resetPassword = async (req, res) => {
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
     
+    user.refreshTokenHash = undefined;
+    user.refreshTokenExpires = undefined;
     await user.save();
+    clearAuthCookies(res);
 
     res.json({
       success: true,
@@ -302,10 +325,99 @@ const resetPassword = async (req, res) => {
 // @route   POST /api/auth/logout
 // @access  Private
 const logout = async (req, res) => {
+  try {
+    if (req.user?.id) {
+      await User.findByIdAndUpdate(req.user.id, {
+        $unset: { refreshTokenHash: 1, refreshTokenExpires: 1 }
+      });
+    }
+  } catch (error) {
+    logger.warn('Logout cleanup failed:', error);
+  }
+
+  clearAuthCookies(res);
+
   res.json({
     success: true,
     message: 'Logged out successfully'
   });
+};
+
+// @desc    Refresh access token
+// @route   POST /api/auth/refresh
+// @access  Public (with refresh cookie)
+const refresh = async (req, res) => {
+  try {
+    const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (!refreshToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token missing'
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    } catch (error) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid refresh token'
+      });
+    }
+
+    const user = await User.findById(decoded.id).select('+refreshTokenHash +refreshTokenExpires');
+    if (!user || !user.refreshTokenHash) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token revoked'
+      });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been blocked'
+      });
+    }
+
+    const refreshHash = hashToken(refreshToken);
+    if (refreshHash !== user.refreshTokenHash) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token mismatch'
+      });
+    }
+
+    if (user.refreshTokenExpires && user.refreshTokenExpires.getTime() < Date.now()) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token expired'
+      });
+    }
+
+    const newAccessToken = generateToken(user._id);
+    const newRefreshToken = generateRefreshToken(user._id);
+    user.refreshTokenHash = hashToken(newRefreshToken);
+    user.refreshTokenExpires = new Date(Date.now() + refreshCookieOptions().maxAge);
+    await user.save({ validateBeforeSave: false });
+
+    setAuthCookies(res, newAccessToken, newRefreshToken);
+
+    return res.json({
+      success: true,
+      message: 'Session refreshed',
+      data: {
+        user: toSafeUser(user)
+      }
+    });
+  } catch (error) {
+    logger.error('Refresh token error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error during refresh'
+    });
+  }
 };
 
 // @desc    Get user favorites
@@ -378,6 +490,7 @@ module.exports = {
   forgotPassword,
   resetPassword,
   logout,
+  refresh,
   getFavorites,
   toggleFavorite
 };

@@ -20,8 +20,8 @@ export default defineConfig(({ mode }) => {
   
   // Determine the backend API URL based on mode
   const apiUrl = mode === 'production'
-    ? env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
-    : env.VITE_API_URL_LOCAL || 'http://localhost:5000'
+    ? env.VITE_API_PROXY_TARGET || env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
+    : env.VITE_API_PROXY_TARGET || env.VITE_API_URL_LOCAL || 'http://localhost:5000'
 
   return {
     plugins: [react()],

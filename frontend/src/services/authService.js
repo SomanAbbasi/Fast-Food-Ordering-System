@@ -18,15 +18,6 @@ const isTransientAuthError = (error) => {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 class AuthService {
-  // Set auth token for axios
-  setAuthToken(token) {
-    if (token) {
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`
-    } else {
-      delete api.defaults.headers.common['Authorization']
-    }
-  }
-
   // Register user
   async register(userData) {
     const response = await api.post('/auth/register', userData)

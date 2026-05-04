@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
+const cookieParser = require('cookie-parser');
 const path = require('path');
 const mongoose = require('mongoose');
 const { logger } = require('./config/database');
@@ -14,6 +15,7 @@ const authRoutes = require('./routes/auth');
 const menuRoutes = require('./routes/menu');
 const orderRoutes = require('./routes/orders');
 const adminRoutes = require('./routes/admin');
+const staffRoutes = require('./routes/staff');
 const reviewRoutes = require('./routes/reviews');
 const dealRoutes = require('./routes/deals');
 const categoryRoutes = require('./routes/category');
@@ -21,10 +23,14 @@ const foodRoutes = require('./routes/food');
 
 const app = express();
 
+// Required for secure cookies behind Render/Proxies
+app.set('trust proxy', 1);
+
 // ----------------------------
 // Security & Performance
 // ----------------------------
 app.use(compression());
+app.use(cookieParser());
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -170,6 +176,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/staff', staffRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/deals', dealRoutes);
 app.use('/api/category', categoryRoutes);

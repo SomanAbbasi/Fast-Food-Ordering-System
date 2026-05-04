@@ -45,7 +45,7 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['user', 'admin'],
+    enum: ['user', 'admin', 'staff'],
     default: 'user'
   },
   favorites: [{
@@ -67,7 +67,15 @@ const userSchema = new mongoose.Schema({
   emailVerificationToken: String,
   emailVerificationExpires: Date,
   passwordResetToken: String,
-  passwordResetExpires: Date
+  passwordResetExpires: Date,
+  refreshTokenHash: {
+    type: String,
+    select: false
+  },
+  refreshTokenExpires: {
+    type: Date,
+    select: false
+  }
 }, {
   timestamps: true
 });

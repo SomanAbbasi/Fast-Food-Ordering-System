@@ -17,6 +17,10 @@
  * @returns {string} The API base URL
  */
 const getApiBaseUrl = () => {
+  if (typeof import.meta.env.VITE_API_BASE === 'string') {
+    return import.meta.env.VITE_API_BASE
+  }
+
   // Check if we're in production mode
   const isProduction = import.meta.env.MODE === 'production'
   
@@ -28,12 +32,12 @@ const getApiBaseUrl = () => {
   // Fallback to default local URL if environment variables are not set
   // WHY: No hardcoded URLs. If this is missing, we want a loud failure
   // so dev/prod are configured identically via environment variables.
-  if (!apiUrl) {
+  if (apiUrl === undefined || apiUrl === null) {
     throw new Error(
       'Missing API base URL. Set VITE_API_URL_LOCAL (dev) and VITE_API_URL_PRODUCTION (prod).'
     )
   }
-  return apiUrl
+  return apiUrl || ''
 }
 
 /**

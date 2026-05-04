@@ -3,7 +3,7 @@
  * 
  * Centralized Axios instance for all API requests
  * Includes request/response interceptors for:
- * - Authentication token injection
+ * - Cookie-based authentication
  * - Automatic retry logic for rate limiting (429 errors)
  * - Error handling and redirects
  */
@@ -24,24 +24,9 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
   timeout: 30000, // 30 seconds for heavy load scenarios
 })
-
-/**
- * Request Interceptor
- * Automatically injects authentication token from localStorage
- */
-api.interceptors.request.use(
-  (config) => {
-    // Support both legacy and current token keys
-    const token = localStorage.getItem('userToken') || localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
 
 /**
  * Response Interceptor
@@ -96,9 +81,7 @@ api.interceptors.response.use(
     if (status === 401 && !window.__didAuthRedirect) {
       window.__didAuthRedirect = true
 
-      // Clear any cached auth artifacts (legacy + current keys)
-      localStorage.removeItem('userToken')
-      localStorage.removeItem('token')
+      // Clear cached user profile
       localStorage.removeItem('user')
 
       // Preserve current location for post-login redirect
