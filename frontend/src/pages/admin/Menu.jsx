@@ -4,7 +4,7 @@ import { useOutletContext } from 'react-router-dom'
 import { adminService } from '@services/adminService'
 import { menuService } from '@services/menuService'
 import { Plus, Edit, Trash2, Package, Search } from 'lucide-react'
-import { formatPrice, getImageUrl } from '@utils/helpers'
+import { formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import Modal from '@components/ui/Modal'
@@ -143,14 +143,12 @@ const AdminMenu = () => {
             <div className="relative aspect-video bg-gray-100 dark:bg-gray-700">
               {(item.image || item.images?.[0]) ? (
                 <img
-                  src={getImageUrl(item.image || item.images[0])}
+                  src={getImageUrl(item.image || item.images?.[0], { width: 480, quality: 'auto:good' })}
                   alt={item.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.target.onerror = null
-                    e.target.style.display = 'none'
-                    e.target.nextSibling.style.display = 'flex'
-                  }}
+                  onError={handleImageError}
                 />
               ) : (
                 <div className="flex items-center justify-center h-full text-gray-400 bg-gray-100 dark:bg-gray-700">

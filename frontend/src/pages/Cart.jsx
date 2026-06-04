@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Trash2, Plus, Minus, ShoppingCart } from 'lucide-react'
 import { useCart } from '@hooks/useCart'
-import { formatPrice, getImageUrl } from '@utils/helpers'
+import { formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import Button from '@components/ui/Button'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 
@@ -68,9 +68,12 @@ const Cart = () => {
                   <div key={item.cartId || item._id} className="py-6 flex gap-4">
                     <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
                       <img
-                        src={item.images?.[0] ? getImageUrl(item.images[0]) : (item.image ? getImageUrl(item.image) : '')}
+                        src={getImageUrl(item.images?.[0] || item.image, { width: 240, quality: 'auto:good' })}
                         alt={item.name}
-                        className="h-full w-full object-cover object-center"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center bg-gray-100 dark:bg-gray-800"
+                        onError={handleImageError}
                       />
                     </div>
 

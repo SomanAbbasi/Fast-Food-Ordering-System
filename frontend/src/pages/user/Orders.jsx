@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { orderService } from '@services/orderService'
 import { useCart } from '@hooks/useCart'
-import { formatDate, formatPrice, getOrderStatusLabel, getImageUrl } from '@utils/helpers'
+import { formatDate, formatPrice, getOrderStatusLabel, getImageUrl, handleImageError } from '@utils/helpers'
 import { Skeleton } from '@components/ui/Skeleton'
 import Button from '@components/ui/Button'
 import { Package, Clock, ChevronRight, RefreshCw, ShoppingBag, Calendar, MapPin } from 'lucide-react'
@@ -202,14 +202,12 @@ const UserOrders = () => {
                     <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative shadow-sm border border-[var(--border)]">
                       {(item.foodItem?.image || item.deal?.image) ? (
                         <img
-                          src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                          src={getImageUrl(item.foodItem?.image || item.deal?.image, { width: 160, quality: 'auto:eco' })}
                           alt={item.foodItem?.name || item.deal?.title || 'Item'}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.target.onerror = null
-                            e.target.style.display = 'none'
-                            e.target.nextSibling.style.display = 'flex'
-                          }}
+                          onError={handleImageError}
                         />
                       ) : null}
                       <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--surface)] ${(item.foodItem?.image || item.deal?.image) ? 'hidden' : ''}`}>

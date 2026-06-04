@@ -102,7 +102,7 @@ const FoodCard = ({ item, showAddToCart = true }) => {
           </div>
 
           {/* Premium overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)]/85 via-black/10 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)]/60 via-black/5 to-transparent pointer-events-none" />
 
           {/* Badges */}
           <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">

@@ -3,7 +3,7 @@ import { BarChart3 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { adminService } from '@services/adminService'
 import { reviewService } from '@services/reviewService'
-import { formatPrice, getImageUrl } from '@utils/helpers'
+import { formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import {
   ResponsiveContainer,
   LineChart,
@@ -425,12 +425,12 @@ const AdminAnalytics = () => {
                 <div key={it.foodItemId} className="rounded-xl border border-gray-200 dark:border-slate-800 bg-white/60 dark:bg-slate-950/40 overflow-hidden">
                   <div className="h-28 bg-gray-100 dark:bg-slate-800 overflow-hidden">
                     <img
-                      src={getImageUrl(it.images?.[0])}
+                      src={getImageUrl(it.images?.[0] || it.image, { width: 320, quality: 'auto:good' })}
                       alt={it.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
+                      onError={handleImageError}
                     />
                   </div>
                   <div className="p-3">

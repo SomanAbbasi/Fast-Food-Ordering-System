@@ -5,7 +5,7 @@ import {
   ArrowLeft, User, Mail, Phone, MapPin, Calendar, ShoppingBag, DollarSign,
   Shield, ShieldOff, Eye, Package, Clock, CreditCard, ChevronRight, X, Search, Filter
 } from 'lucide-react'
-import { formatDate, formatPrice, getImageUrl } from '@utils/helpers'
+import { formatDate, formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import toast from 'react-hot-toast'
@@ -187,9 +187,12 @@ const UserDetails = () => {
           <div className="w-24 h-24 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center overflow-hidden flex-shrink-0">
             {user.avatar && user.avatar !== 'default-avatar.png' ? (
               <img 
-                src={getImageUrl(user.avatar)} 
+                src={getImageUrl(user.avatar, { width: 120, quality: 'auto:good' })} 
                 alt={user.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
+                onError={handleImageError}
               />
             ) : (
               <User className="w-12 h-12 text-primary-600 dark:text-primary-400" />
@@ -478,14 +481,12 @@ const UserDetails = () => {
                           <div className="w-14 h-14 rounded-lg bg-gray-200 dark:bg-gray-700 overflow-hidden flex items-center justify-center relative">
                             {(item.foodItem?.image || item.deal?.image) ? (
                               <img
-                                src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                                src={getImageUrl(item.foodItem?.image || item.deal?.image, { width: 120, quality: 'auto:eco' })}
                                 alt={item.foodItem?.name || item.deal?.title || 'Item'}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.target.onerror = null
-                                  e.target.style.display = 'none'
-                                  e.target.nextSibling.style.display = 'flex'
-                                }}
+                                onError={handleImageError}
                               />
                             ) : null}
                             <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-gray-200 dark:bg-gray-700 ${(item.foodItem?.image || item.deal?.image) ? 'hidden' : ''}`}>

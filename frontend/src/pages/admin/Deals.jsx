@@ -5,7 +5,7 @@ import { Plus, Edit, Trash2, X, Check, Image as ImageIcon } from 'lucide-react'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
 import toast from 'react-hot-toast'
-import { getImageUrl } from '@utils/helpers'
+import { getImageUrl, handleImageError } from '@utils/helpers'
 
 const Deals = () => {
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -93,13 +93,12 @@ const Deals = () => {
           <div key={deal._id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
             <div className="relative h-48">
               <img 
-                src={getImageUrl(deal.image)} 
+                src={getImageUrl(deal.image, { width: 480, quality: 'auto:good' })} 
                 alt={deal.title}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.target.onerror = null
-                  e.target.src = 'https://via.placeholder.com/400x300?text=Deal'
-                }}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover bg-gray-100 dark:bg-gray-800"
+                onError={handleImageError}
               />
               <div className="absolute top-2 right-2 flex gap-2">
                 <button 

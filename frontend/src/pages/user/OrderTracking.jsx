@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import { orderService } from '@services/orderService'
 import { reviewService } from '@services/reviewService'
 import { useCart } from '@hooks/useCart'
-import { formatDate, formatPrice, getOrderStatusLabel, getImageUrl } from '@utils/helpers'
+import { formatDate, formatPrice, getOrderStatusLabel, getImageUrl, handleImageError } from '@utils/helpers'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import { Skeleton } from '@components/ui/Skeleton'
@@ -280,14 +280,12 @@ const OrderTracking = () => {
               <div className="w-16 h-16 bg-[var(--bg)] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden relative border border-[var(--border)]">
                 {(item.foodItem?.image || item.deal?.image) ? (
                   <img
-                    src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                    src={getImageUrl(item.foodItem?.image || item.deal?.image, { width: 160, quality: 'auto:eco' })}
                     alt={item.foodItem?.name || item.deal?.title || 'Item'}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.target.onerror = null
-                      e.target.style.display = 'none'
-                      e.target.nextSibling.style.display = 'flex'
-                    }}
+                    onError={handleImageError}
                   />
                 ) : null}
                 <div className={`w-full h-full flex items-center justify-center absolute inset-0 bg-[var(--bg)] ${(item.foodItem?.image || item.deal?.image) ? 'hidden' : ''}`}>

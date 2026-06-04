@@ -5,7 +5,7 @@ import { adminService } from '@services/adminService'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import toast from 'react-hot-toast'
-import { formatDate, formatPrice, getImageUrl } from '@utils/helpers'
+import { formatDate, formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import { ArrowLeft, Package, User, Phone, Mail, MapPin, CreditCard, StickyNote, Clock, CheckCircle } from 'lucide-react'
 
 const statusOptions = [
@@ -245,17 +245,12 @@ const AdminOrderDetails = () => {
                 <div key={index} className="p-6 flex items-start gap-4">
                   {(item.foodItem?.image || item.foodItem?.images?.[0] || item.deal?.image) ? (
                     <img
-                        src={getImageUrl(item.foodItem?.image || item.foodItem?.images?.[0] || item.deal?.image)}
+                        src={getImageUrl(item.foodItem?.image || item.foodItem?.images?.[0] || item.deal?.image, { width: 160, quality: 'auto:eco' })}
                         alt={item.foodItem?.name || item.deal?.title || 'Item'}
+                        loading="lazy"
+                        decoding="async"
                         className="w-20 h-20 object-cover rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0"
-                        onError={(e) => {
-                          e.target.onerror = null
-                          e.target.style.display = 'none'
-                          const fallback = document.createElement('div')
-                          fallback.className = 'w-20 h-20 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0 text-gray-400'
-                          fallback.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>'
-                          e.target.parentNode.replaceChild(fallback, e.target)
-                        }}
+                        onError={handleImageError}
                     />
                   ) : (
                     <div className="w-20 h-20 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0 text-gray-400">

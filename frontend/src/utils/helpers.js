@@ -238,7 +238,17 @@ export const removeFromStorage = (key) => {
   }
 }
 
-const FALLBACK_IMAGE_SVG = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="400"%3E%3Crect fill="%23ddd" width="500" height="400"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="30" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
+export const FALLBACK_IMAGE_SVG = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="400"%3E%3Crect fill="%23e5e7eb" width="500" height="400"/%3E%3Ctext fill="%236b7280" font-family="sans-serif" font-size="30" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
+
+/** Use on <img onError> to swap to placeholder instead of hiding the image. */
+export const handleImageError = (event) => {
+  const target = event?.currentTarget || event?.target
+  if (!target) return
+  target.onerror = null
+  target.src = FALLBACK_IMAGE_SVG
+  target.style.display = ''
+  target.style.opacity = '1'
+}
 const CLOUDINARY_HOST_PATTERN = /cloudinary\.com|res\.cloudinary/i
 const DEFAULT_CLOUDINARY_TRANSFORMS = {
   quality: 'auto',
@@ -388,14 +398,14 @@ export const getImageUrl = (imagePath, options = {}) => {
     baseUrl = `${API_URL}/api/uploads/${normalizedPath}`
   }
 
-  // Append sharp optimization query params for self-hosted images
-  const { width, height, quality } = transformOptions
+  // Only run backend sharp optimization when resizing (avoids slow on-the-fly conversion per request)
+  const { width, height, quality, format: outputFormat } = transformOptions
   const params = new URLSearchParams()
+  const hasResize = isPositiveNumber(width) || isPositiveNumber(height)
 
   if (isPositiveNumber(width)) params.set('w', Math.round(width))
   if (isPositiveNumber(height)) params.set('h', Math.round(height))
 
-  // Normalize quality param (handle 'auto:eco', 'auto:good', numbers, etc.)
   if (quality) {
     const qStr = String(quality)
     if (qStr.startsWith('auto:eco')) params.set('q', '60')
@@ -408,8 +418,9 @@ export const getImageUrl = (imagePath, options = {}) => {
     }
   }
 
-  // Always request WebP for modern browser support
-  params.set('format', 'webp')
+  if (hasResize) {
+    params.set('format', outputFormat || 'webp')
+  }
 
   const qs = params.toString()
   return qs ? `${baseUrl}?${qs}` : baseUrl

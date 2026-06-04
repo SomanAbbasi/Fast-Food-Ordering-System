@@ -10,7 +10,7 @@ import {
   Clock,
 } from 'lucide-react'
 import { Skeleton } from '@components/ui/Skeleton'
-import { getImageUrl, formatPrice } from '@utils/helpers'
+import { getImageUrl, formatPrice, handleImageError } from '@utils/helpers'
 import { Link } from 'react-router-dom'
 
 const Wave = ({ className }) => (
@@ -354,9 +354,7 @@ const AdminDashboard = () => {
                           fetchPriority="low"
                           sizes="(min-width: 1024px) 240px, 90vw"
                           className="h-36 w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none'
-                          }}
+                          onError={handleImageError}
                         />
                       ) : null}
                       {!imageUrl && (

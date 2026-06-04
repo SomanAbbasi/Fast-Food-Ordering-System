@@ -4,7 +4,7 @@ import { useOutletContext } from 'react-router-dom'
 import { adminService } from '@services/adminService'
 import { menuService } from '@services/menuService'
 import { Plus, Edit, Trash2, Folder, Search } from 'lucide-react'
-import { getImageUrl } from '@utils/helpers'
+import { getImageUrl, handleImageError } from '@utils/helpers'
 import Button from '@components/ui/Button'
 import Modal from '@components/ui/Modal'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
@@ -180,14 +180,12 @@ const AdminCategories = () => {
               <div className="w-12 h-12 bg-gray-100 dark:bg-slate-800/80 rounded-lg flex items-center justify-center border border-gray-200 dark:border-slate-700/50 group-hover:border-primary-500/30 group-hover:bg-primary-500/10 transition-colors overflow-hidden">
                 {category.image ? (
                   <img 
-                    src={getImageUrl(category.image)} 
+                    src={getImageUrl(category.image, { width: 120, quality: 'auto:eco' })} 
                     alt={category.name} 
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.target.onerror = null
-                      e.target.style.display = 'none'
-                      e.target.nextSibling.style.display = 'block'
-                    }}
+                    onError={handleImageError}
                   />
                 ) : null}
                 <Folder className={`w-6 h-6 text-gray-400 dark:text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors ${category.image ? 'hidden' : ''}`} />

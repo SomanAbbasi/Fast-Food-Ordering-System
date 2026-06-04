@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Clock, MapPin, Phone, Home, Package, Truck, XCircle } from 'lucide-react'
 import { orderService } from '@services/orderService'
-import { formatPrice, getImageUrl, formatDate } from '@utils/helpers'
+import { formatPrice, getImageUrl, formatDate, handleImageError } from '@utils/helpers'
 import Button from '@components/ui/Button'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 
@@ -232,14 +232,12 @@ const OrderConfirmation = () => {
                     <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 flex items-center justify-center">
                       {(item.foodItem?.image || item.deal?.image) ? (
                         <img
-                          src={getImageUrl(item.foodItem?.image || item.deal?.image)}
+                          src={getImageUrl(item.foodItem?.image || item.deal?.image, { width: 160, quality: 'auto:eco' })}
                           alt={item.foodItem?.name || item.deal?.title || 'Item'}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.target.onerror = null
-                            e.target.style.display = 'none'
-                            e.target.parentElement.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>'
-                          }}
+                          onError={handleImageError}
                         />
                       ) : (
                         <Package className="w-6 h-6 text-gray-400" />

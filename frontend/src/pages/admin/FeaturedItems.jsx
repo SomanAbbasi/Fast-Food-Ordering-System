@@ -5,7 +5,7 @@ import { Star, Sparkles, ArrowUp, ArrowDown, Edit2, X, Eye } from 'lucide-react'
 import Button from '@components/ui/Button'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import toast from 'react-hot-toast'
-import { getImageUrl, formatPrice } from '@utils/helpers'
+import { getImageUrl, formatPrice, handleImageError } from '@utils/helpers'
 
 const FeaturedItems = () => {
   const queryClient = useQueryClient()
@@ -186,13 +186,12 @@ const FeaturedItems = () => {
                   </span>
                 </div>
                 <img
-                  src={getImageUrl(item.image || item.images?.[0])}
+                  src={getImageUrl(item.image || item.images?.[0], { width: 320, quality: 'auto:good' })}
                   alt={item.name}
-                  className="w-full h-32 object-cover rounded-lg"
-                  onError={(e) => {
-                    e.target.onerror = null
-                    e.target.src = 'https://via.placeholder.com/80?text=Food'
-                  }}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-32 object-cover rounded-lg bg-gray-100 dark:bg-gray-800"
+                  onError={handleImageError}
                 />
                 <div className="flex-1">
                   <h3 className="font-bold text-[var(--text)] mb-1">{item.featuredTitle || item.name}</h3>
@@ -248,13 +247,12 @@ const FeaturedItems = () => {
                 </div>
               )}
               <img
-                src={getImageUrl(item.image || item.images?.[0])}
+                src={getImageUrl(item.image || item.images?.[0], { width: 320, quality: 'auto:good' })}
                 alt={item.name}
-                className="w-full h-32 object-cover rounded-lg"
-                onError={(e) => {
-                  e.target.onerror = null
-                  e.target.src = 'https://via.placeholder.com/64?text=Food'
-                }}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-32 object-cover rounded-lg bg-gray-100 dark:bg-gray-800"
+                onError={handleImageError}
               />
               <div className="flex-1">
                 <h3 className="font-semibold text-[var(--text)] text-sm mb-1">{item.name}</h3>
@@ -313,13 +311,12 @@ const FeaturedItems = () => {
                 {/* Image */}
                 <div className="w-full h-64 rounded-xl overflow-hidden bg-[var(--surface)]">
                   <img
-                    src={getImageUrl(viewingItem.image || viewingItem.images?.[0])}
+                    src={getImageUrl(viewingItem.image || viewingItem.images?.[0], { width: 640, quality: 'auto:good' })}
                     alt={viewingItem.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.target.onerror = null
-                      e.target.src = 'https://via.placeholder.com/400x300?text=Food'
-                    }}
+                    onError={handleImageError}
                   />
                 </div>
 

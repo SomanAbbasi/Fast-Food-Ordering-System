@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { logger } = require('../config/database');
 
-const uploadsDir = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
+const uploadsDir = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'));
 const cacheDir = path.join(uploadsDir, '.cache');
 
 // Ensure cache directory exists
@@ -26,6 +26,25 @@ const snapToAllowedWidth = (w) => {
 };
 
 /**
+ * Resolve the source file path from the request URL (supports nested folders).
+ */
+const resolveSourcePath = (reqPath) => {
+  const relativePath = reqPath.replace(/^\//, '').replace(/\\/g, '/');
+  if (!relativePath || relativePath.includes('..')) {
+    return null;
+  }
+
+  const resolvedUploads = path.resolve(uploadsDir);
+  const sourcePath = path.resolve(resolvedUploads, relativePath);
+  const relativeToUploads = path.relative(resolvedUploads, sourcePath);
+  if (relativeToUploads.startsWith('..') || path.isAbsolute(relativeToUploads)) {
+    return null;
+  }
+
+  return sourcePath;
+};
+
+/**
  * Dynamic image optimization middleware.
  *
  * Query params:
@@ -45,12 +64,9 @@ const imageOptimizer = async (req, res, next) => {
     return next();
   }
 
-  // Extract filename from the URL path
-  const filename = path.basename(req.path);
-  const sourcePath = path.join(uploadsDir, filename);
+  const sourcePath = resolveSourcePath(req.path);
 
-  // Security: prevent path traversal
-  if (!sourcePath.startsWith(uploadsDir) || filename.includes('..')) {
+  if (!sourcePath) {
     return res.status(400).json({ success: false, message: 'Invalid filename' });
   }
 
@@ -65,8 +81,8 @@ const imageOptimizer = async (req, res, next) => {
   const outputFormat = ['webp', 'avif', 'jpeg', 'jpg', 'png'].includes(format) ? format : 'webp';
   const normalizedFormat = outputFormat === 'jpg' ? 'jpeg' : outputFormat;
 
-  // Build cache key
-  const cacheKey = `${path.parse(filename).name}_w${width || 'auto'}_h${height || 'auto'}_q${quality}.${normalizedFormat === 'jpeg' ? 'jpg' : normalizedFormat}`;
+  const relativeKey = req.path.replace(/^\//, '').replace(/\\/g, '/');
+  const cacheKey = `${relativeKey.replace(/\//g, '_')}_w${width || 'auto'}_h${height || 'auto'}_q${quality}.${normalizedFormat === 'jpeg' ? 'jpg' : normalizedFormat}`;
   const cachePath = path.join(cacheDir, cacheKey);
 
   // Serve from cache if it exists

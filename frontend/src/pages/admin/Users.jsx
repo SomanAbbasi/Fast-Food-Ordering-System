@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { adminService } from '@services/adminService'
 import { Search, User, Mail, Shield, ShieldOff, Phone, MapPin, Eye } from 'lucide-react'
-import { formatDate, getImageUrl } from '@utils/helpers'
+import { formatDate, getImageUrl, handleImageError } from '@utils/helpers'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
@@ -130,9 +130,12 @@ const AdminUsers = () => {
                       <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center overflow-hidden">
                         {user.avatar && user.avatar !== 'default-avatar.png' ? (
                           <img 
-                            src={getImageUrl(user.avatar)} 
+                            src={getImageUrl(user.avatar, { width: 80, quality: 'auto:eco' })} 
                             alt={user.name}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
+                            onError={handleImageError}
                           />
                         ) : (
                           <User className="w-5 h-5 text-primary-600 dark:text-primary-400" />

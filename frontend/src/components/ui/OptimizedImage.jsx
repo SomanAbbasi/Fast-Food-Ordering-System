@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, memo } from 'react'
+import { FALLBACK_IMAGE_SVG } from '@utils/helpers'
 
 /**
  * OptimizedImage – A performant, responsive image component.
@@ -8,21 +9,8 @@ import { useState, useRef, useEffect, memo } from 'react'
  * - Smooth fade-in animation when image loads
  * - Graceful error fallback (SVG placeholder)
  * - Proper width/height to prevent CLS (Cumulative Layout Shift)
- * - WebP format preference via `getImageUrl` query params
+ * - WebP format preference via `getImageUrl` query params when resized
  * - Skeleton shimmer while loading
- *
- * @param {string}  src           – Image URL (already processed via getImageUrl)
- * @param {string}  alt           – Alt text
- * @param {number}  width         – Intrinsic width for aspect ratio (optional)
- * @param {number}  height        – Intrinsic height for aspect ratio (optional)
- * @param {string}  sizes         – Responsive sizes attribute
- * @param {string}  className     – Additional CSS classes for the <img>
- * @param {string}  containerClassName – Additional CSS classes for the wrapper
- * @param {string}  objectFit     – CSS object-fit value (default: 'cover')
- * @param {boolean} priority      – If true, loads eagerly with high fetchPriority
- * @param {string}  fallback      – Custom fallback text for error state
- * @param {Function} onLoad       – Callback when image loads
- * @param {Function} onError      – Callback when image fails
  */
 const OptimizedImage = memo(({
   src,
@@ -41,11 +29,15 @@ const OptimizedImage = memo(({
 }) => {
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
-  const [isInView, setIsInView] = useState(priority) // Priority images are "in view" immediately
+  const [isInView, setIsInView] = useState(priority)
   const imgRef = useRef(null)
   const containerRef = useRef(null)
 
-  // IntersectionObserver for true lazy loading (render image only when near viewport)
+  useEffect(() => {
+    setIsLoaded(false)
+    setHasError(false)
+  }, [src])
+
   useEffect(() => {
     if (priority || !containerRef.current) return
 
@@ -57,7 +49,7 @@ const OptimizedImage = memo(({
         }
       },
       {
-        rootMargin: '200px', // Start loading 200px before entering viewport
+        rootMargin: '200px',
         threshold: 0,
       }
     )
@@ -73,65 +65,53 @@ const OptimizedImage = memo(({
 
   const handleError = (e) => {
     setHasError(true)
-    setIsLoaded(true) // Stop showing skeleton
+    setIsLoaded(true)
     onErrorProp?.(e)
   }
 
-  // Fallback SVG (inline data URL – no network request)
-  const fallbackSvg = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23374151' width='400' height='300'/%3E%3Ctext fill='%239CA3AF' font-family='sans-serif' font-size='18' x='50%25' y='50%25' text-anchor='middle' dy='.3em'%3E${encodeURIComponent(fallback)}%3C/text%3E%3C/svg%3E`
+  const fallbackSvg = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23e5e7eb' width='400' height='300'/%3E%3Ctext fill='%236b7280' font-family='sans-serif' font-size='18' x='50%25' y='50%25' text-anchor='middle' dy='.3em'%3E${encodeURIComponent(fallback)}%3C/text%3E%3C/svg%3E`
 
+  const displaySrc = hasError || !src ? (src ? fallbackSvg : FALLBACK_IMAGE_SVG) : src
   const showSkeleton = !isLoaded && !hasError && isInView && src
 
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden ${containerClassName}`}
+      className={`relative overflow-hidden bg-gray-100 dark:bg-gray-800 ${containerClassName}`}
       style={{
-        // Maintain aspect ratio if dimensions provided
         ...(width && height
           ? { aspectRatio: `${width} / ${height}` }
           : {}),
       }}
     >
-      {/* Skeleton shimmer while loading */}
       {showSkeleton && (
-        <div className="absolute inset-0 bg-gradient-to-r from-[var(--surface)] via-[var(--card)] to-[var(--surface)] animate-pulse" />
+        <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 animate-pulse" />
       )}
 
-      {/* Error fallback */}
-      {(hasError || !src) ? (
-        <div className="w-full h-full flex items-center justify-center bg-[var(--surface)] text-[var(--muted)] text-sm">
-          <img
-            src={fallbackSvg}
-            alt={fallback}
-            className={`w-full h-full object-${objectFit}`}
-            aria-hidden="true"
-          />
-        </div>
-      ) : isInView ? (
+      {isInView ? (
         <img
           ref={imgRef}
-          src={src}
+          src={displaySrc}
           alt={alt}
           width={width}
           height={height}
           sizes={sizes}
           loading={priority ? 'eager' : 'lazy'}
           decoding={priority ? 'sync' : 'async'}
-          fetchpriority={priority ? 'high' : 'low'}
+          fetchPriority={priority ? 'high' : 'auto'}
           onLoad={handleLoad}
           onError={handleError}
-          className={`transition-opacity duration-500 ${
-            isLoaded ? 'opacity-100' : 'opacity-0'
+          className={`transition-opacity duration-300 ${
+            isLoaded ? 'opacity-100' : 'opacity-40'
           } ${className}`}
           style={{ objectFit }}
           {...rest}
         />
       ) : (
-        // Placeholder before in viewport – maintains layout
         <div
-          className="w-full h-full bg-[var(--surface)]"
-          style={width && height ? { aspectRatio: `${width} / ${height}` } : { minHeight: '200px' }}
+          className="w-full h-full bg-gray-100 dark:bg-gray-800"
+          style={width && height ? { aspectRatio: `${width} / ${height}` } : { minHeight: '120px' }}
+          aria-hidden="true"
         />
       )}
     </div>

@@ -8,7 +8,7 @@ import { useAuth } from '@hooks/useAuth'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
 import OptimizedImage from '@components/ui/OptimizedImage'
-import { formatPrice, getImageUrl } from '@utils/helpers'
+import { formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import { Star, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import FoodReviewsModal from '@components/menu/FoodReviewsModal'
 import FoodCard from '@components/menu/FoodCard'
@@ -368,8 +368,8 @@ const Menu = () => {
                     >
                       <img
                         src={getImageUrl(item.image || item.images?.[0], {
-                          width: 1600,
-                          height: 900,
+                          width: 1200,
+                          height: 675,
                           crop: 'fill',
                           gravity: 'auto',
                           quality: 'auto:eco',
@@ -384,13 +384,10 @@ const Menu = () => {
                         sizes="100vw"
                         className="w-full h-full object-cover object-center"
                         style={{ objectPosition: 'center' }}
-                        onError={(e) => {
-                          e.target.onerror = null
-                          e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="600"%3E%3Crect fill="%23ddd" width="800" height="600"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="40" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E'
-                        }}
+                        onError={handleImageError}
                       />
 
-                      <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent dark:from-black/98 dark:via-black/85" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent dark:from-black/85 dark:via-black/55" />
 
                       <div className="absolute inset-y-0 left-0 flex items-center justify-center md:justify-start w-full text-center md:text-left">
                         <div className="px-6 md:px-12 lg:px-16 max-w-3xl space-y-3 md:space-y-5">
