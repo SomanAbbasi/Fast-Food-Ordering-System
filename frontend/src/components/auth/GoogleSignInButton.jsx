@@ -1,5 +1,3 @@
-import { useTheme } from '@hooks/useTheme'
-
 const GoogleIcon = () => (
   <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -26,8 +24,6 @@ const GoogleIcon = () => (
  * Uses Authorized redirect URIs (not JavaScript origins) in Google Cloud Console.
  */
 const GoogleSignInButton = () => {
-  const { isDarkMode } = useTheme()
-
   if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
     return null
   }
@@ -40,11 +36,7 @@ const GoogleSignInButton = () => {
     <button
       type="button"
       onClick={handleClick}
-      className={`w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg border text-sm font-medium transition-colors ${
-        isDarkMode
-          ? 'bg-gray-900 border-gray-600 text-white hover:bg-gray-800'
-          : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-      }`}
+      className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-[color:var(--border)] bg-[var(--surface)] text-[var(--text)] text-sm font-medium transition-colors hover:border-[var(--accent)]/40 hover:bg-[var(--card)]"
     >
       <GoogleIcon />
       <span>Continue with Google</span>

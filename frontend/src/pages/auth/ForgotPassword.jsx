@@ -36,14 +36,14 @@ const ForgotPassword = () => {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen flex items-center justify-center py-12 px-4">
+      <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
         <div className="max-w-md w-full text-center">
-          <div className="card p-8">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
+            <div className="w-16 h-16 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center mx-auto mb-4">
               <Mail className="w-8 h-8 text-green-500" />
             </div>
-            <h2 className="text-2xl font-bold mb-4">Check Your Email</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">
+            <h2 className="text-2xl font-bold mb-4 text-[var(--text)]">Check Your Email</h2>
+            <p className="text-[var(--muted)] mb-6">
               If an account exists with that email, we sent a password reset link. Please check your inbox and follow the instructions.
             </p>
             <Link to="/login">
@@ -56,16 +56,16 @@ const ForgotPassword = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold mb-2">Reset Your Password</h2>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h2 className="text-3xl font-bold mb-2 text-[var(--text)]">Reset Your Password</h2>
+          <p className="text-[var(--muted)]">
             Enter your email address and we'll send you a reset link
           </p>
         </div>
 
-        <div className="card p-8">
+        <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div>
               <Input
@@ -93,11 +93,11 @@ const ForgotPassword = () => {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-[var(--muted)]">
               Remember your password?{' '}
               <Link
                 to="/login"
-                className="font-medium text-primary-500 hover:text-primary-600"
+                className="font-medium text-[var(--accent)] hover:opacity-80 transition-opacity"
               >
                 Sign in
               </Link>

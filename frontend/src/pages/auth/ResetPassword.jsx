@@ -46,16 +46,16 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold mb-2">Set New Password</h2>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h2 className="text-3xl font-bold mb-2 text-[var(--text)]">Set New Password</h2>
+          <p className="text-[var(--muted)]">
             Create a new password for your account
           </p>
         </div>
 
-        <div className="card p-8">
+        <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div>
               <div className="relative">
@@ -79,7 +79,7 @@ const ResetPassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-9 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-9 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -105,7 +105,7 @@ const ResetPassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-9 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-9 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
                 >
                   {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -123,11 +123,11 @@ const ResetPassword = () => {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-[var(--muted)]">
               Remember your password?{' '}
               <Link
                 to="/login"
-                className="font-medium text-primary-500 hover:text-primary-600"
+                className="font-medium text-[var(--accent)] hover:opacity-80 transition-opacity"
               >
                 Sign in
               </Link>

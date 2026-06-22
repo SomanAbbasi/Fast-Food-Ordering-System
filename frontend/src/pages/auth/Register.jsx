@@ -50,24 +50,24 @@ const Register = () => {
 
   if (registeredEmail) {
     return (
-      <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-warm-50 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
         <div className="max-w-md w-full text-center">
-          <div className="card p-8 shadow-xl border-0">
+          <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
             <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
               <Mail className="w-8 h-8 text-green-500" />
             </div>
             <h2 className="text-2xl font-bold mb-4">Check Your Email</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-2">
+            <p className="text-[var(--muted)] mb-2">
               We sent a confirmation link to
             </p>
-            <p className="font-semibold text-gray-900 dark:text-white mb-6">{registeredEmail}</p>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+            <p className="font-semibold text-[var(--text)] mb-6">{registeredEmail}</p>
+            <p className="text-sm text-[var(--muted)] mb-6">
               Click the link in the email to confirm your account, then sign in.
             </p>
             <Button className="w-full" onClick={() => navigate('/')}>
               Continue to Home
             </Button>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-4">
+            <p className="text-sm text-[var(--muted)] mt-4">
               You can browse the site — please confirm your email when you can.
             </p>
           </div>
@@ -77,16 +77,16 @@ const Register = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-warm-50 dark:bg-gray-900">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
-          <h2 className="text-3xl font-bold font-display">Create Account</h2>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
+          <h2 className="text-3xl font-bold font-display text-[var(--text)]">Create Account</h2>
+          <p className="mt-2 text-[var(--muted)]">
             Join us and enjoy delicious food delivered to your door
           </p>
         </div>
 
-        <div className="card p-8 shadow-xl border-0">
+        <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate autoComplete="on">
             <div>
               <Input
@@ -166,7 +166,7 @@ const Register = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-9 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-9 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -193,7 +193,7 @@ const Register = () => {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-9 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-9 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
                 >
                   {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -216,7 +216,7 @@ const Register = () => {
                   <div className="w-full border-t border-gray-200 dark:border-gray-700" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-[var(--card)] text-gray-500">or</span>
+                  <span className="px-2 bg-[var(--card)] text-[var(--muted)]">or</span>
                 </div>
               </div>
               <GoogleSignInButton />
@@ -224,11 +224,11 @@ const Register = () => {
           )}
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-[var(--muted)]">
               Already have an account?{' '}
               <Link
                 to="/login"
-                className="font-medium text-primary-500 hover:text-primary-600"
+                className="font-medium text-[var(--accent)] hover:opacity-80 transition-opacity"
               >
                 Sign in
               </Link>

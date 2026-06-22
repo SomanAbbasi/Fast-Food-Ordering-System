@@ -51,16 +51,16 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-warm-50 dark:bg-gray-900">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
-          <h2 className="text-3xl font-bold font-display">Welcome Back</h2>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
+          <h2 className="text-3xl font-bold font-display text-[var(--text)]">Welcome Back</h2>
+          <p className="mt-2 text-[var(--muted)]">
             Sign in to your account to continue
           </p>
         </div>
 
-        <div className="card p-8 shadow-xl border-0">
+        <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -74,7 +74,7 @@ const Login = () => {
             {loginError && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300"
               >
                 {loginError}
               </div>
@@ -117,7 +117,7 @@ const Login = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-9 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-9 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -127,7 +127,7 @@ const Login = () => {
             <div className="flex items-center justify-between">
               <Link
                 to="/forgot-password"
-                className="text-sm text-primary-500 hover:text-primary-600"
+                className="text-sm text-[var(--accent)] hover:opacity-80 transition-opacity"
               >
                 Forgot password?
               </Link>
@@ -149,7 +149,7 @@ const Login = () => {
                   <div className="w-full border-t border-gray-200 dark:border-gray-700" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-[var(--card)] text-gray-500">or</span>
+                  <span className="px-2 bg-[var(--card)] text-[var(--muted)]">or</span>
                 </div>
               </div>
               <GoogleSignInButton />
@@ -157,11 +157,11 @@ const Login = () => {
           )}
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-[var(--muted)]">
               Don't have an account?{' '}
               <Link
                 to="/register"
-                className="font-medium text-primary-500 hover:text-primary-600"
+                className="font-medium text-[var(--accent)] hover:opacity-80 transition-opacity"
               >
                 Sign up
               </Link>

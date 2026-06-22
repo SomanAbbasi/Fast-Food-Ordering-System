@@ -1,194 +1,336 @@
-import React from 'react';
-import { ChefHat, Clock, MapPin, Award, Users, ArrowRight, Heart, Utensils, Phone, Mail, Star, CheckCircle2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import kitchenImage from '../assets/homepage/homepage.png';
+import React from 'react'
+import {
+  ChefHat,
+  Clock,
+  MapPin,
+  Award,
+  Users,
+  ArrowRight,
+  Heart,
+  Utensils,
+  Phone,
+  Mail,
+  Star,
+  CheckCircle2,
+  Sparkles,
+  Leaf,
+  Flame,
+} from 'lucide-react'
+import { Link } from 'react-router-dom'
+import Button from '@components/ui/Button'
+import kitchenImage from '../assets/homepage/homepage.png'
+
+const STATS = [
+  { label: 'Happy Customers', value: '50k+', icon: Users },
+  { label: 'Years of Craft', value: '15+', icon: Clock },
+  { label: 'Signature Dishes', value: '80+', icon: Utensils },
+  { label: 'Average Rating', value: '4.9', icon: Star },
+]
+
+const PILLARS = [
+  {
+    title: 'Fresh Ingredients',
+    desc: 'Daily sourced produce from trusted local farmers and premium suppliers.',
+    icon: Leaf,
+    accent: 'from-emerald-500/20 to-emerald-600/5',
+    iconColor: 'text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    title: 'Master Chefs',
+    desc: 'Culinary experts who bring fine-dining technique to every plate.',
+    icon: ChefHat,
+    accent: 'from-amber-500/20 to-amber-600/5',
+    iconColor: 'text-amber-600 dark:text-amber-400',
+  },
+  {
+    title: 'Sustainable Choice',
+    desc: 'Eco-friendly packaging and responsible sourcing for a better planet.',
+    icon: Award,
+    accent: 'from-sky-500/20 to-sky-600/5',
+    iconColor: 'text-sky-600 dark:text-sky-400',
+  },
+]
+
+const HOURS = [
+  { day: 'Mon – Fri', time: '10:00 AM – 10:00 PM' },
+  { day: 'Saturday', time: '11:00 AM – 11:00 PM' },
+  { day: 'Sunday', time: '11:00 AM – 9:00 PM' },
+]
 
 const About = () => {
   return (
-    <div className="min-h-screen bg-[#0a0a0c] text-white selection:bg-[#e11d48] selection:text-white pb-20 font-sans">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden bg-[#0a0a0c] pt-32 pb-20 lg:pt-48 lg:pb-32 border-b border-[#27272a]">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-           <div className="absolute right-0 top-0 w-96 h-96 bg-[#e11d48] rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-           <div className="absolute left-0 bottom-0 w-72 h-72 bg-blue-600 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] selection:bg-[var(--accent)] selection:text-white pb-24">
+      {/* ── Hero ── */}
+      <section className="relative overflow-hidden border-b border-[color:var(--border)]">
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute -top-32 right-0 w-[520px] h-[520px] rounded-full bg-gradient-to-bl from-[var(--accent)]/10 via-orange-500/5 to-transparent blur-3xl" />
+          <div className="absolute -bottom-24 left-0 w-[400px] h-[400px] rounded-full bg-gradient-to-tr from-[var(--accent2)]/10 to-transparent blur-3xl" />
+          <div
+            className="absolute inset-0 opacity-[0.35] dark:opacity-[0.12]"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)',
+              backgroundSize: '32px 32px',
+            }}
+          />
         </div>
-        
-        <div className="container mx-auto px-6 relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#16161a] text-[#e11d48] text-sm font-bold tracking-wider uppercase mb-8 border border-[#27272a]">
-            <ChefHat size={16} />
-            <span>Since 2024</span>
-          </div>
-          
-          <h1 className="text-5xl md:text-7xl font-bold mb-8 leading-tight tracking-tight">
-            Redefining <span className="text-[#e11d48]">Fast Food</span> <br />
-            With Culinary Excellence
-          </h1>
-          
-          <p className="text-gray-400 text-lg md:text-xl max-w-2xl mx-auto mb-12 leading-relaxed">
-            We believe fast food doesn't have to mean compromised quality. 
-            Experience gourmet flavors, premium ingredients, and lightning-fast service 
-            in an atmosphere designed for the modern food lover.
-          </p>
-          
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-             <Link to="/menu" className="group px-8 py-4 bg-[#e11d48] hover:bg-[#be123c] text-white rounded-full font-bold transition-all flex items-center gap-2 shadow-lg shadow-[#e11d48]/20">
-                Explore Menu
-                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-             </Link>
-            
-          </div>
-        </div>
-      </div>
 
-      {/* Stats Section */}
-      <div className="container mx-auto px-6 -mt-16 relative z-20">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Happy Customers', value: '50k+', icon: Users },
-            { label: 'Experience Years', value: '15+', icon: Clock },
-            { label: 'Menu Items', value: '80+', icon: Utensils },
-            { label: 'Average Rating', value: '4.9', icon: Star },
-          ].map((stat, index) => (
-             <div key={index} className="bg-[#16161a] p-6 rounded-2xl border border-[#27272a] shadow-xl text-center group hover:border-[#e11d48]/50 transition-colors">
-                <div className="inline-flex p-3 rounded-xl bg-[#27272a] text-[#e11d48] mb-4 group-hover:scale-110 transition-transform">
-                  <stat.icon size={24} />
+        <div className="container relative z-10 px-4 md:px-6 pt-28 pb-16 lg:pt-36 lg:pb-24">
+          <div className="grid lg:grid-cols-2 gap-14 lg:gap-20 items-center">
+            <div className="text-center lg:text-left space-y-8">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--card)] border border-[color:var(--border)] text-[var(--accent)] text-xs font-bold tracking-[0.2em] uppercase shadow-sm">
+                <Sparkles size={14} />
+                <span>Since 2024</span>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.08] tracking-tight font-display text-balance">
+                Redefining{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] via-orange-500 to-[var(--accent2)]">
+                  Fast Food
+                </span>{' '}
+                with culinary excellence
+              </h1>
+
+              <p className="text-lg md:text-xl text-[var(--muted)] max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                We believe fast food doesn&apos;t have to mean compromised quality.
+                Gourmet flavors, premium ingredients, and lightning-fast service —
+                crafted for the modern food lover.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+                <Link to="/menu">
+                  <Button
+                    size="lg"
+                    className="bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)] hover:opacity-95 shadow-lg shadow-[var(--accent-glow)] px-8"
+                  >
+                    Explore Menu
+                    <ArrowRight size={18} className="ml-2" />
+                  </Button>
+                </Link>
+                <a href="#visit">
+                  <Button variant="outline" size="lg" className="px-8">
+                    Visit Us
+                  </Button>
+                </a>
+              </div>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+              <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-[var(--accent)]/20 via-orange-500/10 to-[var(--accent2)]/20 blur-2xl" />
+              <div className="relative rounded-[1.75rem] overflow-hidden border border-[color:var(--border)] shadow-2xl shadow-black/10 dark:shadow-black/40 aspect-[4/5] sm:aspect-[5/6]">
+                <img
+                  src={kitchenImage}
+                  alt="Quick Bites kitchen"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
+                  <div className="flex items-center gap-3 rounded-2xl bg-white/90 dark:bg-[var(--card)]/90 backdrop-blur-md border border-white/20 dark:border-[color:var(--border)] px-5 py-4 shadow-xl">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]">
+                      <Flame size={22} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                        Our Promise
+                      </p>
+                      <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-[var(--text)]">
+                        Made fresh. Served fast. Always premium.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="text-3xl font-bold text-white mb-1">{stat.value}</h3>
-                <p className="text-sm text-gray-500 font-medium uppercase tracking-wider">{stat.label}</p>
-             </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Stats ── */}
+      <section className="container px-4 md:px-6 -mt-8 relative z-20">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {STATS.map((stat) => (
+            <div
+              key={stat.label}
+              className="group rounded-2xl bg-[var(--card)] border border-[color:var(--border)] p-5 sm:p-6 text-center shadow-sm hover:shadow-md hover:border-[var(--accent)]/30 transition-all duration-300"
+            >
+              <div className="inline-flex p-3 rounded-xl bg-[var(--surface)] text-[var(--accent)] mb-3 group-hover:scale-105 transition-transform">
+                <stat.icon size={22} />
+              </div>
+              <p className="text-2xl sm:text-3xl font-bold text-[var(--text)] mb-0.5">
+                {stat.value}
+              </p>
+              <p className="text-[10px] sm:text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">
+                {stat.label}
+              </p>
+            </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Philosophy Section */}
-      <div className="py-24 bg-[#0a0a0c]">
-        <div className="container mx-auto px-6">
-           <div className="grid lg:grid-cols-2 gap-16 items-center">
-              <div className="order-2 lg:order-1 relative">
-                 <div className="absolute inset-0 bg-gradient-to-tr from-[#e11d48] to-[#16161a] rounded-3xl blur-2xl opacity-20"></div>
-                 <div className="relative rounded-3xl overflow-hidden border border-[#27272a] aspect-square group">
-                    <img 
-                      src={kitchenImage} 
-                      alt="Culinary Excellence" 
-                      className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700" 
+      {/* ── Philosophy ── */}
+      <section className="py-20 lg:py-28">
+        <div className="container px-4 md:px-6">
+          <div className="max-w-2xl mx-auto text-center mb-14 lg:mb-16">
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[var(--accent)] mb-4">
+              Our Philosophy
+            </p>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-display leading-tight text-balance">
+              Not just food — it&apos;s an{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent2)]">
+                experience
+              </span>
+            </h2>
+            <p className="mt-5 text-lg text-[var(--muted)] leading-relaxed">
+              Source the finest ingredients, hire passionate chefs, and serve every
+              order with care. Fast never means rushed.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-5 lg:gap-6">
+            {PILLARS.map((item) => (
+              <article
+                key={item.title}
+                className="relative overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[var(--card)] p-7 lg:p-8 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+              >
+                <div
+                  className={`absolute inset-0 bg-gradient-to-br ${item.accent} pointer-events-none`}
+                />
+                <div className="relative">
+                  <div
+                    className={`inline-flex p-3 rounded-xl bg-[var(--surface)] ${item.iconColor} mb-5`}
+                  >
+                    <item.icon size={22} />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2">{item.title}</h3>
+                  <p className="text-[var(--muted)] text-sm leading-relaxed">{item.desc}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Story strip ── */}
+      <section className="py-16 lg:py-20 bg-[var(--surface)]/60 border-y border-[color:var(--border)]">
+        <div className="container px-4 md:px-6">
+          <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            <div className="space-y-6">
+              <h2 className="text-3xl md:text-4xl font-bold font-display leading-tight">
+                Built for people who{' '}
+                <span className="text-[var(--accent)]">love great food</span>
+              </h2>
+              <p className="text-[var(--muted)] text-lg leading-relaxed">
+                Quick Bites started with a simple idea: elevate everyday fast food
+                without slowing you down. Every recipe is tested, every ingredient
+                is chosen with intention, and every order leaves our kitchen with pride.
+              </p>
+              <ul className="space-y-4">
+                {[
+                  'Chef-crafted recipes, not assembly-line meals',
+                  'Open kitchen standards — quality you can taste',
+                  'Delivery and dine-in, always at peak freshness',
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-3">
+                    <CheckCircle2
+                      size={20}
+                      className="shrink-0 mt-0.5 text-[var(--accent)]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-transparent to-transparent opacity-90"></div>
-                 </div>
-                 
-                 {/* Floating card */}
-                 <div className="absolute -bottom-6 -right-6 bg-[#16161a] p-6 rounded-xl border border-[#27272a] shadow-2xl max-w-xs z-10 hidden md:block">
-                    <div className="flex items-center gap-4">
-                       <div className="w-12 h-12 rounded-full bg-[#e11d48]/10 flex items-center justify-center text-[#e11d48]">
-                          <CheckCircle2 size={24} />
-                       </div>
-                       <div>
-                          <p className="text-sm text-gray-400">Quality Assured</p>
-                          <p className="text-lg font-bold text-white">Daily Fresh</p>
-                       </div>
+                    <span className="text-[var(--text)]">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                { icon: Heart, label: 'Made with love', sub: 'Every single order' },
+                { icon: Clock, label: 'Under 30 min', sub: 'Average delivery' },
+                { icon: Star, label: '4.9 / 5 stars', sub: 'Customer rated' },
+                { icon: ChefHat, label: 'Expert team', sub: 'Trained chefs' },
+              ].map((card) => (
+                <div
+                  key={card.label}
+                  className="rounded-2xl bg-[var(--card)] border border-[color:var(--border)] p-5 shadow-sm"
+                >
+                  <card.icon size={22} className="text-[var(--accent)] mb-3" />
+                  <p className="font-bold text-sm sm:text-base">{card.label}</p>
+                  <p className="text-xs text-[var(--muted)] mt-1">{card.sub}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Visit & hours ── */}
+      <section id="visit" className="py-20 lg:py-28">
+        <div className="container px-4 md:px-6">
+          <div className="rounded-3xl border border-[color:var(--border)] bg-[var(--card)] overflow-hidden shadow-sm">
+            <div className="grid lg:grid-cols-5">
+              <div className="lg:col-span-3 p-8 md:p-10 lg:p-12 relative">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-[var(--accent)]/5 rounded-full blur-3xl pointer-events-none" />
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-[var(--accent)] mb-3">
+                  Visit Us
+                </p>
+                <h3 className="text-2xl md:text-3xl font-bold font-display mb-4">
+                  Come taste the difference
+                </h3>
+                <p className="text-[var(--muted)] mb-8 max-w-md leading-relaxed">
+                  We love meeting our guests. Drop by the kitchen, say hello, and
+                  experience Quick Bites in person.
+                </p>
+
+                <div className="space-y-5">
+                  {[
+                    {
+                      icon: MapPin,
+                      title: 'Location',
+                      detail: '123 Gourmet Avenue, Food District, NY',
+                    },
+                    { icon: Phone, title: 'Call Us', detail: '+1 (555) 123-4567' },
+                    { icon: Mail, title: 'Email', detail: 'hello@quickbites.com' },
+                  ].map((row) => (
+                    <div key={row.title} className="flex items-start gap-4 group">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors">
+                        <row.icon size={18} />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">{row.title}</p>
+                        <p className="text-sm text-[var(--muted)]">{row.detail}</p>
+                      </div>
                     </div>
-                 </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="order-1 lg:order-2 space-y-8">
-                 <h2 className="text-3xl md:text-5xl font-bold leading-tight">
-                    Not Just Food, <br />
-                    It's an <span className="text-[#e11d48]">Experience</span>
-                 </h2>
-                 <p className="text-gray-400 text-lg leading-relaxed">
-                    Our philosophy is simple: source the finest ingredients, hire the most passionate chefs, and serve it all with a smile. We've optimized every step of our process to ensure that "fast" never means "rushed".
-                 </p>
-                 
-                 <div className="space-y-6">
-                    {[
-                       { title: 'Fresh Ingredients', desc: 'Daily sourced produce from local farmers.', icon: Heart },
-                       { title: 'Master Chefs', desc: 'Culinary experts with years of fine dining experience.', icon: ChefHat },
-                       { title: 'Sustainable Packaging', desc: '100% eco-friendly materials for a better planet.', icon: Award }
-                    ].map((item, i) => (
-                       <div key={i} className="flex gap-4 p-4 rounded-xl hover:bg-[#16161a] transition-colors border border-transparent hover:border-[#27272a]">
-                          <div className="flex-shrink-0 w-12 h-12 rounded-full bg-[#16161a] flex items-center justify-center text-[#e11d48] border border-[#27272a]">
-                             <item.icon size={20} />
-                          </div>
-                          <div>
-                             <h4 className="text-xl font-bold text-white mb-1">{item.title}</h4>
-                             <p className="text-gray-500 text-sm leading-relaxed">{item.desc}</p>
-                          </div>
-                       </div>
-                    ))}
-                 </div>
+              <div className="lg:col-span-2 bg-[var(--surface)]/80 border-t lg:border-t-0 lg:border-l border-[color:var(--border)] p-8 md:p-10 lg:p-12 flex flex-col justify-center">
+                <div className="flex items-center gap-2 mb-6">
+                  <Clock size={20} className="text-[var(--accent)]" />
+                  <h4 className="text-lg font-bold">Opening Hours</h4>
+                </div>
+                <ul className="space-y-4">
+                  {HOURS.map((row) => (
+                    <li
+                      key={row.day}
+                      className="flex justify-between items-center gap-4 border-b border-[color:var(--border)] pb-4 last:border-0 last:pb-0"
+                    >
+                      <span className="text-[var(--muted)] text-sm">{row.day}</span>
+                      <span className="text-sm font-semibold bg-[var(--card)] px-3 py-1.5 rounded-lg border border-[color:var(--border)] whitespace-nowrap">
+                        {row.time}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Link to="/menu" className="mt-8 block">
+                  <Button className="w-full">Order Now</Button>
+                </Link>
               </div>
-           </div>
+            </div>
+          </div>
         </div>
-      </div>
-      
-      {/* Contact / Location Preview */}
-      <div className="py-20 border-t border-[#16161a] bg-[#0a0a0c]">
-        <div className="container mx-auto px-6">
-           <div className="bg-[#16161a] rounded-3xl p-8 md:p-12 border border-[#27272a] relative overflow-hidden">
-             <div className="absolute top-0 right-0 w-64 h-64 bg-[#e11d48] rounded-full blur-3xl opacity-5 -translate-y-1/2 translate-x-1/2"></div>
-             
-             <div className="grid md:grid-cols-2 gap-12">
-                <div>
-                   <h3 className="text-3xl font-bold mb-6">Visit Our Kitchen</h3>
-                   <p className="text-gray-400 mb-8 max-w-md text-lg">
-                      Come say hi! We love meeting our customers and sharing our passion for great food.
-                   </p>
-                   <div className="space-y-6">
-                      <div className="flex items-start gap-4 text-gray-300 group">
-                         <div className="w-10 h-10 rounded-lg bg-[#27272a] flex items-center justify-center text-[#e11d48] group-hover:bg-[#e11d48] group-hover:text-white transition-colors">
-                            <MapPin size={20} />
-                         </div>
-                         <div>
-                            <p className="font-semibold text-white">Location</p>
-                            <p className="text-sm text-gray-400">123 Gourmet Avenue, Food District, NY</p>
-                         </div>
-                      </div>
-                      <div className="flex items-start gap-4 text-gray-300 group">
-                         <div className="w-10 h-10 rounded-lg bg-[#27272a] flex items-center justify-center text-[#e11d48] group-hover:bg-[#e11d48] group-hover:text-white transition-colors">
-                            <Phone size={20} />
-                         </div>
-                         <div>
-                            <p className="font-semibold text-white">Call Us</p>
-                            <p className="text-sm text-gray-400">+1 (555) 123-4567</p>
-                         </div>
-                      </div>
-                      <div className="flex items-start gap-4 text-gray-300 group">
-                         <div className="w-10 h-10 rounded-lg bg-[#27272a] flex items-center justify-center text-[#e11d48] group-hover:bg-[#e11d48] group-hover:text-white transition-colors">
-                             <Mail size={20} />
-                         </div>
-                         <div>
-                            <p className="font-semibold text-white">Email Us</p>
-                            <p className="text-sm text-gray-400">hello@fastfood.com</p>
-                         </div>
-                      </div>
-                   </div>
-                </div>
-                
-                <div className="bg-[#0a0a0c] p-8 rounded-2xl border border-[#27272a] flex flex-col justify-center">
-                   <h4 className="text-xl font-bold mb-6 flex items-center gap-2">
-                      <Clock className="text-[#e11d48]" size={20} />
-                      Opening Hours
-                   </h4>
-                   <ul className="space-y-4">
-                      <li className="flex justify-between items-center border-b border-[#27272a] pb-4 last:border-0 last:pb-0">
-                         <span className="text-gray-400">Mon - Fri</span>
-                         <span className="text-white font-bold bg-[#16161a] px-3 py-1 rounded-lg text-sm">10:00 AM - 10:00 PM</span>
-                      </li>
-                      <li className="flex justify-between items-center border-b border-[#27272a] pb-4 last:border-0 last:pb-0">
-                         <span className="text-gray-400">Saturday</span>
-                         <span className="text-white font-bold bg-[#16161a] px-3 py-1 rounded-lg text-sm">11:00 AM - 11:00 PM</span>
-                      </li>
-                      <li className="flex justify-between items-center border-b border-[#27272a] pb-4 last:border-0 last:pb-0">
-                         <span className="text-gray-400">Sunday</span>
-                         <span className="text-white font-bold bg-[#16161a] px-3 py-1 rounded-lg text-sm">11:00 AM - 9:00 PM</span>
-                      </li>
-                   </ul>
-                </div>
-             </div>
-           </div>
-        </div>
-      </div>
+      </section>
     </div>
-  );
-};
+  )
+}
 
-export default About;
+export default About
