@@ -1,8 +1,15 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from 'react'
 import { authService } from '@services/authService'
 import toast from 'react-hot-toast'
 
-//  export context (this removes the Vite error)
+// Context
 export const AuthContext = createContext(null)
 
 export const useAuth = () => {
@@ -17,27 +24,27 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const hasCheckedAuthRef = useRef(false)
-  const isCheckingRef = useRef(false)
 
-  const isTransientAuthConnectivityError = (error) => {
+  const hasCheckedAuthRef = useRef(false)
+
+  const isTransientError = (error) => {
     const code = error?.code
-    const message = String(error?.message || '').toLowerCase()
+    const msg = String(error?.message || '').toLowerCase()
 
     return (
       code === 'ERR_NETWORK' ||
       code === 'ECONNABORTED' ||
       code === 'ETIMEDOUT' ||
-      message.includes('network error') ||
-      message.includes('timeout')
+      msg.includes('network error') ||
+      msg.includes('timeout')
     )
   }
 
-  // Check authentication status on mount
-  const checkAuth = useCallback(async () => {
-    // React 18 StrictMode mounts effects twice in development; guard to avoid duplicate calls.
-    if (hasCheckedAuthRef.current || isCheckingRef.current) return
-    isCheckingRef.current = true
+  const checkAuth = useCallback(async (force = false) => {
+    if (hasCheckedAuthRef.current && !force) return
+    if (force) {
+      hasCheckedAuthRef.current = false
+    }
     hasCheckedAuthRef.current = true
 
     try {
@@ -48,74 +55,51 @@ export const AuthProvider = ({ children }) => {
         setUser(userData)
         setIsAuthenticated(true)
         localStorage.setItem('user', JSON.stringify(userData))
+        window.__didAuthRedirect = false
       } else {
-        throw new Error('Failed to fetch user data')
+        throw new Error('Auth failed')
       }
     } catch (error) {
-        // If backend rate-limits (429), don't spam requests; keep cached session if present.
-        const status = error?.response?.status
-        
-        // Handle temporary connectivity issues (network/timeouts)
-        if (isTransientAuthConnectivityError(error)) {
-          console.warn('Auth check temporarily unavailable. Using cached session if available.')
-          const savedUser = localStorage.getItem('user')
-          if (savedUser) {
-            try {
-              const parsedUser = JSON.parse(savedUser)
-              setUser(parsedUser)
-              setIsAuthenticated(true)
-            } catch (e) {
-              // ignore parsing error
-            }
-          }
-          setLoading(false)
-          isCheckingRef.current = false
-          return
-        }
-        
-        if (status === 429) {
-          const savedUser = localStorage.getItem('user')
-          if (savedUser) {
-            try {
-              const parsedUser = JSON.parse(savedUser)
-              setUser(parsedUser)
-              setIsAuthenticated(true)
-            } catch (e) {
-              // ignore parsing error and fall through to logout below
-            }
-          }
-          console.warn('Auth check rate-limited (429). Using cached session if available.')
-          setLoading(false)
-          isCheckingRef.current = false
-          return
-        }
+      const status = error?.response?.status
 
-        console.error('Error verifying auth:', error)
-        // If session check fails, try cached user data as fallback
-        // or logout if strict security is needed
-        const savedUser = localStorage.getItem('user')
-        if (savedUser) {
+      // network fallback
+      if (isTransientError(error) || status === 429) {
+        const cached = localStorage.getItem('user')
+
+        if (cached) {
           try {
-            const parsedUser = JSON.parse(savedUser)
-            setUser(parsedUser)
+            const parsed = JSON.parse(cached)
+            setUser(parsed)
             setIsAuthenticated(true)
-          } catch (e) {
-            logout()
-          }
-        } else {
-          logout()
+          } catch {}
         }
+      } else {
+        setUser(null)
+        setIsAuthenticated(false)
+        localStorage.removeItem('user')
       }
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-    isCheckingRef.current = false
   }, [])
 
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
 
-  // Login function
+  // After Google OAuth redirect callback
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('google') !== 'success') return
+
+    checkAuth(true)
+    toast.success('Signed in with Google!')
+    params.delete('google')
+    const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`
+    window.history.replaceState({}, '', next)
+  }, [checkAuth])
+
+  // LOGIN
   const login = async (email, password) => {
     try {
       setLoading(true)
@@ -126,20 +110,28 @@ export const AuthProvider = ({ children }) => {
 
         setUser(userData)
         setIsAuthenticated(true)
-
-        // Cache user profile only (tokens live in HttpOnly cookies)
         localStorage.setItem('user', JSON.stringify(userData))
+        window.__didAuthRedirect = false
 
-        toast.success('Login successful!')
-        return { success: true }
-      } else {
-        throw new Error(response.message)
+        toast.success(response.message || 'Login successful!')
+
+        if (response.verificationEmailSent || (userData && !userData.isVerified)) {
+          toast('Please check your email and confirm your address.', {
+            icon: '📧',
+            duration: 6000,
+          })
+        }
+
+        return { success: true, verificationEmailSent: response.verificationEmailSent }
       }
+
+      throw new Error(response.message)
     } catch (error) {
       const message =
-        error.response?.data?.message ||
+        error?.response?.data?.message ||
         error.message ||
         'Login failed'
+
       toast.error(message)
       return { success: false, message }
     } finally {
@@ -147,7 +139,7 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  // Register function
+  // REGISTER
   const register = async (userData) => {
     try {
       setLoading(true)
@@ -158,20 +150,24 @@ export const AuthProvider = ({ children }) => {
 
         setUser(newUser)
         setIsAuthenticated(true)
-
-        // Cache user profile only (tokens live in HttpOnly cookies)
         localStorage.setItem('user', JSON.stringify(newUser))
 
-        toast.success('Registration successful!')
-        return { success: true }
-      } else {
-        throw new Error(response.message)
+        toast.success(response.message || 'Registration successful!')
+
+        return {
+          success: true,
+          verificationEmailSent: response.verificationEmailSent,
+          message: response.message,
+        }
       }
+
+      throw new Error(response.message)
     } catch (error) {
       const message =
-        error.response?.data?.message ||
+        error?.response?.data?.message ||
         error.message ||
         'Registration failed'
+
       toast.error(message)
       return { success: false, message }
     } finally {
@@ -179,47 +175,48 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  // Logout function
+  // LOGOUT
   const logout = async () => {
     try {
       await authService.logout()
-    } catch {
-      // ignore logout errors
-    }
+    } catch {}
+
     setUser(null)
     setIsAuthenticated(false)
-
-    // Clear localStorage
     localStorage.removeItem('user')
 
     toast.success('Logged out successfully!')
   }
 
-  // Update profile function
+  // UPDATE PROFILE
   const updateProfile = async (profileData) => {
     try {
       const response = await authService.updateProfile(profileData)
 
       if (response.success) {
-        const updatedUser = response.data
-        setUser(updatedUser)
-        localStorage.setItem('user', JSON.stringify(updatedUser))
+        setUser(response.data)
+        localStorage.setItem(
+          'user',
+          JSON.stringify(response.data)
+        )
+
         toast.success('Profile updated successfully!')
         return { success: true }
-      } else {
-        throw new Error(response.message)
       }
+
+      throw new Error(response.message)
     } catch (error) {
       const message =
-        error.response?.data?.message ||
+        error?.response?.data?.message ||
         error.message ||
         'Profile update failed'
+
       toast.error(message)
       return { success: false, message }
     }
   }
 
-  // Change password function
+  // CHANGE PASSWORD
   const changePassword = async (passwordData) => {
     try {
       const response = await authService.changePassword(passwordData)
@@ -227,14 +224,77 @@ export const AuthProvider = ({ children }) => {
       if (response.success) {
         toast.success('Password changed successfully!')
         return { success: true }
-      } else {
-        throw new Error(response.message)
       }
+
+      throw new Error(response.message)
     } catch (error) {
       const message =
-        error.response?.data?.message ||
+        error?.response?.data?.message ||
         error.message ||
         'Password change failed'
+
+      toast.error(message)
+      return { success: false, message }
+    }
+  }
+
+  // GOOGLE LOGIN
+  const googleLogin = async (credential) => {
+    try {
+      setLoading(true)
+      const response = await authService.googleLogin(credential)
+
+      if (response.success) {
+        const { user: userData } = response.data
+
+        setUser(userData)
+        setIsAuthenticated(true)
+        localStorage.setItem('user', JSON.stringify(userData))
+        window.__didAuthRedirect = false
+
+        toast.success('Signed in with Google!')
+        return { success: true }
+      }
+
+      throw new Error(response.message)
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error.message ||
+        'Google sign-in failed'
+
+      toast.error(message)
+      return { success: false, message }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // RESEND VERIFICATION
+  const resendVerification = async () => {
+    try {
+      const response = await authService.resendVerification()
+
+      if (response.success) {
+        if (response.alreadyVerified) {
+          setUser((prev) => {
+            if (!prev) return prev
+            const updated = { ...prev, isVerified: true }
+            localStorage.setItem('user', JSON.stringify(updated))
+            return updated
+          })
+        }
+        toast.success(response.message)
+        return { success: true }
+      }
+
+      throw new Error(response.message)
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error.message ||
+        'Failed to resend confirmation email'
+
       toast.error(message)
       return { success: false, message }
     }
@@ -249,7 +309,9 @@ export const AuthProvider = ({ children }) => {
     logout,
     updateProfile,
     changePassword,
-    checkAuth
+    googleLogin,
+    resendVerification,
+    checkAuth,
   }
 
   return (

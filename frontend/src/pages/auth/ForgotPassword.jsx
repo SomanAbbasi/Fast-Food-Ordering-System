@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Mail } from 'lucide-react'
+import { authService } from '@services/authService'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
 import toast from 'react-hot-toast'
@@ -15,10 +16,22 @@ const ForgotPassword = () => {
   } = useForm()
 
   const onSubmit = async (data) => {
-    // Simulate password reset request
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    setIsSubmitted(true)
-    toast.success('Password reset email sent! Please check your inbox.')
+    try {
+      const response = await authService.forgotPassword(data.email)
+
+      if (response.success) {
+        setIsSubmitted(true)
+        toast.success(response.message || 'Password reset email sent! Please check your inbox.')
+
+        if (response.resetToken && import.meta.env.DEV) {
+          console.info('Dev reset token:', response.resetToken)
+        }
+      } else {
+        toast.error(response.message || 'Failed to send reset email')
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to send reset email')
+    }
   }
 
   if (isSubmitted) {
@@ -31,7 +44,7 @@ const ForgotPassword = () => {
             </div>
             <h2 className="text-2xl font-bold mb-4">Check Your Email</h2>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
-              We've sent a password reset link to your email address. Please check your inbox and follow the instructions.
+              If an account exists with that email, we sent a password reset link. Please check your inbox and follow the instructions.
             </p>
             <Link to="/login">
               <Button className="w-full">Back to Login</Button>

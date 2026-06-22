@@ -235,7 +235,7 @@ export const getFullUrl = (endpoint) => {
 // Example usage:
 console.log(getFullUrl('/api/menu'))
 // Development: http://localhost:5000/api/menu
-// Production: https://fast-food-ordering-system-1.onrender.com/api/menu
+// Production (direct API, if not using same-origin proxy): https://your-backend.vercel.app/api/menu
 
 // ============================================
 // Example 10: Image URL Helper

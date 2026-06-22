@@ -57,6 +57,18 @@ const resetPasswordSchema = z.object({
   }).strip(),
 });
 
+const googleAuthSchema = z.object({
+  body: z.object({
+    credential: z.string().min(1, 'Google credential is required'),
+  }).strip(),
+});
+
+const verifyEmailSchema = z.object({
+  params: z.object({
+    token: z.string().min(1, 'Verification token is required'),
+  }).strip(),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
@@ -64,4 +76,6 @@ module.exports = {
   changePasswordSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  googleAuthSchema,
+  verifyEmailSchema,
 };

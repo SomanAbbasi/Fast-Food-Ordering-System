@@ -3,7 +3,7 @@
  * 
  * Centralized API URL management that automatically switches between:
  * - Development: http://localhost:5000
- * - Production: https://fast-food-ordering-system-1.onrender.com
+ * - Production: Vercel same-origin proxy (VITE_API_BASE='') or VITE_API_URL_PRODUCTION
  * 
  * Uses Vite's import.meta.env.MODE to determine the environment.
  * 

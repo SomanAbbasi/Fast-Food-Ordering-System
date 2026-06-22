@@ -29,6 +29,7 @@ import { adminService } from '@services/adminService'
 import { formatDistanceToNow } from 'date-fns'
 import { formatPrice } from '@utils/helpers'
 import Logo from '@components/common/Logo'
+import UserAvatar from '@components/common/UserAvatar'
 
 const VisuallyHidden = ({ children }) => (
   <span className="sr-only">{children}</span>
@@ -270,12 +271,19 @@ const AdminLayout = () => {
         {/* User Info Section - Below branding */}
         {!isSidebarCollapsed && (
           <div className="px-5 py-3 border-b border-gray-100 dark:border-[color:var(--border)]">
-            <p className="text-xs text-gray-500 dark:text-[var(--muted)] truncate">
-              Logged in as <span className="font-medium text-gray-700 dark:text-gray-300">{user?.name || 'Admin'}</span>
-            </p>
-            <p className="text-[10px] text-gray-400 dark:text-[var(--muted)] mt-0.5 uppercase tracking-wider">
-              {user?.role || 'admin'}
-            </p>
+            <div className="flex items-center gap-3">
+              <div className="rounded-full overflow-hidden shrink-0 ring-2 ring-[var(--accent)]/20">
+                <UserAvatar user={user} size={36} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-700 dark:text-[var(--text)] truncate">
+                  {user?.name || 'Admin'}
+                </p>
+                <p className="text-[10px] text-gray-400 dark:text-[var(--muted)] uppercase tracking-wider">
+                  {user?.role || 'admin'}
+                </p>
+              </div>
+            </div>
           </div>
         )}
 
@@ -457,20 +465,25 @@ const AdminLayout = () => {
 
               {/* User Menu */}
               <div className="flex items-center gap-3 pl-3 border-l border-gray-200 dark:border-[color:var(--border)]">
-                <button
-                  type="button"
+                <NavLink
+                  to="/admin/settings"
                   className="group flex items-center gap-2 rounded-xl border border-gray-200 dark:border-[color:var(--border)] bg-white dark:bg-[var(--bg)] pl-2 pr-3 py-1.5 hover:border-gray-300 dark:hover:border-[color:var(--border)] hover:bg-gray-50 dark:hover:bg-[var(--surface)]/70 transition-all duration-200 shadow-sm dark:shadow-none"
                 >
-                  <div className="relative h-6 w-6 rounded-full bg-gradient-to-br from-primary-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow-inner">
-                    {user?.name?.[0]?.toUpperCase() || 'A'}
+                  <div className="rounded-full overflow-hidden shrink-0">
+                    <UserAvatar user={user} size={24} />
                   </div>
-                  <div className="hidden sm:flex flex-col items-start">
-                    <span className="text-xs font-medium text-gray-700 dark:text-white group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+                  <div className="hidden sm:flex flex-col items-start min-w-0">
+                    <span className="text-xs font-medium text-gray-700 dark:text-white truncate max-w-[120px]">
                       {user?.name || 'Admin'}
                     </span>
+                    {user?.email && (
+                      <span className="text-[10px] text-[var(--muted)] truncate max-w-[120px]">
+                        {user.email}
+                      </span>
+                    )}
                   </div>
-                  <ChevronDown className="w-3 h-3 text-gray-400 dark:text-[var(--muted)] group-hover:text-gray-600 dark:group-hover:text-white transition-colors" />
-                </button>
+                  <ChevronDown className="w-3 h-3 text-gray-400 dark:text-[var(--muted)] group-hover:text-gray-600 dark:group-hover:text-white transition-colors shrink-0" />
+                </NavLink>
               </div>
             </div>
           </div>

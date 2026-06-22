@@ -1,8 +1,10 @@
 const User = require('../models/User');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
 const { generateToken, generateRefreshToken } = require('../middleware/auth');
 const { logger } = require('../config/database');
+const { sendPasswordResetEmail, sendEmailVerificationEmail, getFrontendUrl } = require('../utils/email');
 const {
   ACCESS_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -14,9 +16,108 @@ const { toSafeUser } = require('../utils/safeUser');
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
+const VERIFICATION_EXPIRY_MS = 24 * 60 * 60 * 1000;
+
+const sendVerificationEmail = async (user) => {
+  const verificationToken = crypto.randomBytes(32).toString('hex');
+
+  user.emailVerificationToken = hashToken(verificationToken);
+  user.emailVerificationExpires = Date.now() + VERIFICATION_EXPIRY_MS;
+  await user.save({ validateBeforeSave: false });
+
+  const { sent } = await sendEmailVerificationEmail(user.email, user.name, verificationToken);
+
+  return { sent, verificationToken: sent ? undefined : verificationToken };
+};
+
 const setAuthCookies = (res, accessToken, refreshToken) => {
   res.cookie(ACCESS_COOKIE_NAME, accessToken, accessCookieOptions());
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
+};
+
+const getBoolean = (value, fallback) => {
+  if (value === undefined || value === null) return fallback;
+  return String(value).toLowerCase() === 'true';
+};
+
+const getOAuthFrontendUrl = () => {
+  if (getBoolean(process.env.LOCAL_DEV, false)) {
+    const local = process.env.CORS_ORIGIN_LOCAL || 'http://localhost:5173';
+    return local.split(',')[0].trim().replace(/\/$/, '');
+  }
+  return getFrontendUrl();
+};
+
+const getGoogleRedirectUri = () => {
+  if (process.env.GOOGLE_REDIRECT_URI) {
+    return process.env.GOOGLE_REDIRECT_URI.replace(/\/$/, '');
+  }
+  return `${getOAuthFrontendUrl()}/api/auth/google/callback`;
+};
+
+const createGoogleOAuthClient = () =>
+  new OAuth2Client({
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    redirectUri: getGoogleRedirectUri(),
+  });
+
+const upsertGoogleUser = async (payload) => {
+  const { email, name, sub: googleId, picture } = payload;
+
+  if (!email || !googleId) {
+    const err = new Error('Google account email is required');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  let user = await User.findOne({ $or: [{ email }, { googleId }] }).select('+googleId +password');
+
+  if (user?.isBlocked) {
+    const err = new Error('Your account has been blocked');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  if (!user) {
+    user = await User.create({
+      name: name || email.split('@')[0],
+      email,
+      googleId,
+      isVerified: true,
+      avatar: picture || 'default-avatar.png',
+    });
+  } else {
+    let needsSave = false;
+    if (!user.googleId) {
+      user.googleId = googleId;
+      needsSave = true;
+    }
+    if (!user.isVerified) {
+      user.isVerified = true;
+      needsSave = true;
+    }
+    if (picture && (!user.avatar || user.avatar === 'default-avatar.png')) {
+      user.avatar = picture;
+      needsSave = true;
+    }
+    if (needsSave) {
+      await user.save({ validateBeforeSave: false });
+    }
+  }
+
+  return user;
+};
+
+const issueGoogleSession = async (res, payload) => {
+  const user = await upsertGoogleUser(payload);
+  const accessToken = generateToken(user._id);
+  const refreshToken = generateRefreshToken(user._id);
+  user.refreshTokenHash = hashToken(refreshToken);
+  user.refreshTokenExpires = new Date(Date.now() + refreshCookieOptions().maxAge);
+  await user.save({ validateBeforeSave: false });
+  setAuthCookies(res, accessToken, refreshToken);
+  return user;
 };
 
 const clearAuthCookies = (res) => {
@@ -45,8 +146,11 @@ const register = async (req, res) => {
       name,
       email,
       password,
-      phone
+      phone,
+      isVerified: false,
     });
+
+    const verification = await sendVerificationEmail(user);
 
     // Generate tokens and persist refresh token hash
     const token = generateToken(user._id);
@@ -59,10 +163,14 @@ const register = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully',
+      message: 'Account created! Please check your email to confirm your address.',
+      verificationEmailSent: verification.sent,
       data: {
         user: toSafeUser(user)
-      }
+      },
+      ...(verification.verificationToken && process.env.NODE_ENV !== 'production'
+        ? { verificationToken: verification.verificationToken }
+        : {}),
     });
   } catch (error) {
     logger.error('Registration error:', error);
@@ -97,13 +205,26 @@ const login = async (req, res) => {
       });
     }
 
-    // Check password
+    // Check password (skip for Google-only accounts)
+    if (!user.password) {
+      return res.status(401).json({
+        success: false,
+        message: 'This account uses Google sign-in. Please continue with Google.'
+      });
+    }
+
     const isPasswordMatch = await user.comparePassword(password);
     if (!isPasswordMatch) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
       });
+    }
+
+    let verificationEmailSent = false;
+    if (!user.isVerified) {
+      const verification = await sendVerificationEmail(user);
+      verificationEmailSent = verification.sent;
     }
 
     // Generate tokens and persist refresh token hash
@@ -117,7 +238,10 @@ const login = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Login successful',
+      message: verificationEmailSent
+        ? 'Login successful. A confirmation email has been sent — please verify your email.'
+        : 'Login successful',
+      verificationEmailSent,
       data: {
         user: toSafeUser(user)
       }
@@ -232,36 +356,42 @@ const changePassword = async (req, res) => {
 const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
-    
+
     const user = await User.findOne({ email });
+
+    // Always return success to prevent email enumeration
+    const genericResponse = {
+      success: true,
+      message: 'If an account exists with that email, a password reset link has been sent.'
+    };
+
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found with this email'
+      return res.json(genericResponse);
+    }
+
+    if (!user.password) {
+      return res.json({
+        success: true,
+        message: 'This account uses Google sign-in. Please continue with Google instead.'
       });
     }
 
-    // Generate reset token
     const resetToken = crypto.randomBytes(32).toString('hex');
-    
-    // Hash token and set to resetPassword field
+
     user.passwordResetToken = crypto
       .createHash('sha256')
       .update(resetToken)
       .digest('hex');
-    
-    user.passwordResetExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
-    
-    await user.save();
 
-    // TODO: Send email with reset token
-    // For now, just return the token (in production, send via email)
-    const response = {
-      success: true,
-      message: 'Password reset token sent to email'
-    };
+    user.passwordResetExpires = Date.now() + 10 * 60 * 1000;
 
-    if (process.env.NODE_ENV !== 'production') {
+    await user.save({ validateBeforeSave: false });
+
+    const { sent } = await sendPasswordResetEmail(user.email, resetToken);
+
+    const response = { ...genericResponse };
+
+    if (!sent && process.env.NODE_ENV !== 'production') {
       response.resetToken = resetToken;
     }
 
@@ -481,6 +611,194 @@ const toggleFavorite = async (req, res) => {
   }
 };
 
+// @desc    Google OAuth sign-in (ID token)
+// @route   POST /api/auth/google
+// @access  Public
+const googleAuth = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({
+        success: false,
+        message: 'Google credential is required'
+      });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(503).json({
+        success: false,
+        message: 'Google sign-in is not configured'
+      });
+    }
+
+    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const user = await issueGoogleSession(res, ticket.getPayload());
+
+    res.json({
+      success: true,
+      message: 'Google sign-in successful',
+      data: {
+        user: toSafeUser(user)
+      }
+    });
+  } catch (error) {
+    logger.error('Google auth error:', error);
+    const status = error.statusCode || 401;
+    res.status(status).json({
+      success: false,
+      message: error.message || 'Google sign-in failed. Please try again.'
+    });
+  }
+};
+
+// @desc    Start Google OAuth (browser redirect — no JavaScript origins needed)
+// @route   GET /api/auth/google
+// @access  Public
+const googleRedirect = (req, res) => {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.status(503).json({
+      success: false,
+      message: 'Google sign-in is not configured',
+    });
+  }
+
+  try {
+    const client = createGoogleOAuthClient();
+    const authUrl = client.generateAuthUrl({
+      access_type: 'online',
+      scope: ['openid', 'email', 'profile'],
+      prompt: 'select_account',
+    });
+    return res.redirect(authUrl);
+  } catch (error) {
+    logger.error('Google redirect error:', error);
+    return res.redirect(`${getOAuthFrontendUrl()}/login?google_error=config`);
+  }
+};
+
+// @desc    Google OAuth callback
+// @route   GET /api/auth/google/callback
+// @access  Public
+const googleCallback = async (req, res) => {
+  const frontendUrl = getOAuthFrontendUrl();
+
+  try {
+    const { code, error } = req.query;
+
+    if (error || !code) {
+      return res.redirect(`${frontendUrl}/login?google_error=denied`);
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.redirect(`${frontendUrl}/login?google_error=config`);
+    }
+
+    const client = createGoogleOAuthClient();
+    const { tokens } = await client.getToken(String(code));
+    const ticket = await client.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    await issueGoogleSession(res, ticket.getPayload());
+
+    return res.redirect(`${frontendUrl}/?google=success`);
+  } catch (err) {
+    logger.error('Google callback error:', err);
+    return res.redirect(`${frontendUrl}/login?google_error=failed`);
+  }
+};
+
+// @desc    Verify email address
+// @route   GET /api/auth/verify-email/:token
+// @access  Public
+const verifyEmail = async (req, res) => {
+  try {
+    const hashedToken = hashToken(req.params.token);
+
+    const user = await User.findOne({
+      emailVerificationToken: hashedToken,
+      emailVerificationExpires: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired verification link',
+      });
+    }
+
+    user.isVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save({ validateBeforeSave: false });
+
+    res.json({
+      success: true,
+      message: 'Email verified successfully! You can now sign in.',
+      data: {
+        user: toSafeUser(user),
+      },
+    });
+  } catch (error) {
+    logger.error('Verify email error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error during email verification',
+    });
+  }
+};
+
+// @desc    Resend email verification
+// @route   POST /api/auth/resend-verification
+// @access  Private
+const resendVerification = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    if (user.isVerified) {
+      return res.json({
+        success: true,
+        message: 'Your email is already verified',
+        alreadyVerified: true,
+      });
+    }
+
+    const verification = await sendVerificationEmail(user);
+
+    const response = {
+      success: true,
+      message: 'Confirmation email sent! Please check your inbox.',
+      verificationEmailSent: verification.sent,
+    };
+
+    if (!verification.sent && process.env.NODE_ENV !== 'production') {
+      response.verificationToken = verification.verificationToken;
+    }
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Resend verification error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while sending verification email',
+    });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -492,5 +810,10 @@ module.exports = {
   logout,
   refresh,
   getFavorites,
-  toggleFavorite
+  toggleFavorite,
+  googleAuth,
+  googleRedirect,
+  googleCallback,
+  verifyEmail,
+  resendVerification,
 };

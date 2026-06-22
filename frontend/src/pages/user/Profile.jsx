@@ -1,29 +1,44 @@
-import { useState, useRef } from 'react'
-import { User, Mail, Phone, MapPin, Camera, Loader } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { Mail, Phone, MapPin, Camera, Loader } from 'lucide-react'
 import { useAuth } from '@hooks/useAuth'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
+import UserAvatar from '@components/common/UserAvatar'
 import toast from 'react-hot-toast'
 import api from '@services/api'
-import { getImageUrl } from '@utils/helpers'
 
 const UserProfile = () => {
-  const { user, updateProfile, checkAuth } = useAuth()
+  const { user, checkAuth, loading } = useAuth()
   const [isEditing, setIsEditing] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef(null)
   
   const [formData, setFormData] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    address: user?.address || {
+    name: '',
+    email: '',
+    phone: '',
+    address: {
       street: '',
       city: '',
       state: '',
       zipCode: ''
     }
   })
+
+  useEffect(() => {
+    if (!user) return
+    setFormData({
+      name: user.name || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      address: {
+        street: user.address?.street || '',
+        city: user.address?.city || '',
+        state: user.address?.state || '',
+        zipCode: user.address?.zipCode || '',
+      },
+    })
+  }, [user])
 
   const handleSave = async () => {
     const data = new FormData();
@@ -41,7 +56,7 @@ const UserProfile = () => {
       if (response.data.success) {
         setIsEditing(false);
         toast.success('Profile updated successfully!');
-        checkAuth();
+        await checkAuth(true);
       }
     } catch (error) {
       console.error('Profile update error:', error);
@@ -72,7 +87,7 @@ const UserProfile = () => {
 
       if (response.data.success) {
         toast.success('Profile picture updated!');
-        checkAuth();
+        await checkAuth(true);
       }
     } catch (error) {
       toast.error('Failed to upload image');
@@ -100,6 +115,14 @@ const UserProfile = () => {
     }
   }
 
+  if (loading && !user) {
+    return (
+      <div className="card p-8 flex items-center justify-center min-h-[200px]">
+        <Loader className="w-8 h-8 animate-spin text-[var(--accent)]" />
+      </div>
+    )
+  }
+
   return (
     <div className="card p-8 shadow-lg border-0">
       <div className="flex items-center justify-between mb-8">
@@ -121,17 +144,7 @@ const UserProfile = () => {
           <div className="flex items-center space-x-4 mb-6 p-4 bg-warm-50 dark:bg-gray-800 rounded-2xl">
             <div className="relative group">
               <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary-100 dark:border-primary-900 shadow-lg">
-                {user?.avatar && user.avatar !== 'default-avatar.png' ? (
-                  <img 
-                    src={getImageUrl(user.avatar)} 
-                    alt={user.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
-                    <User className="w-10 h-10 text-white" />
-                  </div>
-                )}
+                <UserAvatar user={user} size={80} imageClassName="w-full h-full object-cover" />
                 
                 {isUploading && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -175,9 +188,9 @@ const UserProfile = () => {
             type="email"
             name="email"
             label="Email Address"
-            value={formData.email}
+            value={formData.email || user?.email || ''}
             onChange={handleChange}
-            disabled={!isEditing}
+            disabled
           />
 
           <Input

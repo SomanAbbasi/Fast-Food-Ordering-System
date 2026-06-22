@@ -20,29 +20,44 @@ if (process.env.NODE_ENV !== 'production') {
 
 const connectDB = async () => {
   try {
-    // Automatically pick DB based on environment
     const mongoUri =
       process.env.NODE_ENV === 'production'
         ? process.env.MONGODB_URI_PRODUCTION
         : process.env.MONGODB_URI_LOCAL;
 
-    console.log('NODE_ENV:', process.env.NODE_ENV);
-    console.log('Mongo URI configured:', Boolean(mongoUri));
-
     if (!mongoUri) throw new Error('MongoDB connection string missing.');
 
-    const conn = await mongoose.connect(mongoUri, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      serverSelectionTimeoutMS: 10000,
-      socketTimeoutMS: 45000,
-      maxPoolSize: 20,
-      minPoolSize: 2,
-      maxIdleTimeMS: 30000
-    });
+    // Reuse connection across Vercel serverless invocations
+    if (global.mongoose?.conn) {
+      return global.mongoose.conn;
+    }
 
-    logger.info(`MongoDB Connected: ${conn.connection.host}`);
-    return conn;
+    if (!global.mongoose) {
+      global.mongoose = { conn: null, promise: null };
+    }
+
+    if (!global.mongoose.promise) {
+      console.log('NODE_ENV:', process.env.NODE_ENV);
+      console.log('Mongo URI configured:', Boolean(mongoUri));
+
+      global.mongoose.promise = mongoose
+        .connect(mongoUri, {
+          useNewUrlParser: true,
+          useUnifiedTopology: true,
+          serverSelectionTimeoutMS: 10000,
+          socketTimeoutMS: 45000,
+          maxPoolSize: 10,
+          minPoolSize: 1,
+          maxIdleTimeMS: 30000,
+        })
+        .then((conn) => {
+          logger.info(`MongoDB Connected: ${conn.connection.host}`);
+          return conn;
+        });
+    }
+
+    global.mongoose.conn = await global.mongoose.promise;
+    return global.mongoose.conn;
   } catch (error) {
     if (error && error.code === 'ETIMEOUT' && error.syscall === 'queryTxt') {
       logger.error('MongoDB DNS TXT lookup timed out. Consider using non-SRV connection string (mongodb://...) for this network.');

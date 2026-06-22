@@ -20,7 +20,10 @@ class AdminService {
 
   // Order management
   async getAllOrders(params = {}) {
-    const response = await api.get('/admin/orders', { params })
+    const normalized = { ...params }
+    if (normalized.deleted === true) normalized.deleted = 'true'
+    if (normalized.deleted === false) normalized.deleted = 'false'
+    const response = await api.get('/admin/orders', { params: normalized })
     return response.data
   }
 
@@ -36,36 +39,51 @@ class AdminService {
 
   async softDeleteOrder(orderId) {
     const response = await api.put(`/admin/orders/${orderId}/delete`)
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Failed to delete order')
+    }
     return response.data
   }
 
   async restoreOrder(orderId) {
     const response = await api.put(`/admin/orders/${orderId}/restore`)
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Failed to restore order')
+    }
     return response.data
   }
 
   async permanentlyDeleteOrder(orderId) {
     const response = await api.delete(`/admin/orders/${orderId}/permanent`)
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Failed to permanently delete order')
+    }
     return response.data
   }
 
-  // Bulk delete orders
   async bulkDeleteOrders(orderIds) {
     const response = await api.post('/admin/orders/bulk-delete', { orderIds })
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Failed to delete orders')
+    }
     return response.data
   }
 
-  // Delete all trash orders
   async deleteAllTrash() {
     const response = await api.delete('/admin/orders/trash/all')
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Failed to empty trash')
+    }
     return response.data
   }
 
-  // Delete orders by date
   async deleteOrdersByDate(date) {
-    const response = await api.delete('/admin/orders/trash/by-date', { 
-      params: { date } 
+    const response = await api.delete('/admin/orders/trash/by-date', {
+      params: { date },
     })
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Failed to delete orders by date')
+    }
     return response.data
   }
 

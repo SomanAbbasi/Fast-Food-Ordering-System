@@ -2,7 +2,7 @@
 
 A complete, production-ready full-stack web application for a fast food restaurant with user ordering system, admin panel, and modern responsive design.
 # For Live Preview
-https://quickbites-ymjz.onrender.com
+https://your-frontend.vercel.app
 
 ## 🚀 Features
 
@@ -266,11 +266,40 @@ UPLOAD_DIR=uploads
 MAX_FILE_SIZE=5242880
 ```
 
-### Recommended Hosting
-- **Frontend**: Vercel, Netlify, or AWS S3 + CloudFront
-- **Backend**: Render, Heroku, or AWS EC2
+### Recommended Hosting (Vercel)
+- **Frontend**: [Vercel](https://vercel.com) — root directory `frontend`
+- **Backend API**: [Vercel](https://vercel.com) — root directory `backend` (serverless Express)
 - **Database**: MongoDB Atlas
-- **CDN**: Cloudflare
+- **Media**: Cloudinary (recommended; Vercel serverless has no persistent disk)
+
+#### Deploy backend (Vercel project #1)
+1. Import the repo → set **Root Directory** to `backend`
+2. Add environment variables from `backend/.env.example` (MongoDB, JWT, CORS, Cloudinary, etc.)
+3. Set `CORS_ORIGIN_PRODUCTION` to your frontend Vercel URL
+4. Deploy → note the URL, e.g. `https://quickbites-api.vercel.app`
+
+#### Deploy frontend (Vercel project #2)
+1. Import the repo → set **Root Directory** to `frontend`
+2. Set **Environment Variables**:
+   - `API_PROXY_TARGET` = backend Vercel URL (e.g. `https://quickbites-api.vercel.app`)
+   - `VITE_SITE_URL` = frontend Vercel URL (e.g. `https://quickbites.vercel.app`)
+   - `VITE_API_BASE` = (leave empty for same-origin `/api` proxy)
+   - `VITE_GOOGLE_CLIENT_ID` = your Google client ID
+3. Deploy
+
+#### Google OAuth redirect URIs (Google Cloud Console)
+- `https://your-frontend.vercel.app/api/auth/google/callback`
+- `http://localhost:5173/api/auth/google/callback` (local dev)
+
+#### Local development
+```bash
+# Terminal 1 — backend
+cd backend && npm run dev
+
+# Terminal 2 — frontend
+cd frontend && npm run dev
+```
+Set `LOCAL_DEV=true` in `backend/.env` for localhost cookies and CORS.
 
 ## 📱 PWA Features
 

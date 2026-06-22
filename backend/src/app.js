@@ -23,7 +23,7 @@ const foodRoutes = require('./routes/food');
 
 const app = express();
 
-// Required for secure cookies behind Render/Proxies
+// Required for secure cookies behind reverse proxies (Vercel, etc.)
 app.set('trust proxy', 1);
 
 // ----------------------------
@@ -39,9 +39,9 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:", "blob:"],
-        scriptSrc: ["'self'"],
-        connectSrc: ["'self'"],
-        frameSrc: ["'none'"],
+        scriptSrc: ["'self'", "https://accounts.google.com"],
+        connectSrc: ["'self'", "https://accounts.google.com"],
+        frameSrc: ["'self'", "https://accounts.google.com"],
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
       },
@@ -54,18 +54,37 @@ app.use(
 // ----------------------------
 // CORS configuration (auto)
 // Support multiple origins by splitting comma-separated values
+const getBooleanEnv = (value, fallback = false) => {
+  if (value === undefined || value === null || value === '') return fallback;
+  return String(value).toLowerCase() === 'true';
+};
+
+const parseOriginList = (value, fallback = []) => {
+  if (!value) return fallback;
+  return value.split(',').map((o) => o.trim()).filter(Boolean);
+};
+
 const getOrigins = () => {
+  const origins = new Set();
+
   if (process.env.NODE_ENV === 'production') {
-    // Support multiple production origins (comma-separated)
-    return process.env.CORS_ORIGIN_PRODUCTION
-      ? process.env.CORS_ORIGIN_PRODUCTION.split(',').map(o => o.trim())
-      : [];
+    parseOriginList(process.env.CORS_ORIGIN_PRODUCTION).forEach((o) => origins.add(o));
   } else {
-    // Support multiple local origins (comma-separated)
-    return process.env.CORS_ORIGIN_LOCAL
-      ? process.env.CORS_ORIGIN_LOCAL.split(',').map(o => o.trim())
-      : ['http://localhost:5173'];
+    parseOriginList(process.env.CORS_ORIGIN_LOCAL, ['http://localhost:5173']).forEach((o) =>
+      origins.add(o)
+    );
   }
+
+  // LOCAL_DEV=true: run production config locally — still allow localhost origins
+  if (getBooleanEnv(process.env.LOCAL_DEV, false)) {
+    parseOriginList(process.env.CORS_ORIGIN_LOCAL, [
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://127.0.0.1:5173',
+    ]).forEach((o) => origins.add(o));
+  }
+
+  return [...origins];
 };
 
 const allowedOrigins = getOrigins();
@@ -81,7 +100,7 @@ const corsOptions = {
     if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      console.warn(`Blocked by CORS: ${origin}`);
+      console.warn(`Blocked by CORS: ${origin} (allowed: ${allowedOrigins.join(', ')})`);
       callback(new Error('Not allowed by CORS'));
     }
   },
@@ -103,7 +122,7 @@ app.use(
   '/api/uploads',
   imageOptimizer,
   express.static(uploadsDir, {
-    maxAge: '7d',
+    maxAge: '30d',
     immutable: true,
     etag: true,
     lastModified: true,
@@ -121,7 +140,7 @@ app.use(
   '/uploads',
   imageOptimizer,
   express.static(uploadsDir, {
-    maxAge: '7d',
+    maxAge: '30d',
     immutable: true,
     etag: true,
     lastModified: true,

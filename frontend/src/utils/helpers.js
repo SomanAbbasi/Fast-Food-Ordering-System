@@ -249,6 +249,15 @@ export const handleImageError = (event) => {
   target.style.display = ''
   target.style.opacity = '1'
 }
+
+/** Initials for avatar fallback, e.g. "Mss Abbasi" → "MA" */
+export const getInitials = (name) => {
+  if (!name || typeof name !== 'string') return '?'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
 const CLOUDINARY_HOST_PATTERN = /cloudinary\.com|res\.cloudinary/i
 const DEFAULT_CLOUDINARY_TRANSFORMS = {
   quality: 'auto',
@@ -388,14 +397,16 @@ export const getImageUrl = (imagePath, options = {}) => {
 
   const API_URL = API_BASE_URL
 
-  // Build the base URL for self-hosted images
+  // Build the base URL for self-hosted images (prefer same-origin relative paths)
   let baseUrl
+  const apiPrefix = API_URL || ''
+
   if (normalizedPath.startsWith('/api/uploads/')) {
-    baseUrl = `${API_URL}${normalizedPath}`
+    baseUrl = `${apiPrefix}${normalizedPath}`
   } else if (normalizedPath.startsWith('/uploads/')) {
-    baseUrl = `${API_URL}/api${normalizedPath}`
+    baseUrl = `${apiPrefix}/api${normalizedPath}`
   } else {
-    baseUrl = `${API_URL}/api/uploads/${normalizedPath}`
+    baseUrl = `${apiPrefix}/api/uploads/${normalizedPath}`
   }
 
   // Only run backend sharp optimization when resizing (avoids slow on-the-fly conversion per request)
@@ -424,4 +435,28 @@ export const getImageUrl = (imagePath, options = {}) => {
 
   const qs = params.toString()
   return qs ? `${baseUrl}?${qs}` : baseUrl
+}
+
+/**
+ * Avatar URL — external URLs (Google, etc.) are used as-is with size hint.
+ * Local filenames go through getImageUrl.
+ */
+export const getAvatarUrl = (avatar, options = {}) => {
+  if (!avatar || avatar === 'default-avatar.png') return null
+
+  let url = String(avatar).trim()
+  if (!url) return null
+
+  if (url.startsWith('data:')) return url
+  if (url.startsWith('//')) url = `https:${url}`
+
+  if (/^https?:\/\//i.test(url)) {
+    if (/googleusercontent\.com/i.test(url)) {
+      const base = url.replace(/=s\d+(-c)?(\?.*)?$/, '')
+      url = `${base}=s96-c`
+    }
+    return url
+  }
+
+  return getImageUrl(url, options)
 }

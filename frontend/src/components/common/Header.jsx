@@ -17,7 +17,7 @@ import { useCart } from '@hooks/useCart'
 import { useTheme } from '@hooks/useTheme'
 import Logo from '@components/common/Logo'
 import CartDrawer from '@components/common/CartDrawer'
-import { getImageUrl } from '@utils/helpers'
+import UserAvatar from '@components/common/UserAvatar'
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -95,23 +95,9 @@ const Header = () => {
                     className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-[color:var(--border)] bg-[var(--card)]/55 hover:bg-[var(--surface)]/70 transition-all duration-300"
                   >
                     <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center border border-[color:var(--border)] bg-[var(--surface)]/50">
-                      {user?.avatar && user.avatar !== 'default-avatar.png' ? (
-                        <img
-                          src={getImageUrl(user.avatar, { width: 80, height: 80, quality: 'auto:eco' })}
-                          alt={user.name}
-                          loading="lazy"
-                          decoding="async"
-                          width={32}
-                          height={32}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent2)] flex items-center justify-center">
-                          <User size={16} className="text-white" />
-                        </div>
-                      )}
+                      <UserAvatar user={user} size={32} />
                     </div>
-                    <span className="hidden sm:block text-sm font-medium text-[var(--text)]/90">
+                    <span className="hidden sm:block text-sm font-medium text-[var(--text)]/90 max-w-[120px] truncate">
                       {user?.name}
                     </span>
                   </button>
@@ -119,6 +105,15 @@ const Header = () => {
                   {/* Profile dropdown */}
                   {isProfileOpen && (
                     <div className="absolute right-0 mt-2 w-56 rounded-2xl overflow-hidden border border-[color:var(--border)] bg-[var(--card)]/90 backdrop-blur-xl shadow-[0_30px_80px_-50px_rgba(0,0,0,0.9)] z-50">
+                      <div className="px-4 py-3 border-b border-[color:var(--border)] flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-[color:var(--border)]">
+                          <UserAvatar user={user} size={40} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[var(--text)] truncate">{user?.name}</p>
+                          <p className="text-xs text-[var(--muted)] truncate">{user?.email}</p>
+                        </div>
+                      </div>
                       <div className="p-2">
                         {user?.role === 'admin' ? (
                           <Link

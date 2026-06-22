@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Lock, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
+import { authService } from '@services/authService'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
 import toast from 'react-hot-toast'
@@ -11,7 +12,7 @@ const ResetPassword = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const navigate = useNavigate()
   const { token } = useParams()
-  
+
   const {
     register,
     handleSubmit,
@@ -20,15 +21,28 @@ const ResetPassword = () => {
   } = useForm()
 
   const onSubmit = async (data) => {
+    if (!token) {
+      toast.error('Invalid reset link. Please request a new one.')
+      return
+    }
+
     if (data.password !== data.confirmPassword) {
       toast.error('Passwords do not match')
       return
     }
 
-    // Simulate password reset
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    toast.success('Password reset successful! You can now login with your new password.')
-    navigate('/login')
+    try {
+      const response = await authService.resetPassword(token, data.password)
+
+      if (response.success) {
+        toast.success('Password reset successful! You can now login with your new password.')
+        navigate('/login')
+      } else {
+        toast.error(response.message || 'Password reset failed')
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Invalid or expired reset link')
+    }
   }
 
   return (
@@ -52,8 +66,8 @@ const ResetPassword = () => {
                   {...register('password', {
                     required: 'Password is required',
                     minLength: {
-                      value: 6,
-                      message: 'Password must be at least 6 characters',
+                      value: 8,
+                      message: 'Password must be at least 8 characters',
                     },
                     pattern: {
                       value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
@@ -102,6 +116,7 @@ const ResetPassword = () => {
               type="submit"
               className="w-full"
               loading={isSubmitting}
+              disabled={!token}
             >
               Reset Password
             </Button>

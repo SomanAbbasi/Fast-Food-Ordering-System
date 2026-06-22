@@ -7,6 +7,7 @@ import { formatDate, formatPrice, getOrderStatusLabel, getOrderStatusColor } fro
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import { Skeleton } from '@components/ui/Skeleton'
 import Button from '@components/ui/Button'
+import ConfirmDialog from '@components/ui/ConfirmDialog'
 import toast from 'react-hot-toast'
 
 const AdminOrders = () => {
@@ -16,6 +17,8 @@ const AdminOrders = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [page, setPage] = useState(1)
   const [isUpdating, setIsUpdating] = useState(null)
+  const [confirm, setConfirm] = useState(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
 
   const [datePreset, setDatePreset] = useState('') // '', 'today', 'last7', 'last30', 'custom'
   const [dateFrom, setDateFrom] = useState('')
@@ -78,12 +81,14 @@ const AdminOrders = () => {
         dateFrom: rangeFrom,
         dateTo: rangeTo,
         page,
-        limit: 13, // Show 13 items per page as requested
+        limit: 13,
+        deleted: 'false',
       }),
-    refetchInterval: 60000, // Auto-refresh every 60 seconds (optimized for heavy load)
-    refetchOnWindowFocus: false, // Disable to prevent duplicate calls
-    staleTime: 30000, // Consider data fresh for 30 seconds
-    cacheTime: 5 * 60 * 1000, // Cache for 5 minutes
+    refetchInterval: 60000,
+    refetchOnWindowFocus: true,
+    refetchOnMount: 'always',
+    staleTime: 0,
+    cacheTime: 60 * 1000,
     keepPreviousData: true,
     retry: (failureCount, err) => {
       if (err?.response?.status === 429) return false
@@ -135,22 +140,50 @@ const AdminOrders = () => {
     }
   }
 
-  const confirmAction = (message) => {
-    // eslint-disable-next-line no-alert
-    return window.confirm(message)
-  }
-
-  const handleSoftDelete = async (orderId) => {
-    if (!confirmAction('Move this order to trash?')) return
-    try {
-      await adminService.softDeleteOrder(orderId)
-      toast.success('Order moved to trash')
-      await queryClient.invalidateQueries(['admin-orders'])
-      await queryClient.invalidateQueries(['admin-orders-trash'])
-      refetch()
-    } catch (e) {
-      toast.error(e?.response?.data?.message || 'Failed to delete order')
+  const handleSoftDelete = (orderId) => {
+    if (!orderId) {
+      toast.error('Invalid order. Please refresh and try again.')
+      return
     }
+
+    setConfirm({
+      title: 'Move order to trash?',
+      message: 'The order will be hidden from the active list. You can restore it from Orders Trash.',
+      confirmLabel: 'Move to trash',
+      variant: 'danger',
+      onConfirm: async () => {
+        setDeleteLoading(true)
+        try {
+          const result = await adminService.softDeleteOrder(orderId)
+          toast.success(result?.message || 'Order moved to trash')
+          setConfirm(null)
+
+          queryClient.setQueriesData({ queryKey: ['admin-orders'] }, (old) => {
+            if (!old?.data?.orders) return old
+            const orders = old.data.orders.filter((o) => o._id !== orderId)
+            const totalOrders = Math.max(0, (old.data.pagination?.totalOrders ?? orders.length) - 1)
+            return {
+              ...old,
+              data: {
+                ...old.data,
+                orders,
+                pagination: old.data.pagination
+                  ? { ...old.data.pagination, totalOrders }
+                  : old.data.pagination,
+              },
+            }
+          })
+
+          await queryClient.invalidateQueries({ queryKey: ['admin-orders'] })
+          await queryClient.invalidateQueries({ queryKey: ['admin-orders-trash'] })
+          await refetch()
+        } catch (e) {
+          toast.error(e?.response?.data?.message || e?.message || 'Failed to delete order')
+        } finally {
+          setDeleteLoading(false)
+        }
+      },
+    })
   }
 
   const safeText = (v, fallback = '—') => {
@@ -539,6 +572,17 @@ const AdminOrders = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(confirm)}
+        onClose={() => !deleteLoading && setConfirm(null)}
+        onConfirm={confirm?.onConfirm}
+        title={confirm?.title}
+        message={confirm?.message}
+        confirmLabel={confirm?.confirmLabel}
+        variant={confirm?.variant || 'danger'}
+        loading={deleteLoading}
+      />
     </div>
   )
 }

@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminService } from '@services/adminService'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
 import Button from '@components/ui/Button'
+import ConfirmDialog from '@components/ui/ConfirmDialog'
 import toast from 'react-hot-toast'
 import { formatDate, formatPrice, getImageUrl, handleImageError } from '@utils/helpers'
 import { ArrowLeft, Package, User, Phone, Mail, MapPin, CreditCard, StickyNote, Clock, CheckCircle } from 'lucide-react'
@@ -64,6 +65,8 @@ const AdminOrderDetails = () => {
   const { orderId } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [confirm, setConfirm] = useState(null)
+  const [actionLoading, setActionLoading] = useState(false)
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['admin-order', orderId],
@@ -97,58 +100,66 @@ const AdminOrderDetails = () => {
     return 'upcoming'
   }
 
-  const confirmAction = (message) => {
-    // eslint-disable-next-line no-alert
-    return window.confirm(message)
-  }
-
-  const onChangeStatus = async (newStatus) => {
+  const onChangeStatus = (newStatus) => {
     if (!order?._id) return
 
-    // Don't allow changing to the same status
     if (newStatus === currentStatus) {
       toast.error('Order is already in this status')
       return
     }
 
-    if (!confirmAction(`Update order status to ${newStatus.replace(/-/g, ' ')}?`)) return
-
-    try {
-      await adminService.updateOrderStatus(order._id, newStatus)
-      toast.success('Order status updated')
-      
-      // Stagger invalidations to prevent rate limiting
-      await queryClient.invalidateQueries(['admin-orders'])
-      setTimeout(() => {
-        queryClient.invalidateQueries(['admin-notification-count'])
-      }, 500)
-      setTimeout(() => {
-        queryClient.invalidateQueries(['admin-dashboard'])
-      }, 1000)
-      
-      refetch()
-    } catch (e) {
-      if (e?.response?.status === 429) {
-        toast.error('Too many requests. Please wait a moment and try again.')
-      } else {
-        toast.error(e?.response?.data?.message || 'Failed to update status')
-      }
-    }
+    setConfirm({
+      title: 'Update order status?',
+      message: `Change status to "${newStatus.replace(/-/g, ' ')}"?`,
+      confirmLabel: 'Update status',
+      variant: 'primary',
+      onConfirm: async () => {
+        setActionLoading(true)
+        try {
+          await adminService.updateOrderStatus(order._id, newStatus)
+          toast.success('Order status updated')
+          setConfirm(null)
+          await queryClient.invalidateQueries(['admin-orders'])
+          setTimeout(() => queryClient.invalidateQueries(['admin-notification-count']), 500)
+          setTimeout(() => queryClient.invalidateQueries(['admin-dashboard']), 1000)
+          refetch()
+        } catch (e) {
+          if (e?.response?.status === 429) {
+            toast.error('Too many requests. Please wait a moment and try again.')
+          } else {
+            toast.error(e?.response?.data?.message || 'Failed to update status')
+          }
+        } finally {
+          setActionLoading(false)
+        }
+      },
+    })
   }
 
-  const onSoftDelete = async () => {
+  const onSoftDelete = () => {
     if (!order?._id) return
-    if (!confirmAction('Move this order to trash?')) return
 
-    try {
-      await adminService.softDeleteOrder(order._id)
-      toast.success('Order moved to trash')
-      await queryClient.invalidateQueries(['admin-orders'])
-      await queryClient.invalidateQueries(['admin-orders-trash'])
-      navigate('/admin/orders')
-    } catch (e) {
-      toast.error(e?.response?.data?.message || 'Failed to delete order')
-    }
+    setConfirm({
+      title: 'Move order to trash?',
+      message: 'The order will be hidden from the active list. You can restore it from Orders Trash.',
+      confirmLabel: 'Move to trash',
+      variant: 'danger',
+      onConfirm: async () => {
+        setActionLoading(true)
+        try {
+          await adminService.softDeleteOrder(order._id)
+          toast.success('Order moved to trash')
+          setConfirm(null)
+          await queryClient.invalidateQueries(['admin-orders'])
+          await queryClient.invalidateQueries(['admin-orders-trash'])
+          navigate('/admin/orders')
+        } catch (e) {
+          toast.error(e?.response?.data?.message || 'Failed to delete order')
+        } finally {
+          setActionLoading(false)
+        }
+      },
+    })
   }
 
   if (isLoading) return <LoadingSpinner />
@@ -469,6 +480,17 @@ const AdminOrderDetails = () => {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(confirm)}
+        onClose={() => !actionLoading && setConfirm(null)}
+        onConfirm={confirm?.onConfirm}
+        title={confirm?.title}
+        message={confirm?.message}
+        confirmLabel={confirm?.confirmLabel}
+        variant={confirm?.variant || 'danger'}
+        loading={actionLoading}
+      />
     </div>
   )
 }

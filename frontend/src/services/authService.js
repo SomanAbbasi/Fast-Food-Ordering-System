@@ -33,16 +33,15 @@ class AuthService {
   // Get current user
   async getMe() {
     try {
-      const response = await api.get('/auth/me')
+      const response = await api.get('/auth/me', { __skipAuthRedirect: true })
       return response.data
     } catch (error) {
       if (!isTransientAuthError(error)) {
         throw error
       }
 
-      // One quick retry helps with brief network hiccups/cold-start delays.
       await wait(AUTH_ME_RETRY_DELAY_MS)
-      const retryResponse = await api.get('/auth/me')
+      const retryResponse = await api.get('/auth/me', { __skipAuthRedirect: true })
       return retryResponse.data
     }
   }
@@ -68,6 +67,24 @@ class AuthService {
   // Reset password
   async resetPassword(token, password) {
     const response = await api.put(`/auth/reset-password/${token}`, { password })
+    return response.data
+  }
+
+  // Google sign-in
+  async googleLogin(credential) {
+    const response = await api.post('/auth/google', { credential })
+    return response.data
+  }
+
+  // Verify email
+  async verifyEmail(token) {
+    const response = await api.get(`/auth/verify-email/${token}`)
+    return response.data
+  }
+
+  // Resend verification email
+  async resendVerification() {
+    const response = await api.post('/auth/resend-verification')
     return response.data
   }
 

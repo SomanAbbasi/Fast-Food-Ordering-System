@@ -11,7 +11,12 @@ const {
   logout,
   refresh,
   getFavorites,
-  toggleFavorite
+  toggleFavorite,
+  googleAuth,
+  googleRedirect,
+  googleCallback,
+  verifyEmail,
+  resendVerification
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 const { upload, compressAfterUpload } = require('../middleware/upload');
@@ -23,18 +28,25 @@ const {
   updateProfileSchema,
   changePasswordSchema,
   forgotPasswordSchema,
-  resetPasswordSchema
+  resetPasswordSchema,
+  googleAuthSchema,
+  verifyEmailSchema
 } = require('../validators/auth');
 
 // Routes
 router.post('/register', authLimiter, validate(registerSchema), register);
 router.post('/login', authLimiter, validate(loginSchema), login);
+router.get('/google', googleRedirect);
+router.get('/google/callback', googleCallback);
+router.post('/google', authLimiter, validate(googleAuthSchema), googleAuth);
 router.post('/refresh', authLimiter, refresh);
 router.get('/me', protect, getMe);
 router.put('/update-profile', protect, upload.single('avatar'), compressAfterUpload, validate(updateProfileSchema), updateProfile);
 router.put('/change-password', protect, validate(changePasswordSchema), changePassword);
 router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), forgotPassword);
 router.put('/reset-password/:resetToken', authLimiter, validate(resetPasswordSchema), resetPassword);
+router.get('/verify-email/:token', authLimiter, validate(verifyEmailSchema), verifyEmail);
+router.post('/resend-verification', protect, authLimiter, resendVerification);
 router.post('/logout', protect, logout);
 
 // Favorites routes

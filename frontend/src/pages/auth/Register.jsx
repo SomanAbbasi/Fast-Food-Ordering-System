@@ -5,11 +5,13 @@ import { User, Mail, Lock, Eye, EyeOff, Phone } from 'lucide-react'
 import { useAuth } from '@hooks/useAuth'
 import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
+import GoogleSignInButton from '@components/auth/GoogleSignInButton'
 import toast from 'react-hot-toast'
 
 const Register = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [registeredEmail, setRegisteredEmail] = useState(null)
   const { register: registerUser } = useAuth()
   const navigate = useNavigate()
   
@@ -42,8 +44,36 @@ const Register = () => {
     })
 
     if (result.success) {
-      navigate('/')
+      setRegisteredEmail(data.email)
     }
+  }
+
+  if (registeredEmail) {
+    return (
+      <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-warm-50 dark:bg-gray-900">
+        <div className="max-w-md w-full text-center">
+          <div className="card p-8 shadow-xl border-0">
+            <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Mail className="w-8 h-8 text-green-500" />
+            </div>
+            <h2 className="text-2xl font-bold mb-4">Check Your Email</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-2">
+              We sent a confirmation link to
+            </p>
+            <p className="font-semibold text-gray-900 dark:text-white mb-6">{registeredEmail}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+              Click the link in the email to confirm your account, then sign in.
+            </p>
+            <Button className="w-full" onClick={() => navigate('/')}>
+              Continue to Home
+            </Button>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-4">
+              You can browse the site — please confirm your email when you can.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -123,8 +153,8 @@ const Register = () => {
                   {...register('password', {
                     required: 'Password is required',
                     minLength: {
-                      value: 6,
-                      message: 'Password must be at least 6 characters',
+                      value: 8,
+                      message: 'Password must be at least 8 characters',
                     },
                     pattern: {
                       value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
@@ -178,6 +208,20 @@ const Register = () => {
               Create Account
             </Button>
           </form>
+
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+            <>
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-200 dark:border-gray-700" />
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-[var(--card)] text-gray-500">or</span>
+                </div>
+              </div>
+              <GoogleSignInButton />
+            </>
+          )}
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600 dark:text-gray-400">

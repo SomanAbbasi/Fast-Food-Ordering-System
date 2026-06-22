@@ -1,8 +1,0 @@
-{
-  "dependencies": {
-    "@headlessui/react": "^2.2.9",
-    "compression": "^1.8.1",
-    "date-fns": "^4.1.0",
-    "multer": "^2.0.2"
-  }
-}

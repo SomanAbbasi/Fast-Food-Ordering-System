@@ -70,12 +70,11 @@ const FoodCard = ({ item, showAddToCart = true }) => {
   const primaryImage = item.images?.[0] || item.image || null
   const imageUrl = primaryImage
     ? getImageUrl(primaryImage, {
-        width: 640,
-        height: 420,
+        width: 480,
+        height: 320,
         crop: 'fill',
         gravity: 'auto',
-        quality: 'auto:good',
-        flags: ['progressive'],
+        quality: 'auto:eco',
       })
     : null
 
@@ -166,8 +165,8 @@ const FoodCard = ({ item, showAddToCart = true }) => {
             <span className="text-xs font-bold text-white">
               {item.rating > 0 ? item.rating.toFixed(1) : 'New'}
             </span>
-            {item.reviewCount > 0 && (
-              <span className="text-xs text-[var(--muted)]">({item.reviewCount})</span>
+            {(item.reviewsCount ?? item.reviewCount) > 0 && (
+              <span className="text-xs text-[var(--muted)]">({item.reviewsCount ?? item.reviewCount})</span>
             )}
           </button>
         </div>

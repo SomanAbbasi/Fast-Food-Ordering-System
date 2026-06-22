@@ -68,10 +68,12 @@ const getDashboardStats = async (req, res) => {
             _id: 0,
             foodItemId: '$item._id',
             name: '$item.name',
-            price: '$item.price',
-            images: '$item.images',
+            price: '$item.basePrice',
+            basePrice: '$item.basePrice',
+            image: '$item.image',
             rating: '$item.rating',
-            reviewCount: '$item.reviewCount',
+            reviewCount: '$item.reviewsCount',
+            reviewsCount: '$item.reviewsCount',
             orderCount: 1,
           },
         },
@@ -385,16 +387,14 @@ const getAllOrders = async (req, res) => {
   try {
     const { page = 1, limit = 20, status, dateFrom, dateTo, deleted, search, dateFilter } = req.query;
 
-    // Build query
+    // Build query — use $ne:true for active list so legacy docs without isDeleted still show
     let query = {};
+    const showTrash = String(deleted).toLowerCase() === 'true';
 
-    // Hide deleted orders by default
-    if (deleted === 'true') {
+    if (showTrash) {
       query.isDeleted = true;
-    } else if (deleted === 'false') {
-      query.isDeleted = false;
     } else {
-      query.isDeleted = false;
+      query.isDeleted = { $ne: true };
     }
 
     if (status) {
@@ -402,7 +402,7 @@ const getAllOrders = async (req, res) => {
     }
 
     // Date filter for trash section (filter by deletedAt date)
-    if (dateFilter && deleted === 'true') {
+    if (dateFilter && showTrash) {
       const filterDate = new Date(dateFilter);
       filterDate.setHours(0, 0, 0, 0);
       const endDate = new Date(dateFilter);
@@ -464,7 +464,7 @@ const getAllOrders = async (req, res) => {
         .populate('user', 'name email phone')
         .populate('items.foodItem', 'name image')
         .populate('items.deal', 'title image discountedPrice')
-        .sort({ createdAt: -1 })
+        .sort(showTrash ? { deletedAt: -1 } : { createdAt: -1 })
         .skip(skip)
         .limit(limitNum)
         .select('-__v'),
@@ -532,27 +532,32 @@ const getOrderById = async (req, res) => {
 // @access  Private/Admin
 const softDeleteOrder = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id);
+    const existing = await Order.findById(req.params.id).select('isDeleted');
 
-    if (!order) {
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Order not found'
       });
     }
 
-    if (order.isDeleted) {
-      return res.status(400).json({
-        success: false,
-        message: 'Order is already in trash'
+    if (existing.isDeleted) {
+      return res.json({
+        success: true,
+        message: 'Order is already in trash',
+        data: existing
       });
     }
 
-    order.isDeleted = true;
-    order.deletedAt = new Date();
-    order.deletedBy = req.user.id;
-
-    await order.save();
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      {
+        isDeleted: true,
+        deletedAt: new Date(),
+        deletedBy: req.user._id || req.user.id,
+      },
+      { new: true, runValidators: false }
+    );
 
     res.json({
       success: true,

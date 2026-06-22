@@ -6,16 +6,35 @@ const getBoolean = (value, fallback) => {
   return String(value).toLowerCase() === 'true';
 };
 
+/**
+ * Resolve cookie domain from env only.
+ * Leave unset for same-origin / BFF-proxy deployments (recommended).
+ * Set COOKIE_DOMAIN only when frontend and API share a parent domain
+ * (e.g. .example.com for app.example.com + api.example.com).
+ */
+const resolveCookieDomain = () => {
+  const raw = process.env.COOKIE_DOMAIN;
+  if (!raw || raw === 'none' || raw === 'false') {
+    return undefined;
+  }
+  return raw;
+};
+
 const getCookieOptions = () => {
-  const secure = getBoolean(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production');
-  const sameSite = process.env.COOKIE_SAMESITE || (secure ? 'none' : 'lax');
-  const domain = process.env.COOKIE_DOMAIN || undefined;
+  const localDev = getBoolean(process.env.LOCAL_DEV, false)
+  const secure = localDev
+    ? false
+    : getBoolean(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production')
+  const sameSite = localDev
+    ? 'lax'
+    : (process.env.COOKIE_SAMESITE || (secure ? 'none' : 'lax'))
+  const domain = localDev ? undefined : resolveCookieDomain()
 
   return {
     httpOnly: true,
     secure,
     sameSite,
-    domain,
+    ...(domain ? { domain } : {}),
     path: '/',
   };
 };

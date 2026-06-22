@@ -63,12 +63,12 @@ reviewSchema.statics.calcAverageRating = async function(foodItemId) {
     if (stats.length > 0) {
       await mongoose.model('FoodItem').findByIdAndUpdate(foodItemId, {
         rating: Math.round(stats[0].avgRating * 10) / 10, // Round to 1 decimal
-        reviewCount: stats[0].nRating
+        reviewsCount: stats[0].nRating
       });
     } else {
       await mongoose.model('FoodItem').findByIdAndUpdate(foodItemId, {
         rating: 0,
-        reviewCount: 0
+        reviewsCount: 0
       });
     }
   } catch (error) {

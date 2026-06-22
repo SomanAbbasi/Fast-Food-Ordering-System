@@ -25,7 +25,7 @@
 
     <meta name="author" content="Soman Abbasi" />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://quickbites-ymjz.onrender.com/" />
+    <link rel="canonical" href="__SITE_URL__/" />
 
     <!-- ===============================
          FAVICONS
@@ -54,10 +54,10 @@
       content="Order burgers, pizza, fries & snacks online from Quick Bites. Premium fast food platform by Soman Abbasi."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://quickbites-ymjz.onrender.com/" />
+    <meta property="og:url" content="__SITE_URL__/" />
     <meta
       property="og:image"
-      content="https://quickbites-ymjz.onrender.com/icon-512.png"
+      content="__SITE_URL__/icon-512.png"
     />
 
     <!-- ===============================
@@ -71,7 +71,7 @@
     />
     <meta
       name="twitter:image"
-      content="https://quickbites-ymjz.onrender.com/icon-512.png"
+      content="__SITE_URL__/icon-512.png"
     />
 
     <!-- ===============================
@@ -82,13 +82,13 @@
         "@context": "https://schema.org",
         "@type": "Restaurant",
         "name": "Quick Bites",
-        "url": "https://quickbites-ymjz.onrender.com/",
+        "url": "__SITE_URL__/",
         "author": {
           "@type": "Person",
           "name": "Soman Abbasi"
         },
         "servesCuisine": ["Fast Food", "Burgers", "Pizza", "Fries"],
-        "image": "https://quickbites-ymjz.onrender.com/icon-512.png"
+        "image": "__SITE_URL__/icon-512.png"
       }
     </script>
 
@@ -102,11 +102,7 @@
       rel="stylesheet"
     />
 
-    <!-- ===============================
-         PERFORMANCE: Preconnect to API & DNS prefetch
-    ================================ -->
-    <link rel="preconnect" href="https://fast-food-ordering-system-1.onrender.com" crossorigin />
-    <link rel="dns-prefetch" href="https://fast-food-ordering-system-1.onrender.com" />
+    <!-- Same-origin /api proxy in dev and on Vercel — no hardcoded API preconnect needed -->
 
     <!-- ===============================
          SPA ROUTE FIX

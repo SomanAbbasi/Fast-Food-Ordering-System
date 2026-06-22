@@ -20,11 +20,24 @@ export default defineConfig(({ mode }) => {
   
   // Determine the backend API URL based on mode
   const apiUrl = mode === 'production'
-    ? env.VITE_API_PROXY_TARGET || env.VITE_API_URL_PRODUCTION || 'https://fast-food-ordering-system-1.onrender.com'
+    ? env.VITE_API_PROXY_TARGET || env.VITE_API_URL_PRODUCTION
     : env.VITE_API_PROXY_TARGET || env.VITE_API_URL_LOCAL || 'http://localhost:5000'
 
+  if (!apiUrl && mode === 'production') {
+    console.warn('VITE_API_PROXY_TARGET or VITE_API_URL_PRODUCTION not set — dev proxy disabled')
+  }
+
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: 'html-site-url',
+        transformIndexHtml(html) {
+          const siteUrl = (env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/$/, '')
+          return html.replaceAll('__SITE_URL__', siteUrl)
+        },
+      },
+    ],
     
     // Path aliases for cleaner imports
     resolve: {
@@ -44,15 +57,18 @@ export default defineConfig(({ mode }) => {
     // Development server configuration
     server: {
       port: 5173,
-      // Proxy API requests to backend during development
-      // This avoids CORS issues when testing locally
-      proxy: {
+      proxy: apiUrl ? {
         '/api': {
           target: apiUrl,
           changeOrigin: true,
-          secure: false, // Allow self-signed certificates in development
+          secure: false,
         },
-      },
+        '/uploads': {
+          target: apiUrl,
+          changeOrigin: true,
+          secure: false,
+        },
+      } : undefined,
     },
     
     // Production build configuration

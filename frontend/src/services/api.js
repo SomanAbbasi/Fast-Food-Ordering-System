@@ -28,6 +28,33 @@ const api = axios.create({
   timeout: 30000, // 30 seconds for heavy load scenarios
 })
 
+/** Auth routes where 401 is expected and must NOT trigger a login redirect */
+const AUTH_ROUTES_NO_REDIRECT = [
+  '/auth/me',
+  '/auth/refresh',
+  '/auth/login',
+  '/auth/register',
+  '/auth/google',
+  '/auth/forgot-password',
+]
+
+const shouldSkipAuthRedirect = (config) => {
+  const url = String(config?.url || '')
+  if (config?.__skipAuthRedirect) return true
+  return AUTH_ROUTES_NO_REDIRECT.some((route) => url.includes(route))
+}
+
+const isAuthPage = () => {
+  const path = window.location.pathname
+  return (
+    path === '/login' ||
+    path === '/register' ||
+    path.startsWith('/forgot-password') ||
+    path.startsWith('/reset-password') ||
+    path.startsWith('/verify-email')
+  )
+}
+
 /**
  * Response Interceptor
  * Handles errors, rate limiting with exponential backoff, and auth redirects
@@ -73,12 +100,8 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // Handle 401 Unauthorized
-    // WHY: Using window.location.href triggers a *full page reload*.
-    // On static hosts (Render), /login is a client route, and a hard reload can 404
-    // unless rewrites are configured. We prefer client-side navigation.
-    // Avoid redirect loops: only redirect once per page load.
-    if (status === 401 && !window.__didAuthRedirect) {
+    // Handle 401 Unauthorized — skip for auth probes and public auth forms
+    if (status === 401 && !shouldSkipAuthRedirect(config) && !isAuthPage() && !window.__didAuthRedirect) {
       window.__didAuthRedirect = true
 
       // Clear cached user profile
