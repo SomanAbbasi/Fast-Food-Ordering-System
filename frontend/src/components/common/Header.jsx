@@ -43,14 +43,16 @@ const Header = () => {
 
   return (
     <>
-      <header className="navbar-glass">
-        <nav className="container relative">
-          <div className="flex items-center justify-between h-20">
+      <header className="navbar-glass w-full">
+        <nav className="container relative w-full max-w-full">
+          <div className="flex items-center justify-between gap-2 h-16 sm:h-20 min-w-0">
             {/* Logo */}
-            <Logo />
+            <div className="shrink-0 min-w-0">
+              <Logo iconSize="w-8 h-8" />
+            </div>
 
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-1 p-1.5 rounded-full bg-[var(--card)]/55 border border-[color:var(--border)] backdrop-blur-xl">
+            {/* Desktop Navigation — centered */}
+            <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center gap-1 p-1.5 rounded-full bg-[var(--card)]/55 border border-[color:var(--border)] backdrop-blur-xl">
               {navigation.map((item) => (
                 <Link
                   key={item.name}
@@ -63,11 +65,11 @@ const Header = () => {
             </div>
 
             {/* Right side actions */}
-            <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
               {/* Theme toggle */}
               <button
                 onClick={toggleTheme}
-                className="w-10 h-10 rounded-full inline-flex items-center justify-center border border-[color:var(--border)] bg-[var(--card)]/60 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300 hover:shadow-[0_18px_55px_-35px_var(--accent-glow)]"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center border border-[color:var(--border)] bg-[var(--card)]/60 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300"
                 aria-label="Toggle theme"
               >
                 {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
@@ -76,7 +78,7 @@ const Header = () => {
               {/* Cart */}
               <button
                 onClick={() => setIsCartOpen(true)}
-                className="relative w-10 h-10 rounded-full inline-flex items-center justify-center border border-[color:var(--border)] bg-[var(--card)]/60 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300 hover:shadow-[0_18px_55px_-35px_var(--accent-glow)]"
+                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center border border-[color:var(--border)] bg-[var(--card)]/60 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300"
                 aria-label="Open cart"
               >
                 <ShoppingCart size={18} />
@@ -92,12 +94,12 @@ const Header = () => {
                 <div className="relative">
                   <button
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-[color:var(--border)] bg-[var(--card)]/55 hover:bg-[var(--surface)]/70 transition-all duration-300"
+                    className="flex items-center gap-1.5 sm:gap-2 pl-1 pr-2 sm:pr-3 py-1 rounded-full border border-[color:var(--border)] bg-[var(--card)]/55 hover:bg-[var(--surface)]/70 transition-all duration-300 max-w-[140px] sm:max-w-none"
                   >
                     <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center border border-[color:var(--border)] bg-[var(--surface)]/50">
                       <UserAvatar user={user} size={32} />
                     </div>
-                    <span className="hidden sm:block text-sm font-medium text-[var(--text)]/90 max-w-[120px] truncate">
+                    <span className="hidden xs:block text-xs sm:text-sm font-medium text-[var(--text)]/90 max-w-[72px] sm:max-w-[120px] truncate">
                       {user?.name}
                     </span>
                   </button>
@@ -181,7 +183,7 @@ const Header = () => {
               {/* Mobile menu button */}
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="md:hidden w-10 h-10 rounded-full inline-flex items-center justify-center border border-[color:var(--border)] bg-[var(--card)]/60 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300"
+                className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center border border-[color:var(--border)] bg-[var(--card)]/60 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/70 transition-all duration-300"
                 aria-label="Toggle menu"
               >
                 {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
@@ -191,8 +193,8 @@ const Header = () => {
 
           {/* Mobile Navigation */}
           {isMenuOpen && (
-            <div className="md:hidden pb-5">
-              <div className="mt-3 rounded-2xl border border-[color:var(--border)] bg-[var(--card)]/70 backdrop-blur-xl p-3">
+            <div className="md:hidden pb-4 safe-bottom">
+              <div className="mt-2 rounded-2xl border border-[color:var(--border)] bg-[var(--card)]/70 backdrop-blur-xl p-3">
                 <div className="flex flex-col gap-2">
                   {navigation.map((item) => (
                     <Link

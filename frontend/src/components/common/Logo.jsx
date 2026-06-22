@@ -44,7 +44,7 @@ const Logo = ({
       aria-label="Quick Bites Home"
     >
       {/* Logo Icon - Always visible */}
-      <div className={`${iconSize} rounded-xl overflow-hidden flex items-center justify-center transition-transform duration-300 group-hover:scale-105 flex-shrink-0`}>
+      <div className={`${iconSize} sm:w-10 sm:h-10 rounded-xl overflow-hidden flex items-center justify-center transition-transform duration-300 group-hover:scale-105 flex-shrink-0`}>
         <img 
           src={useFullLogo ? logoSrc : iconSrc}
           alt="Quick Bites Logo" 
@@ -54,7 +54,7 @@ const Logo = ({
       
       {/* Brand Text - Hidden when iconOnly is true */}
       {!iconOnly && !useFullLogo && (
-        <span className={`${size} font-bold tracking-wide transition-colors duration-300 text-[var(--text)] whitespace-nowrap`}>
+        <span className={`text-lg sm:text-2xl font-bold tracking-wide transition-colors duration-300 text-[var(--text)] whitespace-nowrap`}>
           Quick Bites
         </span>
       )}

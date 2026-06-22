@@ -224,18 +224,18 @@ const Checkout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] py-12">
-      <div className="container max-w-6xl">
-        <h1 className="text-3xl md:text-4xl font-bold font-display mb-8 text-center text-[var(--text)]">Checkout</h1>
+    <div className="min-h-screen bg-[var(--bg)] py-8 sm:py-10 md:py-12">
+      <div className="container w-full max-w-6xl">
+        <h1 className="section-title mb-6 sm:mb-8">Checkout</h1>
 
         {/* Horizontal Stepper */}
-        <div className="flex items-center justify-center mb-12 px-2">
+        <div className="flex items-center justify-center mb-8 sm:mb-12 w-full max-w-lg sm:max-w-none mx-auto px-1">
           {steps.map((step, index) => (
             <div key={step.id} className="flex items-center">
               {/* Step circle + label */}
               <div className="flex flex-col items-center gap-1.5">
                 <div
-                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  className={`w-8 h-8 sm:w-10 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 ${
                     index < currentStep - 1
                       ? 'bg-green-500 text-white shadow-md shadow-green-500/30'
                       : index === currentStep - 1
@@ -250,7 +250,7 @@ const Checkout = () => {
                   )}
                 </div>
                 <span
-                  className={`text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-300 ${
+                  className={`text-[10px] xs:text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-300 ${
                     index < currentStep - 1
                       ? 'text-green-600 dark:text-green-400'
                       : index === currentStep - 1
@@ -265,7 +265,7 @@ const Checkout = () => {
               {/* Connector line between steps */}
               {index < steps.length - 1 && (
                 <div
-                  className={`w-16 sm:w-24 md:w-32 h-0.5 mx-2 sm:mx-3 rounded-full transition-all duration-500 mt-[-1.25rem] ${
+                  className={`w-8 xs:w-12 sm:w-24 md:w-32 h-0.5 mx-1 xs:mx-2 sm:mx-3 rounded-full transition-all duration-500 mt-[-1rem] sm:mt-[-1.25rem] ${
                     index < currentStep - 1
                       ? 'bg-green-500'
                       : 'bg-gray-200 dark:bg-[var(--surface)]'
@@ -276,9 +276,9 @@ const Checkout = () => {
           ))}
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <form onSubmit={handleSubmit} className="card rounded-3xl p-6 md:p-8 transition-all duration-300">
+        <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="lg:col-span-2 min-w-0 order-2 lg:order-1">
+            <form onSubmit={handleSubmit} className="card rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 transition-all duration-300">
               {currentStep === 1 && (
                 <div className="space-y-6 animate-fade-in">
                   <div className="flex items-center gap-3 mb-6 pb-4 border-b border-[color:var(--border)]">
@@ -291,7 +291,7 @@ const Checkout = () => {
                     </div>
                   </div>
 
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <Input
                       label="Phone Number"
                       name="phone"
@@ -511,8 +511,8 @@ const Checkout = () => {
             </form>
           </div>
 
-          <div className="lg:col-span-1">
-            <div className="card rounded-3xl p-6 sticky top-24">
+          <div className="lg:col-span-1 min-w-0 order-1 lg:order-2">
+            <div className="card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:sticky lg:top-24">
               <h3 className="text-xl font-bold mb-6 font-display text-[var(--text)]">Order Summary</h3>
               
               <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700 mb-6">

@@ -51,8 +51,8 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen flex items-center justify-center page-y px-4 sm:px-6 bg-[var(--bg)]">
+      <div className="w-full max-w-md mx-auto space-y-6 sm:space-y-8">
         <div className="text-center">
           <h2 className="text-3xl font-bold font-display text-[var(--text)]">Welcome Back</h2>
           <p className="mt-2 text-[var(--muted)]">

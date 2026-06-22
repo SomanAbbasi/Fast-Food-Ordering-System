@@ -50,8 +50,8 @@ const Register = () => {
 
   if (registeredEmail) {
     return (
-      <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
-        <div className="max-w-md w-full text-center">
+      <div className="min-h-screen flex items-center justify-center page-y px-4 sm:px-6 bg-[var(--bg)]">
+        <div className="w-full max-w-md mx-auto text-center">
           <div className="card p-8 shadow-lg dark:shadow-none dark:ring-1 dark:ring-[color:var(--border)]">
             <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
               <Mail className="w-8 h-8 text-green-500" />
@@ -77,8 +77,8 @@ const Register = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-[var(--bg)]">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen flex items-center justify-center page-y px-4 sm:px-6 bg-[var(--bg)]">
+      <div className="w-full max-w-md mx-auto space-y-6 sm:space-y-8">
         <div className="text-center">
           <h2 className="text-3xl font-bold font-display text-[var(--text)]">Create Account</h2>
           <p className="mt-2 text-[var(--muted)]">

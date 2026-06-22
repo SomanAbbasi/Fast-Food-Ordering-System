@@ -514,7 +514,7 @@ const Menu = () => {
         </div>
       </section>
 
-      <main className="container py-16">
+      <main className="container py-10 sm:py-12 md:py-16 w-full">
         {selectedCategory === 'favourites' && favourites.length > 0 && (
           <section ref={categoryRefs.current[allCategories.findIndex(c => c._id === 'favourites')]} className="mb-20 scroll-mt-40">
             <div className="flex flex-col gap-3 mb-10 border-l-4 border-primary-500 pl-6">
@@ -522,7 +522,7 @@ const Menu = () => {
                 Favourites
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 xl:gap-10">
               {favourites.map(item => (
                 <FoodCard key={item._id} item={item} />
               ))}
@@ -544,7 +544,7 @@ const Menu = () => {
                     Special deals and offers
                   </p>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 xl:gap-10">
                   {deals.map(item => (
                     <FoodCard key={item._id} item={item} />
                   ))}
@@ -570,7 +570,7 @@ const Menu = () => {
                       </p>
                     )}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 xl:gap-10">
                     {catItems.map(item => (
                       <FoodCard key={item._id} item={item} />
                     ))}
@@ -601,7 +601,7 @@ const Menu = () => {
                     </p>
                   )}
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 lg:gap-10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 xl:gap-10">
                   {catItems.map(item => (
                     <FoodCard key={item._id} item={item} />
                   ))}

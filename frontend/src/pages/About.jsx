@@ -75,7 +75,7 @@ const About = () => {
           />
         </div>
 
-        <div className="container relative z-10 px-4 md:px-6 pt-28 pb-16 lg:pt-36 lg:pb-24">
+        <div className="container relative z-10 px-4 md:px-6 pt-24 sm:pt-28 pb-16 sm:pb-20 lg:pt-36 lg:pb-24">
           <div className="grid lg:grid-cols-2 gap-14 lg:gap-20 items-center">
             <div className="text-center lg:text-left space-y-8">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--card)] border border-[color:var(--border)] text-[var(--accent)] text-xs font-bold tracking-[0.2em] uppercase shadow-sm">

@@ -125,24 +125,26 @@ const UserProfile = () => {
   }
 
   return (
-    <div className="card p-8 shadow-lg border-0">
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-2xl font-bold font-display">Profile Information</h2>
+    <div className="card p-4 sm:p-6 md:p-8 shadow-lg border border-[color:var(--border)] w-full min-w-0">
+      <div className="flex flex-col xs:flex-row xs:items-center xs:justify-between gap-4 mb-6 sm:mb-8">
+        <h2 className="text-xl sm:text-2xl font-bold font-display text-[var(--text)] text-center xs:text-left">
+          Profile Information
+        </h2>
         <Button
           variant={isEditing ? 'secondary' : 'outline'}
           onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-          className={!isEditing ? "hover:bg-primary-50" : ""}
+          className="w-full xs:w-auto shrink-0"
         >
           {isEditing ? 'Save Changes' : 'Edit Profile'}
         </Button>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         {/* Personal Information */}
         <div className="space-y-6">
           <h3 className="text-lg font-semibold text-[var(--text)]">Personal Information</h3>
 
-          <div className="flex items-center space-x-4 mb-6 p-4 bg-[var(--surface)] rounded-2xl border border-[color:var(--border)]">
+          <div className="flex flex-col xs:flex-row items-center xs:items-start text-center xs:text-left gap-4 mb-6 p-4 bg-[var(--surface)] rounded-2xl border border-[color:var(--border)]">
             <div className="relative group">
               <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary-100 dark:border-primary-900 shadow-lg">
                 <UserAvatar user={user} size={80} imageClassName="w-full h-full object-cover" />
@@ -219,7 +221,7 @@ const UserProfile = () => {
             placeholder="123 Main Street"
           />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-4">
             <Input
               type="text"
               name="address.city"
@@ -255,17 +257,17 @@ const UserProfile = () => {
       {/* Account Stats */}
       <div className="mt-8 pt-8 border-t border-[color:var(--border)]">
         <h3 className="text-lg font-semibold mb-4 text-[var(--text)]">Account Statistics</h3>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 xs:grid-cols-3 gap-3 sm:gap-4">
           <div className="text-center p-4 bg-[var(--surface)] rounded-lg border border-[color:var(--border)]">
-            <div className="text-2xl font-bold text-[var(--accent)]">12</div>
+            <div className="text-xl sm:text-2xl font-bold text-[var(--accent)]">12</div>
             <div className="text-sm text-[var(--muted)]">Total Orders</div>
           </div>
           <div className="text-center p-4 bg-[var(--surface)] rounded-lg border border-[color:var(--border)]">
-            <div className="text-2xl font-bold text-[var(--accent)]">Rs 340</div>
+            <div className="text-xl sm:text-2xl font-bold text-[var(--accent)]">Rs 340</div>
             <div className="text-sm text-[var(--muted)]">Total Spent</div>
           </div>
           <div className="text-center p-4 bg-[var(--surface)] rounded-lg border border-[color:var(--border)]">
-            <div className="text-2xl font-bold text-[var(--accent)]">5.0</div>
+            <div className="text-xl sm:text-2xl font-bold text-[var(--accent)]">5.0</div>
             <div className="text-sm text-[var(--muted)]">Avg Rating</div>
           </div>
         </div>

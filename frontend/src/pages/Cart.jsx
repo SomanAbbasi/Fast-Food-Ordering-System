@@ -31,13 +31,13 @@ const Cart = () => {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-warm-50 dark:bg-gray-900">
-        <div className="text-center p-8">
-          <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-soft">
-            <ShoppingCart size={48} className="text-primary-500" />
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] p-4 sm:p-6">
+        <div className="text-center w-full max-w-md mx-auto">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 bg-[var(--card)] rounded-full flex items-center justify-center mx-auto mb-6 shadow-soft border border-[color:var(--border)]">
+            <ShoppingCart size={40} className="text-[var(--accent)]" />
           </div>
-          <h2 className="text-3xl font-bold mb-4 font-display text-gray-900 dark:text-white">Your cart is empty</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-8 text-lg">
+          <h2 className="text-2xl sm:text-3xl font-bold mb-4 font-display text-[var(--text)]">Your cart is empty</h2>
+          <p className="text-[var(--muted)] mb-8 text-base sm:text-lg">
             Add some delicious items to get started!
           </p>
           <Link to="/menu">
@@ -49,24 +49,24 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen py-12 bg-warm-50 dark:bg-gray-900">
-      <div className="container">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold font-display text-gray-900 dark:text-white">Shopping Cart</h1>
-            <Button variant="ghost" size="sm" onClick={clearCart} className="text-red-500 hover:bg-red-50 hover:text-red-600">
+    <div className="min-h-screen page-y bg-[var(--bg)]">
+      <div className="container w-full max-w-4xl">
+          <div className="flex flex-col xs:flex-row xs:items-center xs:justify-between gap-4 mb-6 sm:mb-8">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display text-[var(--text)] text-center xs:text-left">
+              Shopping Cart
+            </h1>
+            <Button variant="ghost" size="sm" onClick={clearCart} className="text-[var(--accent)] hover:bg-[var(--surface)] self-center xs:self-auto">
               <Trash2 size={18} className="mr-2" />
               Clear Cart
             </Button>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-8">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="divide-y divide-gray-200 dark:divide-gray-700">
+          <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
+            <div className="lg:col-span-2 space-y-4 min-w-0 order-2 lg:order-1">
+              <div className="divide-y divide-[color:var(--border)]">
                 {items.map((item) => (
-                  <div key={item.cartId || item._id} className="py-6 flex gap-4">
-                    <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+                  <div key={item.cartId || item._id} className="py-4 sm:py-6 flex flex-col xs:flex-row gap-3 sm:gap-4">
+                    <div className="h-20 w-20 sm:h-24 sm:w-24 flex-shrink-0 overflow-hidden rounded-xl border border-[color:var(--border)] mx-auto xs:mx-0">
                       <img
                         src={getImageUrl(item.images?.[0] || item.image, { width: 240, quality: 'auto:good' })}
                         alt={item.name}
@@ -186,40 +186,38 @@ const Cart = () => {
               </div>
             </div>
 
-            {/* Order Summary */}
-            <div className="lg:col-span-1">
-              <div className="card p-6 sticky top-24 bg-white dark:bg-gray-800">
-                <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Order Summary</h2>
-                
-                <div className="space-y-3 mb-6 text-gray-600 dark:text-gray-300">
-                  <div className="flex justify-between">
+            <div className="lg:col-span-1 min-w-0 order-1 lg:order-2">
+              <div className="card p-4 sm:p-6 lg:sticky lg:top-24">
+                <h2 className="text-lg sm:text-xl font-semibold mb-4 text-[var(--text)]">Order Summary</h2>
+
+                <div className="space-y-3 mb-6 text-[var(--muted)]">
+                  <div className="flex justify-between text-sm sm:text-base">
                     <span>Subtotal ({cart?.itemCount || 0} items)</span>
                     <span>{formatPrice(cart?.total || 0)}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between text-sm sm:text-base">
                     <span>Delivery Fee</span>
-                    <span className="text-green-500">Calculated at checkout</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm">At checkout</span>
                   </div>
-                  <hr className="border-gray-200 dark:border-gray-700" />
-                  <div className="flex justify-between font-semibold text-lg text-gray-900 dark:text-white">
+                  <hr className="border-[color:var(--border)]" />
+                  <div className="flex justify-between font-semibold text-base sm:text-lg text-[var(--text)]">
                     <span>Total</span>
-                    <span className="text-primary-600">{formatPrice(cart?.total || 0)}</span>
+                    <span className="text-[var(--accent)]">{formatPrice(cart?.total || 0)}</span>
                   </div>
                 </div>
 
                 <Link to="/checkout">
-                  <Button size="lg" className="w-full shadow-lg shadow-primary-500/20">
+                  <Button size="lg" className="w-full">
                     Proceed to Checkout
                   </Button>
                 </Link>
 
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-4 text-center">
+                <p className="text-xs sm:text-sm text-[var(--muted)] mt-4 text-center">
                   Secure checkout with SSL encryption
                 </p>
               </div>
             </div>
           </div>
-        </div>
       </div>
     </div>
   )
