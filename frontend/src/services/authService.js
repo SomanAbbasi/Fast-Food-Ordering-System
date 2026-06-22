@@ -30,19 +30,31 @@ class AuthService {
     return response.data
   }
 
-  // Get current user
+  // Get current user — refresh access token first when it has expired
   async getMe() {
+    const fetchMe = () =>
+      api.get('/auth/me', { __skipAuthRedirect: true }).then((response) => response.data)
+
     try {
-      const response = await api.get('/auth/me', { __skipAuthRedirect: true })
-      return response.data
+      return await fetchMe()
     } catch (error) {
-      if (!isTransientAuthError(error)) {
-        throw error
+      const status = error?.response?.status
+
+      if (status === 401) {
+        try {
+          await api.post('/auth/refresh', {}, { __skipAuthRedirect: true })
+          return await fetchMe()
+        } catch {
+          throw error
+        }
       }
 
-      await wait(AUTH_ME_RETRY_DELAY_MS)
-      const retryResponse = await api.get('/auth/me', { __skipAuthRedirect: true })
-      return retryResponse.data
+      if (isTransientAuthError(error) || status === 429) {
+        await wait(AUTH_ME_RETRY_DELAY_MS)
+        return await fetchMe()
+      }
+
+      throw error
     }
   }
 

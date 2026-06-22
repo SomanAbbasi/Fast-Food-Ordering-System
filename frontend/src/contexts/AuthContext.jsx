@@ -7,9 +7,9 @@ import {
   useRef,
 } from 'react'
 import { authService } from '@services/authService'
+import { readCachedUser, writeCachedUser } from '@utils/sessionStorage'
 import toast from 'react-hot-toast'
 
-// Context
 export const AuthContext = createContext(null)
 
 export const useAuth = () => {
@@ -20,74 +20,81 @@ export const useAuth = () => {
   return context
 }
 
+const isTransientError = (error) => {
+  const code = error?.code
+  const msg = String(error?.message || '').toLowerCase()
+
+  return (
+    code === 'ERR_NETWORK' ||
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    msg.includes('network error') ||
+    msg.includes('timeout')
+  )
+}
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
+  const cachedOnMount = readCachedUser()
+  const [user, setUser] = useState(cachedOnMount)
   const [loading, setLoading] = useState(true)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(!!cachedOnMount)
 
   const hasCheckedAuthRef = useRef(false)
 
-  const isTransientError = (error) => {
-    const code = error?.code
-    const msg = String(error?.message || '').toLowerCase()
-
-    return (
-      code === 'ERR_NETWORK' ||
-      code === 'ECONNABORTED' ||
-      code === 'ETIMEDOUT' ||
-      msg.includes('network error') ||
-      msg.includes('timeout')
-    )
-  }
-
-  const checkAuth = useCallback(async (force = false) => {
-    if (hasCheckedAuthRef.current && !force) return
-    if (force) {
-      hasCheckedAuthRef.current = false
-    }
-    hasCheckedAuthRef.current = true
-
-    try {
-      const response = await authService.getMe()
-
-      if (response.success) {
-        const userData = response.data
-        setUser(userData)
-        setIsAuthenticated(true)
-        localStorage.setItem('user', JSON.stringify(userData))
-        window.__didAuthRedirect = false
-      } else {
-        throw new Error('Auth failed')
-      }
-    } catch (error) {
-      const status = error?.response?.status
-
-      // network fallback
-      if (isTransientError(error) || status === 429) {
-        const cached = localStorage.getItem('user')
-
-        if (cached) {
-          try {
-            const parsed = JSON.parse(cached)
-            setUser(parsed)
-            setIsAuthenticated(true)
-          } catch {}
-        }
-      } else {
-        setUser(null)
-        setIsAuthenticated(false)
-        localStorage.removeItem('user')
-      }
-    } finally {
-      setLoading(false)
-    }
+  const applyUser = useCallback((userData) => {
+    setUser(userData)
+    setIsAuthenticated(true)
+    writeCachedUser(userData)
+    window.__didAuthRedirect = false
   }, [])
+
+  const clearUser = useCallback(() => {
+    setUser(null)
+    setIsAuthenticated(false)
+    writeCachedUser(null)
+  }, [])
+
+  const checkAuth = useCallback(
+    async (force = false) => {
+      if (hasCheckedAuthRef.current && !force) return
+      if (force) {
+        hasCheckedAuthRef.current = false
+      }
+      hasCheckedAuthRef.current = true
+
+      try {
+        const response = await authService.getMe()
+
+        if (response.success) {
+          applyUser(response.data)
+        } else {
+          throw new Error('Auth failed')
+        }
+      } catch (error) {
+        const status = error?.response?.status
+
+        if (status === 401) {
+          clearUser()
+        } else {
+          const cached = readCachedUser()
+          if (cached) {
+            setUser(cached)
+            setIsAuthenticated(true)
+          } else if (!isTransientError(error) && status !== 429) {
+            clearUser()
+          }
+        }
+      } finally {
+        setLoading(false)
+      }
+    },
+    [applyUser, clearUser]
+  )
 
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
 
-  // After Google OAuth redirect callback
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('google') !== 'success') return
@@ -99,7 +106,6 @@ export const AuthProvider = ({ children }) => {
     window.history.replaceState({}, '', next)
   }, [checkAuth])
 
-  // LOGIN
   const login = async (email, password) => {
     try {
       setLoading(true)
@@ -107,11 +113,7 @@ export const AuthProvider = ({ children }) => {
 
       if (response.success) {
         const { user: userData } = response.data
-
-        setUser(userData)
-        setIsAuthenticated(true)
-        localStorage.setItem('user', JSON.stringify(userData))
-        window.__didAuthRedirect = false
+        applyUser(userData)
 
         toast.success(response.message || 'Login successful!')
 
@@ -128,9 +130,7 @@ export const AuthProvider = ({ children }) => {
       throw new Error(response.message)
     } catch (error) {
       const message =
-        error?.response?.data?.message ||
-        error.message ||
-        'Login failed'
+        error?.response?.data?.message || error.message || 'Login failed'
 
       toast.error(message)
       return { success: false, message }
@@ -139,7 +139,6 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  // REGISTER
   const register = async (userData) => {
     try {
       setLoading(true)
@@ -147,10 +146,7 @@ export const AuthProvider = ({ children }) => {
 
       if (response.success) {
         const { user: newUser } = response.data
-
-        setUser(newUser)
-        setIsAuthenticated(true)
-        localStorage.setItem('user', JSON.stringify(newUser))
+        applyUser(newUser)
 
         toast.success(response.message || 'Registration successful!')
 
@@ -164,9 +160,7 @@ export const AuthProvider = ({ children }) => {
       throw new Error(response.message)
     } catch (error) {
       const message =
-        error?.response?.data?.message ||
-        error.message ||
-        'Registration failed'
+        error?.response?.data?.message || error.message || 'Registration failed'
 
       toast.error(message)
       return { success: false, message }
@@ -175,31 +169,23 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  // LOGOUT
   const logout = async () => {
     try {
       await authService.logout()
-    } catch {}
+    } catch {
+      // still clear local session
+    }
 
-    setUser(null)
-    setIsAuthenticated(false)
-    localStorage.removeItem('user')
-
+    clearUser()
     toast.success('Logged out successfully!')
   }
 
-  // UPDATE PROFILE
   const updateProfile = async (profileData) => {
     try {
       const response = await authService.updateProfile(profileData)
 
       if (response.success) {
-        setUser(response.data)
-        localStorage.setItem(
-          'user',
-          JSON.stringify(response.data)
-        )
-
+        applyUser(response.data)
         toast.success('Profile updated successfully!')
         return { success: true }
       }
@@ -207,16 +193,13 @@ export const AuthProvider = ({ children }) => {
       throw new Error(response.message)
     } catch (error) {
       const message =
-        error?.response?.data?.message ||
-        error.message ||
-        'Profile update failed'
+        error?.response?.data?.message || error.message || 'Profile update failed'
 
       toast.error(message)
       return { success: false, message }
     }
   }
 
-  // CHANGE PASSWORD
   const changePassword = async (passwordData) => {
     try {
       const response = await authService.changePassword(passwordData)
@@ -229,16 +212,13 @@ export const AuthProvider = ({ children }) => {
       throw new Error(response.message)
     } catch (error) {
       const message =
-        error?.response?.data?.message ||
-        error.message ||
-        'Password change failed'
+        error?.response?.data?.message || error.message || 'Password change failed'
 
       toast.error(message)
       return { success: false, message }
     }
   }
 
-  // GOOGLE LOGIN
   const googleLogin = async (credential) => {
     try {
       setLoading(true)
@@ -246,12 +226,7 @@ export const AuthProvider = ({ children }) => {
 
       if (response.success) {
         const { user: userData } = response.data
-
-        setUser(userData)
-        setIsAuthenticated(true)
-        localStorage.setItem('user', JSON.stringify(userData))
-        window.__didAuthRedirect = false
-
+        applyUser(userData)
         toast.success('Signed in with Google!')
         return { success: true }
       }
@@ -259,9 +234,7 @@ export const AuthProvider = ({ children }) => {
       throw new Error(response.message)
     } catch (error) {
       const message =
-        error?.response?.data?.message ||
-        error.message ||
-        'Google sign-in failed'
+        error?.response?.data?.message || error.message || 'Google sign-in failed'
 
       toast.error(message)
       return { success: false, message }
@@ -270,7 +243,6 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  // RESEND VERIFICATION
   const resendVerification = async () => {
     try {
       const response = await authService.resendVerification()
@@ -280,7 +252,7 @@ export const AuthProvider = ({ children }) => {
           setUser((prev) => {
             if (!prev) return prev
             const updated = { ...prev, isVerified: true }
-            localStorage.setItem('user', JSON.stringify(updated))
+            writeCachedUser(updated)
             return updated
           })
         }
@@ -314,9 +286,5 @@ export const AuthProvider = ({ children }) => {
     checkAuth,
   }
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

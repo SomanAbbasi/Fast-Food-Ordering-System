@@ -11,6 +11,7 @@
 import axios from 'axios'
 import { API_BASE_URL } from '@/config/api'
 import { devLog, devWarn } from '@/utils/logger'
+import { writeCachedUser } from '@/utils/sessionStorage'
 
 const MAX_RETRIES = 3
 const BASE_RETRY_DELAY = 1000
@@ -129,8 +130,13 @@ api.interceptors.response.use(
     }
 
     if (status === 401 && !shouldSkipAuthRetry(config) && !isAuthPage() && !window.__didAuthRedirect) {
+      // Only redirect when refresh already failed (request was retried once)
+      if (!config.__isRetryAfterRefresh) {
+        return Promise.reject(error)
+      }
+
       window.__didAuthRedirect = true
-      localStorage.removeItem('user')
+      writeCachedUser(null)
 
       try {
         const currentPath = window.location.pathname + window.location.search
