@@ -2,7 +2,7 @@
 
 A complete, production-ready full-stack web application for a fast food restaurant with user ordering system, admin panel, and modern responsive design.
 # For Live Preview
-https://your-frontend.vercel.app
+https://quickbites-flame.vercel.app
 
 ## 🚀 Features
 
@@ -275,20 +275,22 @@ MAX_FILE_SIZE=5242880
 #### Deploy backend (Vercel project #1)
 1. Import the repo → set **Root Directory** to `backend`
 2. Add environment variables from `backend/.env.example` (MongoDB, JWT, CORS, Cloudinary, etc.)
-3. Set `CORS_ORIGIN_PRODUCTION` to your frontend Vercel URL
-4. Deploy → note the URL, e.g. `https://quickbites-api.vercel.app`
+3. Set `CORS_ORIGIN_PRODUCTION` = `https://quickbites-flame.vercel.app`
+4. Set `FRONTEND_URL` = `https://quickbites-flame.vercel.app`
+5. Set `LOCAL_DEV` = `false` (or remove it) on Vercel — keep `true` only in local `.env`
 
 #### Deploy frontend (Vercel project #2)
 1. Import the repo → set **Root Directory** to `frontend`
 2. Set **Environment Variables**:
-   - `API_PROXY_TARGET` = backend Vercel URL (e.g. `https://quickbites-api.vercel.app`)
-   - `VITE_SITE_URL` = frontend Vercel URL (e.g. `https://quickbites.vercel.app`)
-   - `VITE_API_BASE` = (leave empty for same-origin `/api` proxy)
+   - `API_PROXY_TARGET` = `https://quick-bites-pink.vercel.app`
+   - `VITE_SITE_URL` = `https://quickbites-flame.vercel.app`
+   - `VITE_API_BASE` = **`proxy`** — or **delete this variable** entirely (both work)
    - `VITE_GOOGLE_CLIENT_ID` = your Google client ID
+   - Do **not** set `VITE_API_URL_PRODUCTION` on the frontend project
 3. Deploy
 
 #### Google OAuth redirect URIs (Google Cloud Console)
-- `https://your-frontend.vercel.app/api/auth/google/callback`
+- `https://quickbites-flame.vercel.app/api/auth/google/callback`
 - `http://localhost:5173/api/auth/google/callback` (local dev)
 
 #### Local development

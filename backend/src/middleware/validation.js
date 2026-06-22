@@ -29,10 +29,8 @@ const sanitizeInput = (req, res, next) => {
     }
     if (typeof obj === 'object' && obj !== null) {
       const sanitized = {};
-      for (const key in obj) {
-        if (obj.hasOwnProperty(key)) {
-          sanitized[key] = sanitize(obj[key]);
-        }
+      for (const key of Object.keys(obj)) {
+        sanitized[key] = sanitize(obj[key]);
       }
       return sanitized;
     }
