@@ -19,7 +19,7 @@ const {
   resendVerification
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
-const { upload, compressAfterUpload } = require('../middleware/upload');
+const { upload, compressAfterUpload, handleUploadError } = require('../middleware/upload');
 const { authLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 const {
@@ -41,7 +41,19 @@ router.get('/google/callback', googleCallback);
 router.post('/google', authLimiter, validate(googleAuthSchema), googleAuth);
 router.post('/refresh', authLimiter, refresh);
 router.get('/me', protect, getMe);
-router.put('/update-profile', protect, upload.single('avatar'), compressAfterUpload, validate(updateProfileSchema), updateProfile);
+router.put(
+  '/update-profile',
+  protect,
+  (req, res, next) => {
+    upload.single('avatar')(req, res, (err) => {
+      if (err) return handleUploadError(err, req, res, next);
+      return next();
+    });
+  },
+  compressAfterUpload,
+  validate(updateProfileSchema),
+  updateProfile
+);
 router.put('/change-password', protect, validate(changePasswordSchema), changePassword);
 router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), forgotPassword);
 router.put('/reset-password/:resetToken', authLimiter, validate(resetPasswordSchema), resetPassword);

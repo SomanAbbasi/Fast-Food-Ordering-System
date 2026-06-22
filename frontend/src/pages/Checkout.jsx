@@ -233,12 +233,12 @@ const Checkout = () => {
 
   if (cart.items.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-warm-50 dark:bg-gray-900 p-4">
-        <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mb-6 shadow-lg">
-          <ShoppingBag size={40} className="text-gray-400" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] p-4">
+        <div className="w-24 h-24 bg-[var(--card)] rounded-full flex items-center justify-center mb-6 shadow-lg border border-[color:var(--border)]">
+          <ShoppingBag size={40} className="text-[var(--muted)]" />
         </div>
-        <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">Your cart is empty</h2>
-        <p className="text-gray-500 mb-8">Add some delicious items to checkout</p>
+        <h2 className="text-2xl font-bold mb-2 text-[var(--text)]">Your cart is empty</h2>
+        <p className="text-[var(--muted)] mb-8">Add some delicious items to checkout</p>
         <Button onClick={() => navigate('/menu')} size="lg">
           Browse Menu
         </Button>
@@ -247,9 +247,9 @@ const Checkout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-warm-50 dark:bg-gray-900 py-12">
+    <div className="min-h-screen bg-[var(--bg)] py-12">
       <div className="container max-w-6xl">
-        <h1 className="text-3xl md:text-4xl font-bold font-display mb-8 text-center">Checkout</h1>
+        <h1 className="text-3xl md:text-4xl font-bold font-display mb-8 text-center text-[var(--text)]">Checkout</h1>
 
         {/* Horizontal Stepper */}
         <div className="flex items-center justify-center mb-12 px-2">
@@ -301,16 +301,16 @@ const Checkout = () => {
 
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
-            <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 rounded-3xl shadow-lg p-6 md:p-8 transition-all duration-300">
+            <form onSubmit={handleSubmit} className="card rounded-3xl p-6 md:p-8 transition-all duration-300">
               {currentStep === 1 && (
                 <div className="space-y-6 animate-fade-in">
-                  <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
-                    <div className="w-10 h-10 rounded-full bg-primary-50 flex items-center justify-center text-primary-600">
+                  <div className="flex items-center gap-3 mb-6 pb-4 border-b border-[color:var(--border)]">
+                    <div className="w-10 h-10 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--accent)]">
                       <MapPin size={20} />
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-gray-900 dark:text-white">Delivery Address</h2>
-                      <p className="text-sm text-gray-500">Where should we send your food?</p>
+                      <h2 className="text-xl font-bold text-[var(--text)]">Delivery Address</h2>
+                      <p className="text-sm text-[var(--muted)]">Where should we send your food?</p>
                     </div>
                   </div>
 
@@ -367,16 +367,16 @@ const Checkout = () => {
                         type="checkbox"
                         checked={formData.saveAddress}
                         onChange={(e) => setFormData(prev => ({ ...prev, saveAddress: e.target.checked }))}
-                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                        className="h-4 w-4 text-[var(--accent)] focus:ring-[var(--accent)] border-[color:var(--border)] rounded bg-[var(--surface)]"
                       />
-                      <label htmlFor="save-address" className="ml-2 block text-sm text-gray-900 dark:text-gray-300">
+                      <label htmlFor="save-address" className="ml-2 block text-sm text-[var(--text)]">
                         Save this address for future orders
                       </label>
                     </div>
                   )}
                   
                   <div className="mt-4">
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-[var(--text)] mb-2">
                       Delivery Instructions (Optional)
                     </label>
                     <textarea
@@ -384,9 +384,9 @@ const Checkout = () => {
                       value={formData.notes}
                       onChange={handleChange}
                       rows="3"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all resize-none"
+                      className="input-field"
                       placeholder="e.g. Ring the doorbell, leave at gate..."
-                    ></textarea>
+                    />
                   </div>
 
                   <div className="mt-4 flex items-center">
@@ -535,13 +535,13 @@ const Checkout = () => {
           </div>
 
           <div className="lg:col-span-1">
-            <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-lg p-6 sticky top-24">
-              <h3 className="text-xl font-bold mb-6 font-display">Order Summary</h3>
+            <div className="card rounded-3xl p-6 sticky top-24">
+              <h3 className="text-xl font-bold mb-6 font-display text-[var(--text)]">Order Summary</h3>
               
               <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700 mb-6">
                 {cart.items.map((item, index) => (
                   <div key={item.cartId || item._id || index} className="flex gap-3 items-center">
-                    <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <div className="w-16 h-16 bg-[var(--surface)] rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center border border-[color:var(--border)]">
                       {item.image || item.images?.[0] ? (
                         <img 
                           src={getImageUrl(item.image || item.images?.[0], { width: 160, quality: 'auto:eco' })} 
@@ -557,7 +557,7 @@ const Checkout = () => {
                     </div>
                     <div className="flex-grow">
                       <h4 className="text-sm font-bold line-clamp-1">{item.name}</h4>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-[var(--muted)]">
                         {formatPrice(item.unitPrice || item.finalPrice || item.price || item.basePrice)} x {item.quantity}
                       </p>
                       {item.selectedOptions && item.selectedOptions.length > 0 && (
@@ -574,18 +574,18 @@ const Checkout = () => {
                 ))}
               </div>
 
-              <div className="space-y-3 pt-4 border-t border-gray-100 dark:border-gray-700">
-                <div className="flex justify-between text-gray-600 dark:text-gray-400">
+              <div className="space-y-3 pt-4 border-t border-[color:var(--border)]">
+                <div className="flex justify-between text-[var(--muted)]">
                   <span>Subtotal</span>
                   <span>{formatPrice(cart.total)}</span>
                 </div>
-                <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                <div className="flex justify-between text-[var(--muted)]">
                   <span>Delivery Fee</span>
                   <span>{formatPrice(deliveryFee)}</span>
                 </div>
-                <div className="flex justify-between text-xl font-bold text-gray-900 dark:text-white pt-4 border-t border-gray-100 dark:border-gray-700">
+                <div className="flex justify-between text-xl font-bold text-[var(--text)] pt-4 border-t border-[color:var(--border)]">
                   <span>Total</span>
-                  <span className="text-primary-600">{formatPrice(cart.total + deliveryFee)}</span>
+                  <span className="text-[var(--accent)]">{formatPrice(cart.total + deliveryFee)}</span>
                 </div>
               </div>
             </div>

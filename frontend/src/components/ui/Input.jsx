@@ -12,7 +12,7 @@ const Input = forwardRef(({
   ...props
 }, ref) => {
   const inputClasses = twMerge(
-    'input-field w-full px-4 py-3 rounded-xl border bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] focus:border-[var(--accent)] transition-all duration-200',
+    'input-field w-full px-4 py-3 rounded-xl border bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] focus:border-[var(--accent)] transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed',
     error
       ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
       : 'border-[color:var(--border)] hover:border-[color:rgba(225,29,72,0.35)]',

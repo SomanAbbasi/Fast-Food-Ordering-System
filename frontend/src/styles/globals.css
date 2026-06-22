@@ -5,6 +5,7 @@
 @layer base {
   :root {
     /* Light mode defaults */
+    color-scheme: light;
     --bg: #FFFFFF;
     --card: #FFFFFF;
     --surface: #F3F4F6;
@@ -21,6 +22,7 @@
 
   .dark {
     /* Dark mode premium palette - Refined for better consistency */
+    color-scheme: dark;
     --bg: #0F1116; /* Deep neutral dark (not pure black) */
     --card: #181B21; /* Slightly lighter than background */
     --surface: #22262E; /* Steps lighter for inputs/hover */
@@ -174,13 +176,34 @@
   .input:-webkit-autofill,
   .input:-webkit-autofill:hover,
   .input:-webkit-autofill:focus,
-  .input:-webkit-autofill:active {
+  .input:-webkit-autofill:active,
+  textarea.input-field:-webkit-autofill,
+  textarea.input-field:-webkit-autofill:hover,
+  textarea.input-field:-webkit-autofill:focus,
+  textarea.input-field:-webkit-autofill:active {
     -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
     box-shadow: 0 0 0 1000px var(--surface) inset !important;
     -webkit-text-fill-color: var(--text) !important;
     caret-color: var(--text);
     border-color: var(--border);
     transition: background-color 99999s ease-out 0s;
+  }
+
+  .input-field:disabled,
+  .input:disabled,
+  textarea.input-field:disabled {
+    @apply opacity-80 cursor-not-allowed;
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  textarea.input-field {
+    @apply w-full px-4 py-3 rounded-xl resize-none;
+    @apply bg-[var(--surface)] text-[var(--text)];
+    @apply border border-[color:var(--border)];
+    @apply placeholder:text-[var(--muted)];
+    @apply focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)];
+    @apply transition-all duration-200;
   }
 
   /* Base tables */

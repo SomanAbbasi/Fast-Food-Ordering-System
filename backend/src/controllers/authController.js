@@ -14,6 +14,7 @@ const {
 } = require('../utils/cookies');
 const { toSafeUser } = require('../utils/safeUser');
 const { isServerless } = require('../utils/runtime');
+const { uploadImageFile, safeUnlink, isCloudinaryConfigured } = require('../utils/cloudinaryUpload');
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -284,17 +285,43 @@ const getMe = async (req, res) => {
 const updateProfile = async (req, res) => {
   try {
     const { name, phone, address } = req.body;
-    
-    const updateData = {
-      name,
-      phone,
-      address: typeof address === 'string' ? JSON.parse(address) : address
-    };
+
+    const updateData = {};
+
+    if (name !== undefined) updateData.name = name;
+    if (phone !== undefined) updateData.phone = phone;
+    if (address !== undefined) {
+      updateData.address = typeof address === 'string' ? JSON.parse(address) : address;
+    }
 
     if (req.file) {
-      updateData.avatar = req.file.filename;
+      if (isCloudinaryConfigured()) {
+        const cloudUrl = await uploadImageFile(req.file.path, { folder: 'fast-food/avatars' });
+        await safeUnlink(req.file.path);
+        if (!cloudUrl) {
+          return res.status(500).json({
+            success: false,
+            message: 'Failed to upload image to cloud storage. Check Cloudinary credentials.',
+          });
+        }
+        updateData.avatar = cloudUrl;
+      } else if (isServerless()) {
+        return res.status(503).json({
+          success: false,
+          message: 'Image upload is not available. Cloudinary must be configured in production.',
+        });
+      } else {
+        updateData.avatar = req.file.filename;
+      }
     }
-    
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No profile fields to update',
+      });
+    }
+
     const user = await User.findByIdAndUpdate(
       req.user.id,
       updateData,
@@ -304,13 +331,13 @@ const updateProfile = async (req, res) => {
     res.json({
       success: true,
       message: 'Profile updated successfully',
-      data: toSafeUser(user)
+      data: toSafeUser(user),
     });
   } catch (error) {
     logger.error('Update profile error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error during profile update'
+      message: error.message || 'Server error during profile update',
     });
   }
 };
