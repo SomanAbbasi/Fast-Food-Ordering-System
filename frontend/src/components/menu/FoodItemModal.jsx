@@ -232,7 +232,6 @@ const FoodItemModal = ({ isOpen, onClose, foodItem = null }) => { // Default nul
       }
       try {
           const response = await authService.toggleFavorite(item._id);
-          console.log('Toggle favorite response:', response);
           setIsFavorite(!isFavorite);
           queryClient.invalidateQueries(['user']); // Refresh user data
           queryClient.invalidateQueries(['user-favorites']); // Refresh favorites list

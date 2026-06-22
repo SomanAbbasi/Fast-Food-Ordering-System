@@ -10,6 +10,7 @@ import toast from 'react-hot-toast'
 import { orderService } from '@services/orderService'
 import { authService } from '@services/authService'
 import { menuService } from '@services/menuService'
+import { devError } from '@utils/logger'
 
 const Checkout = () => {
   const { cart, clearCart } = useCart()
@@ -61,7 +62,7 @@ const Checkout = () => {
         const settings = response?.data || response
         setDeliveryFee(settings.deliveryFee || 0)
       } catch (error) {
-        console.error('Failed to fetch delivery fee:', error)
+        devError('Failed to fetch delivery fee:', error)
         // Keep default 0 if fetch fails
       }
     }
@@ -134,7 +135,7 @@ const Checkout = () => {
             phone: formData.phone
           })
         } catch (err) {
-          console.error('Failed to save address:', err)
+          devError('Failed to save address:', err)
         }
       }
 
@@ -150,7 +151,7 @@ const Checkout = () => {
           
           // Validate MongoDB ObjectId format (24 hex characters)
           if (!mongoId || !/^[a-f\d]{24}$/i.test(mongoId)) {
-            console.error('[Checkout] Invalid item ID:', { item, mongoId, isDeal })
+            devError('[Checkout] Invalid item ID:', { item, mongoId, isDeal })
             throw new Error(`Invalid item ID for ${item.name}. Please remove and re-add this item to your cart.`)
           }
           
@@ -177,27 +178,12 @@ const Checkout = () => {
         notes: String(formData.notes || ''),
       }
 
-      console.log('[Checkout] Cart items before mapping:', cart.items)
-      console.log('[Checkout] First cart item details:', {
-        item: cart.items[0],
-        foodId: cart.items[0]?.foodId,
-        _id: cart.items[0]?._id,
-        basePrice: cart.items[0]?.basePrice,
-        unitPrice: cart.items[0]?.unitPrice,
-        finalPrice: cart.items[0]?.finalPrice,
-        price: cart.items[0]?.price,
-        options: cart.items[0]?.options,
-        selectedOptions: cart.items[0]?.selectedOptions
-      })
-      console.log('[Checkout] POST /api/orders payload:', payload)
-
       const res = await orderService.createOrder(payload)
-      console.log('[Checkout] createOrder response:', res)
 
       const order = res?.data || res?.order || res
 
       if (!order || !order._id) {
-        console.error('[Checkout] Unexpected createOrder response shape:', res)
+        devError('[Checkout] Unexpected createOrder response shape:', res)
         throw new Error('Invalid order response from server')
       }
 
@@ -205,15 +191,7 @@ const Checkout = () => {
       toast.success('Order placed successfully!')
       navigate(`/order-confirmation/${order._id}`)
     } catch (error) {
-      console.error('[Checkout] Order error:', error)
-      console.error('[Checkout] Full error object:', {
-        message: error.message,
-        code: error.code,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        data: error.response?.data,
-        headers: error.response?.headers
-      })
+      devError('[Checkout] Order error:', error)
 
       const validationErrors = error.response?.data?.errors
       if (Array.isArray(validationErrors) && validationErrors.length) {
@@ -223,7 +201,6 @@ const Checkout = () => {
         toast.error(`Validation Failed\n${msg}`)
       } else {
         const errorMsg = error.response?.data?.message || error.message || 'Failed to place order'
-        console.error('[Checkout] Displaying error:', errorMsg)
         toast.error(errorMsg)
       }
     } finally {

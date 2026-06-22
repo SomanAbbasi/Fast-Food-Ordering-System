@@ -46,9 +46,15 @@ class AuthService {
     }
   }
 
-  // Update user profile
+  // Update user profile (JSON or FormData for avatar upload)
   async updateProfile(profileData) {
     const response = await api.put('/auth/update-profile', profileData)
+    return response.data
+  }
+
+  // Refresh access token using HttpOnly refresh cookie
+  async refresh() {
+    const response = await api.post('/auth/refresh', {}, { __skipAuthRedirect: true })
     return response.data
   }
 

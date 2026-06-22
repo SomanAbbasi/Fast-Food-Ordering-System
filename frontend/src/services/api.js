@@ -1,35 +1,31 @@
 /**
  * API Service
- * 
+ *
  * Centralized Axios instance for all API requests
  * Includes request/response interceptors for:
- * - Cookie-based authentication
+ * - Cookie-based authentication + silent token refresh
  * - Automatic retry logic for rate limiting (429 errors)
  * - Error handling and redirects
  */
 
 import axios from 'axios'
 import { API_BASE_URL } from '@/config/api'
+import { devLog, devWarn } from '@/utils/logger'
 
-// Maximum number of retries for 429 errors
 const MAX_RETRIES = 3
-const BASE_RETRY_DELAY = 1000 // 1 second
+const BASE_RETRY_DELAY = 1000
 
-/**
- * Create axios instance with centralized configuration
- * Base URL is automatically determined by environment (dev/production)
- */
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
   withCredentials: true,
-  timeout: 30000, // 30 seconds for heavy load scenarios
+  timeout: 30000,
 })
 
-/** Auth routes where 401 is expected and must NOT trigger a login redirect */
-const AUTH_ROUTES_NO_REDIRECT = [
+/** Auth routes where 401 is expected and must NOT trigger refresh/redirect */
+const AUTH_ROUTES_NO_RETRY = [
   '/auth/me',
   '/auth/refresh',
   '/auth/login',
@@ -38,10 +34,10 @@ const AUTH_ROUTES_NO_REDIRECT = [
   '/auth/forgot-password',
 ]
 
-const shouldSkipAuthRedirect = (config) => {
+const shouldSkipAuthRetry = (config) => {
   const url = String(config?.url || '')
   if (config?.__skipAuthRedirect) return true
-  return AUTH_ROUTES_NO_REDIRECT.some((route) => url.includes(route))
+  return AUTH_ROUTES_NO_RETRY.some((route) => url.includes(route))
 }
 
 const isAuthPage = () => {
@@ -55,14 +51,35 @@ const isAuthPage = () => {
   )
 }
 
-/**
- * Response Interceptor
- * Handles errors, rate limiting with exponential backoff, and auth redirects
- */
+let refreshPromise = null
+
+const refreshSession = () => {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post('/auth/refresh', {}, { __skipAuthRedirect: true })
+      .then(() => {
+        window.__didAuthRedirect = false
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
+/** Let axios set multipart boundary automatically */
+api.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) {
+    if (config.headers) {
+      delete config.headers['Content-Type']
+    }
+  }
+  return config
+})
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    // Ignore intentional request cancellations
     if (axios.isCancel?.(error) || error?.code === 'ERR_CANCELED') {
       return Promise.reject(error)
     }
@@ -70,44 +87,51 @@ api.interceptors.response.use(
     const status = error.response?.status
     const config = error.config
 
-    // Handle 429 rate limit errors with exponential backoff and jitter
     if (status === 429 && config && !config.__isRetryRequest) {
       config.__retryCount = config.__retryCount || 0
-      
-      // Retry up to MAX_RETRIES times
+
       if (config.__retryCount < MAX_RETRIES) {
         config.__retryCount += 1
         config.__isRetryRequest = true
-        
-        // Exponential backoff: 1s, 2s, 4s
+
         const delay = BASE_RETRY_DELAY * Math.pow(2, config.__retryCount - 1)
-        
-        // Add random jitter to prevent thundering herd problem
         const jitter = Math.random() * 500
         const totalDelay = delay + jitter
-        
-        console.log(
-          `⚠️ Rate limited (429). Retrying in ${Math.round(totalDelay)}ms... ` +
-          `(Attempt ${config.__retryCount}/${MAX_RETRIES})`
+
+        devLog(
+          `Rate limited (429). Retrying in ${Math.round(totalDelay)}ms... ` +
+            `(Attempt ${config.__retryCount}/${MAX_RETRIES})`
         )
-        
-        await new Promise(resolve => setTimeout(resolve, totalDelay))
+
+        await new Promise((resolve) => setTimeout(resolve, totalDelay))
         return api(config)
       }
-      
-      // Max retries exceeded
-      console.warn('❌ Rate limit exceeded after max retries. Please try again later.')
+
+      devWarn('Rate limit exceeded after max retries.')
       return Promise.reject(error)
     }
 
-    // Handle 401 Unauthorized — skip for auth probes and public auth forms
-    if (status === 401 && !shouldSkipAuthRedirect(config) && !isAuthPage() && !window.__didAuthRedirect) {
-      window.__didAuthRedirect = true
+    // Silent refresh when access cookie expires (e.g. after 15 min)
+    if (
+      status === 401 &&
+      config &&
+      !config.__isRetryAfterRefresh &&
+      !shouldSkipAuthRetry(config) &&
+      !String(config.url || '').includes('/auth/refresh')
+    ) {
+      config.__isRetryAfterRefresh = true
+      try {
+        await refreshSession()
+        return api(config)
+      } catch {
+        // Refresh failed — fall through to login redirect below
+      }
+    }
 
-      // Clear cached user profile
+    if (status === 401 && !shouldSkipAuthRetry(config) && !isAuthPage() && !window.__didAuthRedirect) {
+      window.__didAuthRedirect = true
       localStorage.removeItem('user')
 
-      // Preserve current location for post-login redirect
       try {
         const currentPath = window.location.pathname + window.location.search
         sessionStorage.setItem('postLoginRedirect', currentPath)
@@ -115,13 +139,10 @@ api.interceptors.response.use(
         // ignore storage issues
       }
 
-      // Client-side navigation without hitting the server /login path.
-      // React Router listens for popstate; dispatch it to ensure route updates.
       window.history.pushState({}, '', '/login')
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
 
-    // Handle 403 Forbidden - redirect to home
     if (status === 403 && !window.__didForbiddenRedirect) {
       window.__didForbiddenRedirect = true
       window.location.href = '/'

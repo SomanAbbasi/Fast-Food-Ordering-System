@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { menuService } from '@services/menuService'
 import { authService } from '@services/authService'
+import { devError } from '@utils/logger'
 import { useCart } from '@hooks/useCart'
 import { useAuth } from '@hooks/useAuth'
 import LoadingSpinner from '@components/ui/LoadingSpinner'
@@ -85,12 +86,12 @@ const Menu = () => {
   const { data: favoritesData } = useQuery({
     queryKey: ['user-favorites'],
     queryFn: () => authService.getFavorites(),
-    enabled: !!user,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    enabled: !!user?.id,
+    staleTime: 1000 * 60 * 5,
     retry: false,
-    onError: (error) => {
-      console.error('Failed to fetch favorites:', error)
-    }
+    onError: () => {
+      devError('Failed to fetch favorites')
+    },
   })
 
   // Update local favorites when backend data changes
@@ -99,7 +100,6 @@ const Menu = () => {
       // Handle different response structures
       const favorites = favoritesData?.data?.favorites || favoritesData?.favorites || favoritesData?.data || []
       setFavourites(Array.isArray(favorites) ? favorites : [])
-      console.log('Favorites loaded:', favorites)
     } else if (!user) {
       setFavourites([])
     }

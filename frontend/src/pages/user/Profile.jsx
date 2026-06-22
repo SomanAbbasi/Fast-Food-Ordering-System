@@ -5,7 +5,7 @@ import Button from '@components/ui/Button'
 import Input from '@components/ui/Input'
 import UserAvatar from '@components/common/UserAvatar'
 import toast from 'react-hot-toast'
-import api from '@services/api'
+import { authService } from '@services/authService'
 import { validateImageFile, ALLOWED_IMAGE_EXTENSIONS } from '@utils/imageUpload'
 
 const UserProfile = () => {
@@ -48,20 +48,15 @@ const UserProfile = () => {
     data.append('address', JSON.stringify(formData.address));
 
     try {
-      const response = await api.put('/auth/update-profile', data, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const response = await authService.updateProfile(data)
 
-      if (response.data.success) {
-        setIsEditing(false);
-        toast.success('Profile updated successfully!');
-        await checkAuth(true);
+      if (response.success) {
+        setIsEditing(false)
+        toast.success('Profile updated successfully!')
+        await checkAuth(true)
       }
     } catch (error) {
-      console.error('Profile update error:', error);
-      toast.error(error.response?.data?.message || 'Failed to update profile');
+      toast.error(error.response?.data?.message || 'Failed to update profile')
     }
   }
 
@@ -84,11 +79,9 @@ const UserProfile = () => {
 
     setIsUploading(true)
     try {
-      const response = await api.put('/auth/update-profile', data, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      const response = await authService.updateProfile(data)
 
-      if (response.data.success) {
+      if (response.success) {
         toast.success('Profile picture updated!')
         await checkAuth(true)
       }
