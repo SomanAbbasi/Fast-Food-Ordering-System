@@ -1,14 +1,11 @@
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 const { logger } = require('../config/database');
 const { compressUploadedImage } = require('./imageOptimizer');
+const { getUploadDir, ensureDir } = require('../utils/runtime');
 
-// Ensure upload directory exists
-const uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+const uploadDir = getUploadDir();
+ensureDir(uploadDir);
 
 // Configure storage
 const storage = multer.diskStorage({

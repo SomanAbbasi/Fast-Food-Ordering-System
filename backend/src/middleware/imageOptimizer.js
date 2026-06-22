@@ -2,14 +2,12 @@ const sharp = require('sharp');
 const path = require('path');
 const fs = require('fs');
 const { logger } = require('../config/database');
+const { getUploadDir, ensureDir } = require('../utils/runtime');
 
-const uploadsDir = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'));
+const uploadsDir = getUploadDir();
 const cacheDir = path.join(uploadsDir, '.cache');
 
-// Ensure cache directory exists
-if (!fs.existsSync(cacheDir)) {
-  fs.mkdirSync(cacheDir, { recursive: true });
-}
+ensureDir(cacheDir);
 
 // Allowed widths to prevent cache-busting abuse
 const ALLOWED_WIDTHS = [80, 120, 160, 240, 320, 480, 640, 800, 960, 1200, 1600];
