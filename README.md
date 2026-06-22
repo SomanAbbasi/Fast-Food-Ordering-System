@@ -282,7 +282,7 @@ MAX_FILE_SIZE=5242880
 #### Deploy frontend (Vercel project #2)
 1. Import the repo → set **Root Directory** to `frontend`
 2. Set **Environment Variables**:
-   - `API_PROXY_TARGET` = `https://quick-bites-pink.vercel.app`
+   - `API_PROXY_TARGET` = `https://quick-bites-pink.vercel.app` (used at build to proxy `/api`)
    - `VITE_SITE_URL` = `https://quickbites-flame.vercel.app`
    - `VITE_API_BASE` = **`proxy`** — or **delete this variable** entirely (both work)
    - `VITE_GOOGLE_CLIENT_ID` = your Google client ID
