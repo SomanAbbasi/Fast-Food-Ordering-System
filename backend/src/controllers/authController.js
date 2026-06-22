@@ -13,6 +13,7 @@ const {
   clearCookieOptions
 } = require('../utils/cookies');
 const { toSafeUser } = require('../utils/safeUser');
+const { isServerless } = require('../utils/runtime');
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -41,7 +42,9 @@ const getBoolean = (value, fallback) => {
 };
 
 const getOAuthFrontendUrl = () => {
-  if (getBoolean(process.env.LOCAL_DEV, false)) {
+  // LOCAL_DEV only applies when running the API locally — not on Vercel/serverless.
+  // Otherwise production OAuth would send redirect_uri=localhost and cause redirect_uri_mismatch.
+  if (!isServerless() && getBoolean(process.env.LOCAL_DEV, false)) {
     const local = process.env.CORS_ORIGIN_LOCAL || 'http://localhost:5173';
     return local.split(',')[0].trim().replace(/\/$/, '');
   }
@@ -670,6 +673,8 @@ const googleRedirect = (req, res) => {
 
   try {
     const client = createGoogleOAuthClient();
+    const redirectUri = getGoogleRedirectUri();
+    logger.info('Google OAuth redirect', { redirectUri });
     const authUrl = client.generateAuthUrl({
       access_type: 'online',
       scope: ['openid', 'email', 'profile'],
