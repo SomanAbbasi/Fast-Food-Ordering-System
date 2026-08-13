@@ -4,6 +4,14 @@ A complete, production-ready full-stack web application for a fast food restaura
 # For Live Preview
 https://quickbites-flame.vercel.app
 
+## Screenshots
+
+<img width="1919" height="1006" alt="image_original" src="https://github.com/user-attachments/assets/4ea9cded-c148-4a90-aace-f76f65d71005" />
+<img width="1915" height="1006" alt="image_oiginal" src="https://github.com/user-attachments/assets/bf40d1f0-f752-4d0c-bf24-cbd2c88173d4" />
+<img width="1920" height="1200" alt="image_original3" src="https://github.com/user-attachments/assets/56018172-5771-4b54-b35f-e890bf02d637" />
+
+
+
 ## 🚀 Features
 
 ### User Features
