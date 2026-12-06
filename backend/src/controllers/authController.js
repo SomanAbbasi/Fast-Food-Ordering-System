@@ -27,9 +27,13 @@ const sendVerificationEmail = async (user) => {
   user.emailVerificationExpires = Date.now() + VERIFICATION_EXPIRY_MS;
   await user.save({ validateBeforeSave: false });
 
-  const { sent } = await sendEmailVerificationEmail(user.email, user.name, verificationToken);
-
-  return { sent, verificationToken: sent ? undefined : verificationToken };
+  try {
+    const { sent } = await sendEmailVerificationEmail(user.email, user.name, verificationToken);
+    return { sent, verificationToken: sent ? undefined : verificationToken };
+  } catch (error) {
+    logger.warn('Verification email send failed:', error.message);
+    return { sent: false, verificationToken: process.env.NODE_ENV !== 'production' ? verificationToken : undefined };
+  }
 };
 
 const setAuthCookies = (res, accessToken, refreshToken) => {

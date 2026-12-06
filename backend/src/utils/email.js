@@ -36,27 +36,31 @@ const getFrontendUrl = () => {
 };
 
 /**
- * Send an email. Returns true on success, false when email is not configured.
+ * Send an email. Returns true on success, false when email is not configured or send fails.
  */
 const sendEmail = async ({ to, subject, html, text }) => {
   const mailer = getTransporter();
 
   if (!mailer) {
-    logger.warn('Email not configured — skipping send', { to, subject });
+    logger.warn('Email not configured �?" skipping send', { to, subject });
     return false;
   }
 
   const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
 
-  await mailer.sendMail({
-    from,
-    to,
-    subject,
-    html,
-    text: text || html.replace(/<[^>]+>/g, ''),
-  });
-
-  return true;
+  try {
+    await mailer.sendMail({
+      from,
+      to,
+      subject,
+      html,
+      text: text || html.replace(/<[^>]+>/g, ''),
+    });
+    return true;
+  } catch (error) {
+    logger.error('Email send failed:', { to, subject, message: error.message });
+    return false;
+  }
 };
 
 const sendPasswordResetEmail = async (email, resetToken) => {
